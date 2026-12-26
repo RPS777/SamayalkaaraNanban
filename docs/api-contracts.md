@@ -1,0 +1,70 @@
+# Samayalkaara Nanban: API Contracts
+
+Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastAPI turns that file into the OpenAPI contract, and React's types are generated from it. Change the contract only in `contracts.py`.
+
+## Rules for every request
+
+- Addresses start with `/v1`. Send the Supabase login token as `Authorization: Bearer <token>`.
+- Quantities are in `g`, `ml` or `piece`. Money is in rupees. Dates follow India time.
+- `null` means unknown, never zero.
+- The app makes the IDs for saved items and meals, so a double tap saves once.
+- Every error has the same shape: `{"error": {"code": "...", "message": "...", "field": null}}`. The message can be shown to the user.
+
+## Endpoints
+
+| Action | Request | Returns | Uses Sarvam |
+|---|---|---|---|
+| Get the profile | `GET /profile` | Profile. 404 means show the sign-up questions | |
+| Save the profile | `PUT /profile` | Profile | |
+| Delete the account | `DELETE /account` | Nothing | |
+| Speak groceries | `POST /groceries/voice` | List to check. Nothing saved | yes |
+| Snap a packet | `POST /groceries/photo` | List to check. Nothing saved | yes |
+| Save the checked list | `POST /items` | Saved items | |
+| See the kitchen | `GET /items` | Expired, use soon, fresh | |
+| Edit an item | `PATCH /items/{id}` | Item | |
+| Throw away | `POST /items/{id}/throw` | Item and value wasted | |
+| Delete a mistake | `DELETE /items/{id}` | Nothing | |
+| Suggest dishes | `POST /dishes/suggest` | Up to 3 dishes, or a short shopping list | yes |
+| Open a dish | `GET /dishes/{id}` | Dish | |
+| Hear a step | `GET /dishes/{id}/steps/{n}/audio` | Sound | yes |
+| Ask while cooking | `POST /dishes/{id}/ask` | Answer | yes |
+| Speak a wish | `POST /voice/text` | Text | yes |
+| "I cooked this" | `POST /meals/cook` | Meal and today's totals | |
+| Add outside food | `POST /meals/outside` | Meal and today's totals | only if the AI estimates |
+| Today's totals | `GET /today` | Calories, taste counts, meals | |
+| Budget | `GET /budget?month=2026-12` | Spending, waste, months, categories | |
+
+Typed groceries go straight to `POST /items`. Next, Repeat and Stop in cooking mode need no request, except to fetch each step's sound once.
+
+## Example: "I cooked this"
+
+`POST /v1/meals/cook`
+
+```json
+{
+  "request_id": "5b0c5b5e-6a0e-4b39-9a51-0f0f4f0d7c11",
+  "dish_id": "00000000-0000-4000-8000-000000000101",
+  "servings": 1,
+  "used": [{"item_id": "00000000-0000-4000-8000-000000000002", "quantity": 200}]
+}
+```
+
+It returns the meal, today's new totals and a message. If the curd has expired, the answer is 409 with code `item_expired`, and nothing changes.
+
+## AI requests and credits
+
+No request limits in the hackathon version. Sarvam gives 1,000 credits per participant. Watch the balance on Sarvam's dashboard. If Sarvam is busy or the credits run out, return 503 `app_busy`. Typing, the kitchen, saved recipes and the budget keep working.
+
+If the app goes to real users later, add daily limits then.
+
+## Decided
+
+- Kitchen basics (salt, sugar, oil, mustard and similar) are assumed to be at home. The hanging board on the Cook screen just says "kitchen basics". "Missing something?" opens the list from `assumed_staples` and sends what is missing as `missing_staples`. Dishes that need it are left out or marked as something to buy.
+- Money saved and the monthly budget are optional. Both are `null` until the user sets them, and their cards stay hidden.
+
+## Before real users
+
+- Add daily AI limits per user.
+- Verify the Supabase token in `current_user`. The sample version does not.
+- Measure how long packet reading takes. If it is slow, change `/groceries/photo` to start a job and check back.
+- Check that recordings are at most 25 seconds on the server too, not only by file size.

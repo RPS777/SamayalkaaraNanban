@@ -1,0 +1,3542 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Samayalkaara Nanban API",
+    "description": "Quantities are in g, ml or piece. Money is in rupees. Dates follow India time. Null means unknown, never zero.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "App"
+        ],
+        "summary": "Health",
+        "description": "Is the server up? Needs no sign-in.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Get Profile",
+        "description": "404 with profile_missing means: show the sign-up questions.",
+        "operationId": "getProfile",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Save Profile",
+        "description": "Create or replace the profile. An empty maintenance_kcal uses the app's estimate.",
+        "operationId": "saveProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/account": {
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Delete Account",
+        "description": "Delete the account and everything in it. Cannot be undone, so ask the user first.",
+        "operationId": "deleteAccount",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/groceries/voice": {
+      "post": {
+        "tags": [
+          "Groceries"
+        ],
+        "summary": "Read Grocery Voice",
+        "description": "Turn speech into a list to check. Stores nothing.",
+        "operationId": "readGroceryVoice",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_readGroceryVoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/groceries/photo": {
+      "post": {
+        "tags": [
+          "Groceries"
+        ],
+        "summary": "Read Grocery Photo",
+        "description": "Read one packet into a list to check. Stores nothing.",
+        "operationId": "readGroceryPhoto",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_readGroceryPhoto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/items": {
+      "get": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Get Kitchen",
+        "description": "Everything in stock, in three groups.",
+        "operationId": "getKitchen",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kitchen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Save Items",
+        "description": "Save the checked list. Sending the same item id again changes nothing.",
+        "operationId": "saveItems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveItems"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/items/{item_id}": {
+      "patch": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Edit Item",
+        "operationId": "editItem",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The item's ID",
+              "title": "Item Id"
+            },
+            "description": "The item's ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Delete Item",
+        "description": "Only for items added by mistake. 409 item_in_use if a meal has used it.",
+        "operationId": "deleteItem",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The item's ID",
+              "title": "Item Id"
+            },
+            "description": "The item's ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/items/{item_id}/throw": {
+      "post": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Throw Item",
+        "description": "Mark what is left as thrown away. It stays in the spending history.",
+        "operationId": "throwItem",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The item's ID",
+              "title": "Item Id"
+            },
+            "description": "The item's ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThrownItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dishes/suggest": {
+      "post": {
+        "tags": [
+          "Cook"
+        ],
+        "summary": "Suggest Dishes",
+        "description": "Up to three dishes that pass the expiry, allergy, diet and stock checks.",
+        "operationId": "suggestDishes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suggestions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/dishes/{dish_id}": {
+      "get": {
+        "tags": [
+          "Cook"
+        ],
+        "summary": "Get Dish",
+        "description": "A saved dish, with stock and taste checked again for now.",
+        "operationId": "getDish",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The dish's ID",
+              "title": "Dish Id"
+            },
+            "description": "The dish's ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dish"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dishes/{dish_id}/steps/{step}/audio": {
+      "get": {
+        "tags": [
+          "Cook"
+        ],
+        "summary": "Get Step Audio",
+        "description": "One step read aloud in the dish's language. Keep it on the phone, so Repeat is free.",
+        "operationId": "getStepAudio",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The dish's ID",
+              "title": "Dish Id"
+            },
+            "description": "The dish's ID"
+          },
+          {
+            "name": "step",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 30,
+              "minimum": 1,
+              "title": "Step"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The step, spoken",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/dishes/{dish_id}/ask": {
+      "post": {
+        "tags": [
+          "Cook"
+        ],
+        "summary": "Ask While Cooking",
+        "description": "A free question, such as 'I don't have curry leaves'. Send audio or text, not both.",
+        "operationId": "askWhileCooking",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The dish's ID",
+              "title": "Dish Id"
+            },
+            "description": "The dish's ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_askWhileCooking"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/voice/text": {
+      "post": {
+        "tags": [
+          "App"
+        ],
+        "summary": "Voice To Text",
+        "description": "Speech to plain text, for a dish wish or outside food. Stores nothing.",
+        "operationId": "voiceToText",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_voiceToText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/meals/cook": {
+      "post": {
+        "tags": [
+          "Meals"
+        ],
+        "summary": "Cook Dish",
+        "description": "'I cooked this'. Stock and the meal change together, or not at all.\n409 codes: item_not_in_stock, item_expired, not_enough_stock, taste_blocked.",
+        "operationId": "cookDish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/meals/outside": {
+      "post": {
+        "tags": [
+          "Meals"
+        ],
+        "summary": "Add Outside Food",
+        "description": "Food eaten outside. If kcal or taste is empty, the AI estimates it.",
+        "operationId": "addOutsideFood",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutsideFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/today": {
+      "get": {
+        "tags": [
+          "Meals"
+        ],
+        "summary": "Get Today",
+        "operationId": "getToday",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Today"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/budget": {
+      "get": {
+        "tags": [
+          "Budget"
+        ],
+        "summary": "Get Budget",
+        "operationId": "getBudget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Such as 2026-12. Empty means this month",
+              "title": "Month"
+            },
+            "description": "Such as 2026-12. Empty means this month"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Budget"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Answer": {
+        "properties": {
+          "heard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard",
+            "description": "What the user asked. Null if it was typed"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "heard",
+          "answer"
+        ],
+        "title": "Answer"
+      },
+      "Body_askWhileCooking": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Step"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio",
+            "description": "A spoken question, up to 25 seconds"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Or a typed one"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "title": "Body_askWhileCooking"
+      },
+      "Body_readGroceryPhoto": {
+        "properties": {
+          "front": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Front",
+            "description": "Front of the packet, up to 2 MB"
+          },
+          "back": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "binary",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back",
+            "description": "Back of the packet, up to 2 MB"
+          }
+        },
+        "type": "object",
+        "required": [
+          "front"
+        ],
+        "title": "Body_readGroceryPhoto"
+      },
+      "Body_readGroceryVoice": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio",
+            "description": "One recording, up to 25 seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_readGroceryVoice"
+      },
+      "Body_voiceToText": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio",
+            "description": "One recording, up to 25 seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio"
+        ],
+        "title": "Body_voiceToText"
+      },
+      "Budget": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          },
+          "items_without_price": {
+            "type": "integer",
+            "title": "Items Without Price"
+          },
+          "wasted": {
+            "type": "number",
+            "title": "Wasted"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DaySpend"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Only days with spending"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthSpend"
+            },
+            "type": "array",
+            "title": "Months",
+            "description": "This month and up to 5 before it, oldest first"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategorySpend"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "monthly_budget": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget",
+            "description": "Null when the user hasn't set one. Hide the warning"
+          },
+          "money_saved": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Money Saved",
+            "description": "An estimate. Null when usual_meal_price isn't set. Hide the card"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "spent",
+          "items_without_price",
+          "wasted",
+          "days",
+          "months",
+          "categories",
+          "monthly_budget",
+          "money_saved"
+        ],
+        "title": "Budget"
+      },
+      "CategorySpend": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "vegetables",
+              "fruits",
+              "dairy_eggs",
+              "grains_dal",
+              "meat_fish",
+              "snacks",
+              "spices_oils",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "spent"
+        ],
+        "title": "CategorySpend"
+      },
+      "CookRequest": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id",
+            "description": "Made by the app once per 'I cooked this', so a double tap saves one meal"
+          },
+          "dish_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dish Id"
+          },
+          "servings": {
+            "type": "number",
+            "maximum": 10.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Servings",
+            "default": 1
+          },
+          "used": {
+            "items": {
+              "$ref": "#/components/schemas/UsedItem"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Used",
+            "description": "Filled in from the dish. The user can adjust it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "dish_id",
+          "used"
+        ],
+        "title": "CookRequest"
+      },
+      "DaySpend": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "spent"
+        ],
+        "title": "DaySpend"
+      },
+      "Dish": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en-IN",
+              "ta-IN",
+              "hi-IN",
+              "bn-IN",
+              "gu-IN",
+              "kn-IN",
+              "ml-IN",
+              "mr-IN",
+              "od-IN",
+              "pa-IN",
+              "te-IN"
+            ],
+            "title": "Language"
+          },
+          "servings": {
+            "type": "integer",
+            "title": "Servings"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "taste": {
+            "type": "string",
+            "enum": [
+              "sweet",
+              "spicy",
+              "neither"
+            ],
+            "title": "Taste"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/DishIngredient"
+            },
+            "type": "array",
+            "title": "Ingredients"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "per_serving": {
+            "$ref": "#/components/schemas/Nutrition"
+          },
+          "taste_check": {
+            "$ref": "#/components/schemas/TasteCheck"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "language",
+          "servings",
+          "minutes",
+          "taste",
+          "ingredients",
+          "steps",
+          "per_serving",
+          "taste_check"
+        ],
+        "title": "Dish"
+      },
+      "DishIngredient": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "Ready to show, such as '2 tomatoes' or '200 g'"
+          },
+          "grams": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Grams"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_stock",
+              "staple",
+              "to_buy"
+            ],
+            "title": "Status"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id",
+            "description": "The stock item to use. Null for staples and things to buy"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity",
+            "description": "How much to take from that item, in the item's own unit"
+          },
+          "about_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About Price",
+            "description": "Rough price in rupees, only for to_buy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "amount",
+          "grams",
+          "status",
+          "item_id",
+          "quantity"
+        ],
+        "title": "DishIngredient"
+      },
+      "DraftItem": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "vegetables",
+              "fruits",
+              "dairy_eggs",
+              "grains_dal",
+              "meat_fish",
+              "snacks",
+              "spices_oils",
+              "other"
+            ],
+            "title": "Category",
+            "default": "other"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "g",
+                  "ml",
+                  "piece"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Label",
+            "description": "What to show, such as bunch or loaf"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_is_approx": {
+            "type": "boolean",
+            "title": "Expiry Is Approx",
+            "default": false
+          },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens",
+            "description": "Empty list means none. Null means unknown"
+          },
+          "label_per_100g": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelNutrition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "check_fields": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "quantity",
+                "unit",
+                "price",
+                "expires_on",
+                "allergens",
+                "label_per_100g"
+              ]
+            },
+            "type": "array",
+            "title": "Check Fields",
+            "description": "Missing or unclear fields to highlight. Never guessed silently",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "unit",
+          "quantity",
+          "price",
+          "expires_on"
+        ],
+        "title": "DraftItem",
+        "description": "One line of the check-and-save list. Nothing is stored yet."
+      },
+      "DraftList": {
+        "properties": {
+          "heard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard",
+            "description": "What the user said. Null for photos. Shown once, never stored"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DraftItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "heard",
+          "items"
+        ],
+        "title": "DraftList"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "not_signed_in",
+              "not_found",
+              "bad_request",
+              "profile_missing",
+              "item_not_in_stock",
+              "item_expired",
+              "not_enough_stock",
+              "item_in_use",
+              "taste_blocked",
+              "file_too_large",
+              "nothing_heard",
+              "photo_unclear",
+              "app_busy",
+              "ai_failed",
+              "server_error"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Friendly text, safe to show to the user"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field",
+            "description": "The input that caused it, if there is one"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "Item": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "vegetables",
+              "fruits",
+              "dairy_eggs",
+              "grains_dal",
+              "meat_fish",
+              "snacks",
+              "spices_oils",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml",
+              "piece"
+            ],
+            "title": "Unit"
+          },
+          "unit_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Label"
+          },
+          "quantity_bought": {
+            "type": "number",
+            "title": "Quantity Bought"
+          },
+          "quantity_left": {
+            "type": "number",
+            "title": "Quantity Left"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "purchased_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Purchased On"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_is_approx": {
+            "type": "boolean",
+            "title": "Expiry Is Approx"
+          },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_stock",
+              "used",
+              "thrown"
+            ],
+            "title": "Status"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "expired",
+                  "use_soon",
+                  "fresh"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "Null once used or thrown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "unit",
+          "unit_label",
+          "quantity_bought",
+          "quantity_left",
+          "price",
+          "purchased_on",
+          "expires_on",
+          "expiry_is_approx",
+          "allergens",
+          "status",
+          "group"
+        ],
+        "title": "Item"
+      },
+      "ItemChanges": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vegetables",
+                  "fruits",
+                  "dairy_eggs",
+                  "grains_dal",
+                  "meat_fish",
+                  "snacks",
+                  "spices_oils",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "quantity_left": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Left"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_is_approx": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Is Approx"
+          },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ItemChanges",
+        "description": "Send only what changed."
+      },
+      "ItemInput": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Made by the app, so tapping Save twice stores the item once"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "vegetables",
+              "fruits",
+              "dairy_eggs",
+              "grains_dal",
+              "meat_fish",
+              "snacks",
+              "spices_oils",
+              "other"
+            ],
+            "title": "Category",
+            "default": "other"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml",
+              "piece"
+            ],
+            "title": "Unit"
+          },
+          "unit_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Label"
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On",
+            "description": "Leave empty for today"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_is_approx": {
+            "type": "boolean",
+            "title": "Expiry Is Approx",
+            "default": false
+          },
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "label_per_100g": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelNutrition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "added_by": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "photo",
+              "typed"
+            ],
+            "title": "Added By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "quantity",
+          "added_by"
+        ],
+        "title": "ItemInput"
+      },
+      "ItemList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ItemList"
+      },
+      "Kitchen": {
+        "properties": {
+          "expired": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Expired"
+          },
+          "use_soon": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Use Soon",
+            "description": "Today to 3 days ahead, and items with no date"
+          },
+          "fresh": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Fresh"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expired",
+          "use_soon",
+          "fresh"
+        ],
+        "title": "Kitchen"
+      },
+      "LabelNutrition": {
+        "properties": {
+          "kcal": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Kcal"
+          },
+          "protein_g": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Protein G"
+          },
+          "carbs_g": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Carbs G"
+          },
+          "fat_g": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Fat G"
+          },
+          "fibre_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fibre G"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "title": "LabelNutrition"
+      },
+      "Meal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "cooked",
+              "outside"
+            ],
+            "title": "Source"
+          },
+          "dish_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "taste": {
+            "type": "string",
+            "enum": [
+              "sweet",
+              "spicy",
+              "neither"
+            ],
+            "title": "Taste"
+          },
+          "servings": {
+            "type": "number",
+            "title": "Servings"
+          },
+          "kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal",
+            "description": "For the whole meal. Null if unknown"
+          },
+          "kcal_is_estimate": {
+            "type": "boolean",
+            "title": "Kcal Is Estimate"
+          },
+          "eaten_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Eaten At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "dish_id",
+          "name",
+          "taste",
+          "servings",
+          "kcal",
+          "kcal_is_estimate",
+          "eaten_at"
+        ],
+        "title": "Meal"
+      },
+      "MealSaved": {
+        "properties": {
+          "meal": {
+            "$ref": "#/components/schemas/Meal"
+          },
+          "today": {
+            "$ref": "#/components/schemas/Today"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meal",
+          "today",
+          "message"
+        ],
+        "title": "MealSaved"
+      },
+      "MonthSpend": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "month",
+          "spent"
+        ],
+        "title": "MonthSpend"
+      },
+      "Nutrition": {
+        "properties": {
+          "kcal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal"
+          },
+          "protein_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein G"
+          },
+          "carbs_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbs G"
+          },
+          "fat_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat G"
+          },
+          "fibre_g": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fibre G"
+          },
+          "tag": {
+            "type": "string",
+            "enum": [
+              "from_label",
+              "calculated",
+              "ai_estimate",
+              "not_available"
+            ],
+            "title": "Tag"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "fibre_g",
+          "tag"
+        ],
+        "title": "Nutrition",
+        "description": "Either every number is present, or the tag is not_available and all are null."
+      },
+      "OutsideFoodRequest": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "servings": {
+            "type": "number",
+            "maximum": 10.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Servings",
+            "default": 1
+          },
+          "kcal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal",
+            "description": "Leave empty to let the AI estimate it"
+          },
+          "taste": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sweet",
+                  "spicy",
+                  "neither"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taste",
+            "description": "Leave empty to let the AI decide"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "name"
+        ],
+        "title": "OutsideFoodRequest"
+      },
+      "Profile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "birth_year": {
+            "type": "integer",
+            "maximum": 2008.0,
+            "minimum": 1920.0,
+            "title": "Birth Year",
+            "description": "Adults only. The server checks the exact age"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Sex",
+            "description": "Used only by the calorie formula"
+          },
+          "height_cm": {
+            "type": "number",
+            "maximum": 250.0,
+            "minimum": 100.0,
+            "title": "Height Cm"
+          },
+          "weight_kg": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Weight Kg"
+          },
+          "activity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "light",
+              "moderate",
+              "high"
+            ],
+            "title": "Activity"
+          },
+          "maintenance_kcal": {
+            "type": "integer",
+            "title": "Maintenance Kcal"
+          },
+          "diet": {
+            "type": "string",
+            "enum": [
+              "veg",
+              "egg",
+              "non_veg"
+            ],
+            "title": "Diet"
+          },
+          "allergies": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Allergies",
+            "default": []
+          },
+          "avoid_foods": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Avoid Foods",
+            "default": []
+          },
+          "favourite_tastes": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Favourite Tastes",
+            "default": []
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en-IN",
+              "ta-IN",
+              "hi-IN",
+              "bn-IN",
+              "gu-IN",
+              "kn-IN",
+              "ml-IN",
+              "mr-IN",
+              "od-IN",
+              "pa-IN",
+              "te-IN"
+            ],
+            "title": "Language",
+            "default": "en-IN"
+          },
+          "taste_mode": {
+            "type": "string",
+            "enum": [
+              "nudge",
+              "block"
+            ],
+            "title": "Taste Mode",
+            "default": "nudge"
+          },
+          "taste_limit": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Taste Limit",
+            "description": "3 means Nanban acts on the third dish",
+            "default": 3
+          },
+          "usual_meal_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Meal Price",
+            "description": "Optional. Turns on 'money saved'"
+          },
+          "monthly_budget": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget",
+            "description": "Optional. Turns on the budget warning"
+          },
+          "analytics_opt_out": {
+            "type": "boolean",
+            "title": "Analytics Opt Out",
+            "default": false
+          },
+          "estimated_kcal": {
+            "type": "integer",
+            "title": "Estimated Kcal",
+            "description": "What the formula gives, so the user can go back to it"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "birth_year",
+          "sex",
+          "height_cm",
+          "weight_kg",
+          "activity",
+          "maintenance_kcal",
+          "diet",
+          "estimated_kcal"
+        ],
+        "title": "Profile"
+      },
+      "ProfileInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "birth_year": {
+            "type": "integer",
+            "maximum": 2008.0,
+            "minimum": 1920.0,
+            "title": "Birth Year",
+            "description": "Adults only. The server checks the exact age"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "title": "Sex",
+            "description": "Used only by the calorie formula"
+          },
+          "height_cm": {
+            "type": "number",
+            "maximum": 250.0,
+            "minimum": 100.0,
+            "title": "Height Cm"
+          },
+          "weight_kg": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Weight Kg"
+          },
+          "activity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "light",
+              "moderate",
+              "high"
+            ],
+            "title": "Activity"
+          },
+          "maintenance_kcal": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6000.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance Kcal",
+            "description": "Leave empty to use the app's estimate"
+          },
+          "diet": {
+            "type": "string",
+            "enum": [
+              "veg",
+              "egg",
+              "non_veg"
+            ],
+            "title": "Diet"
+          },
+          "allergies": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Allergies",
+            "default": []
+          },
+          "avoid_foods": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Avoid Foods",
+            "default": []
+          },
+          "favourite_tastes": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "title": "Favourite Tastes",
+            "default": []
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en-IN",
+              "ta-IN",
+              "hi-IN",
+              "bn-IN",
+              "gu-IN",
+              "kn-IN",
+              "ml-IN",
+              "mr-IN",
+              "od-IN",
+              "pa-IN",
+              "te-IN"
+            ],
+            "title": "Language",
+            "default": "en-IN"
+          },
+          "taste_mode": {
+            "type": "string",
+            "enum": [
+              "nudge",
+              "block"
+            ],
+            "title": "Taste Mode",
+            "default": "nudge"
+          },
+          "taste_limit": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Taste Limit",
+            "description": "3 means Nanban acts on the third dish",
+            "default": 3
+          },
+          "usual_meal_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Meal Price",
+            "description": "Optional. Turns on 'money saved'"
+          },
+          "monthly_budget": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Budget",
+            "description": "Optional. Turns on the budget warning"
+          },
+          "analytics_opt_out": {
+            "type": "boolean",
+            "title": "Analytics Opt Out",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "birth_year",
+          "sex",
+          "height_cm",
+          "weight_kg",
+          "activity",
+          "diet"
+        ],
+        "title": "ProfileInput"
+      },
+      "SaveItems": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemInput"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SaveItems"
+      },
+      "SuggestRequest": {
+        "properties": {
+          "wish": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wish",
+            "description": "Such as 'something spicy and quick'"
+          },
+          "only_in_stock": {
+            "type": "boolean",
+            "title": "Only In Stock",
+            "description": "True after the user says no to buying something",
+            "default": false
+          },
+          "must_use_item_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Must Use Item Ids",
+            "description": "Such as the dabba cup the user tapped",
+            "default": []
+          },
+          "skip_dish_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Skip Dish Ids",
+            "description": "Dishes already shown, for 'Something else'",
+            "default": []
+          },
+          "missing_staples": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Missing Staples",
+            "description": "Staples the user has run out of",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SuggestRequest"
+      },
+      "Suggestions": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Nanban's line, in the user's language"
+          },
+          "dishes": {
+            "items": {
+              "$ref": "#/components/schemas/Dish"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Dishes",
+            "description": "Empty when nothing is possible"
+          },
+          "shopping_list": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shopping List",
+            "description": "A very short list, only when dishes is empty"
+          },
+          "assumed_staples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumed Staples",
+            "description": "The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "dishes",
+          "shopping_list",
+          "assumed_staples"
+        ],
+        "title": "Suggestions"
+      },
+      "TasteCheck": {
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "nudge",
+              "block"
+            ],
+            "title": "Result"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result",
+          "message"
+        ],
+        "title": "TasteCheck"
+      },
+      "ThrownItem": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/Item"
+          },
+          "wasted": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wasted",
+            "description": "Value of what was left, in rupees. Null if the price is unknown"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item",
+          "wasted"
+        ],
+        "title": "ThrownItem"
+      },
+      "Today": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "kcal_eaten": {
+            "type": "number",
+            "title": "Kcal Eaten"
+          },
+          "kcal_target": {
+            "type": "integer",
+            "title": "Kcal Target"
+          },
+          "kcal_left": {
+            "type": "number",
+            "title": "Kcal Left",
+            "description": "Negative when over the target"
+          },
+          "meals_without_kcal": {
+            "type": "integer",
+            "title": "Meals Without Kcal"
+          },
+          "protein_g": {
+            "type": "number",
+            "title": "Protein G"
+          },
+          "fibre_g": {
+            "type": "number",
+            "title": "Fibre G"
+          },
+          "sweet_count": {
+            "type": "integer",
+            "title": "Sweet Count"
+          },
+          "spicy_count": {
+            "type": "integer",
+            "title": "Spicy Count"
+          },
+          "taste_limit": {
+            "type": "integer",
+            "title": "Taste Limit"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/Meal"
+            },
+            "type": "array",
+            "title": "Meals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "kcal_eaten",
+          "kcal_target",
+          "kcal_left",
+          "meals_without_kcal",
+          "protein_g",
+          "fibre_g",
+          "sweet_count",
+          "spicy_count",
+          "taste_limit",
+          "meals"
+        ],
+        "title": "Today"
+      },
+      "Transcript": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "Transcript"
+      },
+      "UsedItem": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity",
+            "description": "In the item's own unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_id",
+          "quantity"
+        ],
+        "title": "UsedItem"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "The Supabase login token",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

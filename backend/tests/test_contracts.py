@@ -1,0 +1,91 @@
+"""Checks every endpoint against its contract. Run: python -m pytest"""
+import pytest
+from fastapi.testclient import TestClient
+
+from app import contracts as c
+from app.main import app
+
+client = TestClient(app, headers={"Authorization": "Bearer sample"})
+U = "00000000-0000-4000-8000-0000000000"
+DISH = "00000000-0000-4000-8000-000000000101"
+AUDIO = {"audio": ("a.webm", b"x", "audio/webm")}
+NEW = {"id": U + "99", "name": "Rice", "unit": "g", "quantity": 1000, "added_by": "voice"}
+PROFILE = {"name": "K", "birth_year": 2002, "sex": "male", "height_cm": 172, "weight_kg": 68, "activity": "light", "diet": "egg"}
+
+CASES = [
+    ("GET", "/profile", {}, 200, c.Profile),
+    ("PUT", "/profile", {"json": PROFILE}, 200, c.Profile),
+    ("DELETE", "/account", {}, 204, None),
+    ("POST", "/groceries/voice", {"files": AUDIO}, 200, c.DraftList),
+    ("POST", "/groceries/photo", {"files": {"front": ("f.jpg", b"x", "image/jpeg")}}, 200, c.DraftList),
+    ("GET", "/items", {}, 200, c.Kitchen),
+    ("POST", "/items", {"json": {"items": [NEW]}}, 201, c.ItemList),
+    ("PATCH", f"/items/{U}02", {"json": {"expires_on": "2026-12-30"}}, 200, c.Item),
+    ("POST", f"/items/{U}01/throw", {}, 200, c.ThrownItem),
+    ("DELETE", f"/items/{U}01", {}, 204, None),
+    ("POST", "/dishes/suggest", {"json": {"wish": "something quick"}}, 200, c.Suggestions),
+    ("GET", f"/dishes/{DISH}", {}, 200, c.Dish),
+    ("GET", f"/dishes/{DISH}/steps/1/audio", {}, 200, None),
+    ("POST", f"/dishes/{DISH}/ask", {"data": {"step": 1, "text": "No curry leaves?"}}, 200, c.Answer),
+    ("POST", f"/dishes/{DISH}/ask", {"data": {"step": 1}, "files": AUDIO}, 200, c.Answer),
+    ("POST", "/voice/text", {"files": AUDIO}, 200, c.Transcript),
+    ("POST", "/meals/cook", {"json": {"request_id": U + "77", "dish_id": DISH, "used": [{"item_id": U + "02", "quantity": 200}]}}, 201, c.MealSaved),
+    ("POST", "/meals/outside", {"json": {"request_id": U + "78", "name": "Samosa"}}, 201, c.MealSaved),
+    ("GET", "/today", {}, 200, c.Today),
+    ("GET", "/budget?month=2026-12", {}, 200, c.Budget),
+]
+
+
+@pytest.mark.parametrize("method,path,args,status,model", CASES)
+def test_endpoint(method, path, args, status, model):
+    r = client.request(method, "/v1" + path, **args)
+    assert r.status_code == status, r.text
+    if model:
+        model.model_validate(r.json())
+
+
+def test_every_endpoint_is_covered():
+    real = {(m.upper(), p) for p, ops in app.openapi()["paths"].items() if p.startswith("/v1") for m in ops}
+    assert len(real) == len({(m, p.split("?")[0].replace(DISH, "D").replace(U + "01", "I").replace(U + "02", "I")) for m, p, *_ in CASES})
+
+
+BAD = [
+    ("GET", "/items", {"headers": {"Authorization": ""}}, 401, "not_signed_in"),
+    ("POST", "/items", {"json": {"items": [{**NEW, "quantity": 0}]}}, 422, "bad_request"),
+    ("POST", "/items", {"json": {"items": [{**NEW, "unit": "kg"}]}}, 422, "bad_request"),
+    ("PUT", "/profile", {"json": {**PROFILE, "birth_year": 2015}}, 422, "bad_request"),
+    ("GET", f"/dishes/{U}55", {}, 404, "not_found"),
+    ("GET", f"/dishes/{DISH}/steps/9/audio", {}, 404, "not_found"),
+    ("POST", f"/dishes/{DISH}/ask", {"data": {"step": 1}}, 422, "bad_request"),
+    ("POST", "/groceries/voice", {"files": {"audio": ("a.webm", b"x" * 2_000_001, "audio/webm")}}, 413, "file_too_large"),
+    ("GET", "/budget?month=2026-13", {}, 422, "bad_request"),
+    ("GET", "/nothing-here", {}, 404, "not_found"),
+]
+
+
+@pytest.mark.parametrize("method,path,args,status,code", BAD)
+def test_errors_share_one_shape(method, path, args, status, code):
+    r = client.request(method, "/v1" + path, **args)
+    assert r.status_code == status, r.text
+    assert c.ErrorResponse.model_validate(r.json()).error.code == code
+
+
+def test_no_means_only_stock():
+    r = client.post("/v1/dishes/suggest", json={"only_in_stock": True}).json()
+    assert len(r["dishes"]) == 2 and all(i["status"] != "to_buy" for d in r["dishes"] for i in d["ingredients"])
+
+
+def test_sample_numbers_add_up():
+    b = client.get("/v1/budget").json()
+    assert sum(d["spent"] for d in b["days"]) == sum(x["spent"] for x in b["categories"]) == b["spent"]
+    for d in client.post("/v1/dishes/suggest", json={}).json()["dishes"]:
+        n = d["per_serving"]
+        assert abs(4 * n["protein_g"] + 4 * n["carbs_g"] + 9 * n["fat_g"] - n["kcal"]) <= 0.2 * n["kcal"]
+
+
+def test_openapi_shows_our_error_shape():
+    for path, ops in app.openapi()["paths"].items():
+        for op in ops.values():
+            if path.startswith("/v1"):
+                assert op["responses"]["422"]["content"]["application/json"]["schema"]["$ref"].endswith("ErrorResponse"), path
+                assert op["security"]

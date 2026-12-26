@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+/* The app's colours. Use them as bg-page, text-ink, border-line and so on. */
+:root {
+  color-scheme: light;
+  --page: #efece6;
+  --panel: #f8f6f2;
+  --line: #cbc5ba;
+  --ink: #161412;
+  --sub: #5b554c;
+  --alert: #b23a0a;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0f0e0d;
+  --panel: #191715;
+  --line: #35312d;
+  --ink: #ede9e2;
+  --sub: #aba59a;
+  --alert: #ff7a47;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-sub: var(--sub);
+  --color-alert: var(--alert); /* orange that is readable as text */
+  --color-accent: #ff5b1f; /* main buttons, always with text-on-accent */
+  --color-on-accent: #14110f;
+  --font-sans: 'Anek Latin', 'Anek Tamil', 'Anek Devanagari', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-lg text-ink;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--alert);
+    outline-offset: 3px;
+  }
+}

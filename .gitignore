@@ -1,0 +1,21 @@
+# Secrets. Never remove these lines.
+.env
+.env.*
+!.env.example
+
+# Installed and generated files
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+*.local
+.vercel/
+
+# Editors and computers
+.idea/
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db

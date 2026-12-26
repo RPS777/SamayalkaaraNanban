@@ -1,0 +1,307 @@
+"""Samayalkaara Nanban API contracts: the shape of every request and response.
+
+FastAPI turns these models into the OpenAPI file, so change the contract here and nowhere else.
+Quantities are in g, ml or piece. Money is in rupees. Dates follow India time.
+A value of null means "unknown", never zero.
+"""
+from datetime import date, datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Unit = Literal["g", "ml", "piece"]
+Category = Literal["vegetables", "fruits", "dairy_eggs", "grains_dal", "meat_fish", "snacks", "spices_oils", "other"]
+Taste = Literal["sweet", "spicy", "neither"]
+Diet = Literal["veg", "egg", "non_veg"]
+AddedBy = Literal["voice", "photo", "typed"]
+NutritionTag = Literal["from_label", "calculated", "ai_estimate", "not_available"]
+# The 11 languages Sarvam can both understand and speak
+Language = Literal["en-IN", "ta-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "te-IN"]
+Name = Annotated[str, Field(min_length=1, max_length=80)]
+Positive = Annotated[float, Field(gt=0)]
+NotNegative = Annotated[float, Field(ge=0)]
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---------- Errors ----------
+class ErrorDetail(Model):
+    code: Literal[
+        "not_signed_in", "not_found", "bad_request", "profile_missing",
+        "item_not_in_stock", "item_expired", "not_enough_stock", "item_in_use", "taste_blocked",
+        "file_too_large", "nothing_heard", "photo_unclear",
+        "app_busy", "ai_failed", "server_error",
+    ]
+    message: str = Field(description="Friendly text, safe to show to the user")
+    field: str | None = Field(None, description="The input that caused it, if there is one")
+
+
+class ErrorResponse(Model):
+    error: ErrorDetail
+
+
+# ---------- Nutrition ----------
+class Nutrition(Model):
+    """Either every number is present, or the tag is not_available and all are null."""
+    kcal: NotNegative | None
+    protein_g: NotNegative | None
+    carbs_g: NotNegative | None
+    fat_g: NotNegative | None
+    fibre_g: NotNegative | None
+    tag: NutritionTag
+
+
+class LabelNutrition(Model):
+    kcal: NotNegative
+    protein_g: NotNegative
+    carbs_g: NotNegative
+    fat_g: NotNegative
+    fibre_g: NotNegative | None = None
+
+
+# ---------- Profile ----------
+class ProfileInput(Model):
+    name: Annotated[str, Field(min_length=1, max_length=60)]
+    birth_year: int = Field(ge=1920, le=2008, description="Adults only. The server checks the exact age")
+    sex: Literal["male", "female"] = Field(description="Used only by the calorie formula")
+    height_cm: float = Field(ge=100, le=250)
+    weight_kg: float = Field(ge=30, le=300)
+    activity: Literal["low", "light", "moderate", "high"]
+    maintenance_kcal: int | None = Field(None, ge=1000, le=6000, description="Leave empty to use the app's estimate")
+    diet: Diet
+    allergies: list[Name] = []
+    avoid_foods: list[Name] = []
+    favourite_tastes: list[Name] = []
+    language: Language = "en-IN"
+    taste_mode: Literal["nudge", "block"] = "nudge"
+    taste_limit: int = Field(3, ge=1, le=10, description="3 means Nanban acts on the third dish")
+    usual_meal_price: NotNegative | None = Field(None, description="Optional. Turns on 'money saved'")
+    monthly_budget: Positive | None = Field(None, description="Optional. Turns on the budget warning")
+    analytics_opt_out: bool = False
+
+
+class Profile(ProfileInput):
+    maintenance_kcal: int
+    estimated_kcal: int = Field(description="What the formula gives, so the user can go back to it")
+
+
+# ---------- Groceries ----------
+class DraftItem(Model):
+    """One line of the check-and-save list. Nothing is stored yet."""
+    name: Name | None
+    category: Category = "other"
+    unit: Unit | None
+    unit_label: str | None = Field(None, description="What to show, such as bunch or loaf")
+    quantity: Positive | None
+    price: NotNegative | None
+    expires_on: date | None
+    expiry_is_approx: bool = False
+    allergens: list[str] | None = Field(None, description="Empty list means none. Null means unknown")
+    label_per_100g: LabelNutrition | None = None
+    check_fields: list[Literal["name", "quantity", "unit", "price", "expires_on", "allergens", "label_per_100g"]] = Field(
+        [], description="Missing or unclear fields to highlight. Never guessed silently")
+
+
+class DraftList(Model):
+    heard: str | None = Field(description="What the user said. Null for photos. Shown once, never stored")
+    items: list[DraftItem]
+
+
+class ItemInput(Model):
+    id: UUID = Field(description="Made by the app, so tapping Save twice stores the item once")
+    name: Name
+    category: Category = "other"
+    unit: Unit
+    unit_label: str | None = None
+    quantity: Positive
+    price: NotNegative | None = None
+    purchased_on: date | None = Field(None, description="Leave empty for today")
+    expires_on: date | None = None
+    expiry_is_approx: bool = False
+    allergens: list[str] | None = None
+    label_per_100g: LabelNutrition | None = None
+    added_by: AddedBy
+
+
+class SaveItems(Model):
+    items: list[ItemInput] = Field(min_length=1, max_length=50)
+
+
+class ItemChanges(Model):
+    """Send only what changed."""
+    name: Name | None = None
+    category: Category | None = None
+    quantity_left: Positive | None = None
+    price: NotNegative | None = None
+    expires_on: date | None = None
+    expiry_is_approx: bool | None = None
+    allergens: list[str] | None = None
+
+
+class Item(Model):
+    id: UUID
+    name: str
+    category: Category
+    unit: Unit
+    unit_label: str | None
+    quantity_bought: float
+    quantity_left: float
+    price: float | None
+    purchased_on: date
+    expires_on: date | None
+    expiry_is_approx: bool
+    allergens: list[str] | None
+    status: Literal["in_stock", "used", "thrown"]
+    group: Literal["expired", "use_soon", "fresh"] | None = Field(description="Null once used or thrown")
+
+
+class Kitchen(Model):
+    expired: list[Item]
+    use_soon: list[Item] = Field(description="Today to 3 days ahead, and items with no date")
+    fresh: list[Item]
+
+
+class ItemList(Model):
+    items: list[Item]
+
+
+class ThrownItem(Model):
+    item: Item
+    wasted: float | None = Field(description="Value of what was left, in rupees. Null if the price is unknown")
+
+
+# ---------- Dishes ----------
+class SuggestRequest(Model):
+    wish: Annotated[str, Field(max_length=300)] | None = Field(None, description="Such as 'something spicy and quick'")
+    only_in_stock: bool = Field(False, description="True after the user says no to buying something")
+    must_use_item_ids: list[UUID] = Field([], max_length=5, description="Such as the dabba cup the user tapped")
+    skip_dish_ids: list[UUID] = Field([], max_length=30, description="Dishes already shown, for 'Something else'")
+    missing_staples: list[Name] = Field([], max_length=10, description="Staples the user has run out of")
+
+
+class DishIngredient(Model):
+    name: str
+    amount: str = Field(description="Ready to show, such as '2 tomatoes' or '200 g'")
+    grams: Positive
+    status: Literal["in_stock", "staple", "to_buy"]
+    item_id: UUID | None = Field(description="The stock item to use. Null for staples and things to buy")
+    quantity: Positive | None = Field(description="How much to take from that item, in the item's own unit")
+    about_price: float | None = Field(None, description="Rough price in rupees, only for to_buy")
+
+
+class TasteCheck(Model):
+    result: Literal["ok", "nudge", "block"]
+    message: str | None
+
+
+class Dish(Model):
+    id: UUID
+    name: str
+    language: Language
+    servings: int
+    minutes: int
+    taste: Taste
+    ingredients: list[DishIngredient]
+    steps: list[str]
+    per_serving: Nutrition
+    taste_check: TasteCheck
+
+
+class Suggestions(Model):
+    message: str = Field(description="Nanban's line, in the user's language")
+    dishes: list[Dish] = Field(max_length=3, description="Empty when nothing is possible")
+    shopping_list: list[str] = Field(description="A very short list, only when dishes is empty")
+    assumed_staples: list[str] = Field(description="The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list")
+
+
+class Answer(Model):
+    heard: str | None = Field(description="What the user asked. Null if it was typed")
+    answer: str
+
+
+class Transcript(Model):
+    text: str
+
+
+# ---------- Meals ----------
+class UsedItem(Model):
+    item_id: UUID
+    quantity: Positive = Field(description="In the item's own unit")
+
+
+class CookRequest(Model):
+    request_id: UUID = Field(description="Made by the app once per 'I cooked this', so a double tap saves one meal")
+    dish_id: UUID
+    servings: Annotated[float, Field(gt=0, le=10)] = 1
+    used: list[UsedItem] = Field(max_length=40, description="Filled in from the dish. The user can adjust it")
+
+
+class OutsideFoodRequest(Model):
+    request_id: UUID
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+    servings: Annotated[float, Field(gt=0, le=10)] = 1
+    kcal: NotNegative | None = Field(None, description="Leave empty to let the AI estimate it")
+    taste: Taste | None = Field(None, description="Leave empty to let the AI decide")
+
+
+class Meal(Model):
+    id: UUID
+    source: Literal["cooked", "outside"]
+    dish_id: UUID | None
+    name: str
+    taste: Taste
+    servings: float
+    kcal: float | None = Field(description="For the whole meal. Null if unknown")
+    kcal_is_estimate: bool
+    eaten_at: datetime
+
+
+class Today(Model):
+    date: date
+    kcal_eaten: float
+    kcal_target: int
+    kcal_left: float = Field(description="Negative when over the target")
+    meals_without_kcal: int
+    protein_g: float
+    fibre_g: float
+    sweet_count: int
+    spicy_count: int
+    taste_limit: int
+    meals: list[Meal]
+
+
+class MealSaved(Model):
+    meal: Meal
+    today: Today
+    message: str
+
+
+# ---------- Budget ----------
+class DaySpend(Model):
+    day: date
+    spent: float
+
+
+class MonthSpend(Model):
+    month: Annotated[str, Field(pattern=r"^\d{4}-\d{2}$")]
+    spent: float
+
+
+class CategorySpend(Model):
+    category: Category
+    spent: float
+
+
+class Budget(Model):
+    month: str
+    spent: float
+    items_without_price: int
+    wasted: float
+    days: list[DaySpend] = Field(description="Only days with spending")
+    months: list[MonthSpend] = Field(description="This month and up to 5 before it, oldest first")
+    categories: list[CategorySpend]
+    monthly_budget: float | None = Field(description="Null when the user hasn't set one. Hide the warning")
+    money_saved: float | None = Field(description="An estimate. Null when usual_meal_price isn't set. Hide the card")
