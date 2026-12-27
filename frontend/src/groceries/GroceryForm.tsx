@@ -4,7 +4,7 @@ import { readNumber } from '../readNumber'
 import { words as en } from '../text'
 import { amountInWords, toStored, toTyped, typedUnits, type TypedUnit } from './amounts'
 import { addDays, today, lastDayInWords } from './dates'
-import { nameOf } from './useKnown'
+import { findKnown, nameOf } from './useKnown'
 
 const text = en.groceries
 const box = 'h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4 text-ink'
@@ -221,10 +221,4 @@ function Field({ label, check, children }: { label: string; check?: boolean; chi
       <span className="text-lg text-ink">{children}</span>
     </label>
   )
-}
-
-/** Only a full match counts, so "milk powder" never gets milk's two days. */
-function findKnown(known: Known[], typed: string) {
-  const name = typed.trim().toLowerCase()
-  return known.find((grocery) => [grocery.name, ...grocery.other_names, ...Object.values(grocery.names)].some((other) => other.toLowerCase() === name))
 }

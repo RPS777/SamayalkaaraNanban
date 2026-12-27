@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getDish, problemCode, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
+import { CookedCheck } from '../cook/CookedCheck'
 import { amountOf, gramsOf, kcalOf, noteInWords } from '../cook/inWords'
 import { rupees } from '../groceries/amounts'
 import { words as en } from '../text'
@@ -9,14 +10,16 @@ import { words as en } from '../text'
 const text = en.cook
 type Found = Schemas['Dish'] | 'loading' | 'gone' | 'failed'
 
-/** One recipe. Its stock is checked again each time it opens. */
-export function Dish() {
+/** One recipe. Its stock is checked again each time it opens. After cooking, the old suggestions no longer fit the kitchen. */
+export function Dish({ onCooked }: { onCooked: () => void }) {
   const { id = '' } = useParams()
-  return <Recipe key={id} id={id} />
+  return <Recipe key={id} id={id} onCooked={onCooked} />
 }
 
-function Recipe({ id }: { id: string }) {
+function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
   const [dish, setDish] = useState<Found>('loading')
+  const [checking, setChecking] = useState(false)
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (dish !== 'loading') return
@@ -108,6 +111,21 @@ function Recipe({ id }: { id: string }) {
           </ol>
         </section>
       </div>
+
+      {checking ? (
+        <CookedCheck
+          dish={dish}
+          onDone={() => {
+            onCooked()
+            navigate('/cook', { state: { cooked: dish.name } })
+          }}
+          onCancel={() => setChecking(false)}
+        />
+      ) : (
+        <button type="button" onClick={() => setChecking(true)} className="mt-9 h-15 w-full max-w-2xl rounded-full bg-accent text-xl font-medium text-on-accent">
+          {text.cooked}
+        </button>
+      )}
 
       <section aria-labelledby="serving" className="mt-9 max-w-2xl">
         <h2 id="serving" className="mb-3 text-2xl font-medium text-ink">

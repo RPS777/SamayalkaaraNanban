@@ -40,7 +40,7 @@ class Model(BaseModel):
 class ErrorDetail(Model):
     code: Literal[
         "not_signed_in", "not_found", "bad_request", "profile_missing",
-        "item_not_in_stock", "item_expired", "not_enough_stock", "item_in_use", "taste_blocked",
+        "item_not_in_stock", "item_expired", "not_enough_stock", "item_in_use", "item_thrown", "meal_too_old", "taste_blocked",
         "file_too_large", "nothing_heard", "photo_unclear",
         "app_busy", "ai_failed", "server_error",
     ]
@@ -168,10 +168,20 @@ class Item(Model):
     group: Literal["expired", "use_soon", "fresh"] | None = Field(description="Null once used or thrown")
 
 
+class Basic(Model):
+    """A kitchen basic, such as salt. It is never measured: it is at home, or it isn't."""
+    ingredient_id: int
+    name: str = Field(description="In English. The app shows the grocery's name in the user's language")
+    at_home: bool = Field(description="Assumed, until the user says it is finished or its date passes")
+    expired: bool = Field(description="Not at home because its date has passed")
+    item: Item | None = Field(description="The last one bought, if the user added one. Its price counts in the budget")
+
+
 class Kitchen(Model):
     expired: list[Item]
     use_soon: list[Item] = Field(description="Today to 3 days ahead, and items with no date")
     fresh: list[Item]
+    basics: list[Basic] = Field(description="Kept apart from the main groceries")
 
 
 class ItemList(Model):
@@ -187,6 +197,7 @@ class KnownGrocery(Model):
     category: Category
     unit: Unit
     unit_label: str | None = Field(None, description="Such as bunch or loaf")
+    is_basic: bool = Field(description="A kitchen basic. Saved with the basics, not the main groceries")
     shelf_life_days: int = Field(description="About how long it keeps. Always shown as approximate")
 
 
@@ -205,11 +216,11 @@ class SuggestRequest(Model):
     only_in_stock: bool = Field(False, description="True after the user says no to buying something")
     must_use_item_ids: list[UUID] = Field([], max_length=5, description="Such as the dabba cup the user tapped")
     skip_dish_ids: list[UUID] = Field([], max_length=30, description="Dishes already shown, for 'Something else'")
-    missing_staples: list[Name] = Field([], max_length=10, description="Staples the user has run out of")
 
 
 class DishIngredient(Model):
     name: str = Field(description="In the user's language, if it is a known grocery")
+    ingredient_id: int | None = Field(None, description="The known grocery it is, or null")
     grams: Positive = Field(description="Raw or dry")
     pieces: float | None = Field(None, description="About how many, such as 2 tomatoes. Null when it isn't counted")
     ml: float | None = Field(None, description="About how much, for something that is poured")
@@ -217,6 +228,9 @@ class DishIngredient(Model):
     status: Literal["in_stock", "staple", "to_buy"]
     item_id: UUID | None = Field(None, description="The stock item to use. Null for staples and things to buy")
     quantity: Positive | None = Field(None, description="How much to take from that item, in the item's own unit")
+    unit: Unit | None = Field(None, description="The item's own unit")
+    unit_label: str | None = None
+    quantity_left: float | None = Field(None, description="All there is of that item")
     about_price: float | None = Field(None, description="Rough price in rupees, only for to_buy. From what the user paid last time, or null")
 
 
@@ -255,7 +269,7 @@ class Suggestions(Model):
     outcome: Literal["dishes", "empty_kitchen", "nothing_possible"] = Field(description="The app has the words for each")
     dishes: list[Dish] = Field(max_length=3, description="Empty when nothing is possible")
     shopping_list: list[str] = Field(description="A very short list, only when dishes is empty")
-    assumed_staples: list[str] = Field(description="The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list")
+    basics: list[Basic] = Field(description="The kitchen basics this person can have. 'Missing something?' opens this list")
     left_out: list[LeftOut] = Field([], description="Not used, because we don't know how much there is")
 
 
@@ -274,19 +288,46 @@ class UsedItem(Model):
     quantity: Positive = Field(description="In the item's own unit")
 
 
+class BoughtItem(Model):
+    """Something bought for the dish. It joins the kitchen and the budget in the same save."""
+    id: UUID = Field(description="Made by the app, for the new item")
+    ingredient_id: int
+    unit: Unit = "piece"
+    quantity: Positive = Field(1, description="How much was bought. Ignored for a kitchen basic")
+    used_grams: Positive | None = Field(None, description="How much went into the dish. Empty for the recipe's amount")
+    price: NotNegative | None = None
+    expires_on: date | None = None
+    expiry_is_approx: bool = False
+
+
 class CookRequest(Model):
     request_id: UUID = Field(description="Made by the app once per 'I cooked this', so a double tap saves one meal")
     dish_id: UUID
-    servings: Annotated[float, Field(gt=0, le=10)] = 1
-    used: list[UsedItem] = Field(max_length=40, description="Filled in from the dish. The user can adjust it")
+    servings: float = Field(1, gt=0, le=10, description="How much was eaten. 0.5 is half: half the calories, but all the food leaves the kitchen")
+    used: list[UsedItem] = Field([], max_length=40, description="Filled in from the dish. The user can adjust it. Kitchen basics are never listed")
+    bought: list[BoughtItem] = Field([], max_length=5, description="Things to_buy that the user did buy. What isn't here wasn't cooked")
+
+
+FoodName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
+class OutsideFood(Model):
+    name: FoodName = Field(description="What was eaten and how much, such as '2 samosas and tea'")
+
+
+class OutsideGuess(Model):
+    """The AI's guess, for the user to check. Nothing is saved."""
+    kcal: float | None = Field(description="For all of it. Null if there is no believable guess")
+    taste: Taste
 
 
 class OutsideFoodRequest(Model):
     request_id: UUID
-    name: Annotated[str, Field(min_length=1, max_length=120)]
-    servings: Annotated[float, Field(gt=0, le=10)] = 1
-    kcal: NotNegative | None = Field(None, description="Leave empty to let the AI estimate it")
-    taste: Taste | None = Field(None, description="Leave empty to let the AI decide")
+    name: FoodName
+    kcal: Annotated[float, Field(ge=0, le=10_000)] | None = Field(None, description="For all of it. Null if unknown, never zero")
+    kcal_is_estimate: bool = Field(False, description="True if it is the AI's guess, unchanged")
+    taste: Taste = "neither"
+    price: NotNegative | None = None
 
 
 class Meal(Model):
@@ -298,6 +339,7 @@ class Meal(Model):
     servings: float
     kcal: float | None = Field(description="For the whole meal. Null if unknown")
     kcal_is_estimate: bool
+    price: float | None
     eaten_at: datetime
 
 
@@ -318,7 +360,6 @@ class Today(Model):
 class MealSaved(Model):
     meal: Meal
     today: Today
-    message: str
 
 
 # ---------- Budget ----------

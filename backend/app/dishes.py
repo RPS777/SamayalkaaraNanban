@@ -15,8 +15,8 @@ from uuid import UUID, uuid4
 from postgrest import SyncPostgrestClient
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import ingredients, sarvam
-from .contracts import Category, Dish, DishIngredient, DishNote, LabelNutrition, LeftOut, Suggestions, SuggestRequest, Taste, TasteCheck
+from . import ingredients, kitchen, sarvam
+from .contracts import Category, Dish, DishIngredient, DishNote, LabelNutrition, LeftOut, NutritionTag, Suggestions, SuggestRequest, Taste, TasteCheck
 from .dates import india_today
 from .errors import ApiError
 from .nutrition import FIELDS, Part, add_up, best_numbers, is_possible, most_grams
@@ -147,6 +147,8 @@ class SavedIngredient(BaseModel):
     source: Literal["stock", "staple", "to_buy"] = Field(alias="from")
     category: Category
     allergens: list[str] | None
+    per_100g: LabelNutrition | None = None  # kept, so that changing an amount later never brings a new estimate
+    tag: NutritionTag | None = None  # both are empty in dishes saved before "I cooked this" existed
 
 
 def grams_in_one(item: dict, row: dict | None) -> float | None:
@@ -188,6 +190,7 @@ class Cook:
         self.rules = Rules(list(self.rows.values()), self.profile["diet"], self.profile["allergies"], self.profile["avoid_foods"])
         self.language = self.profile["language"] if self.profile["language"] in LANGUAGE_NAMES else "en-IN"
         self.items = database.from_("items").select("*").execute().data
+        self.basics = kitchen.basics_of(list(self.rows.values()), self.items, kitchen.finished_basics(database))
         self.stock: dict[int | str, Stock] = {}
         self.left_out: list[LeftOut] = []
         self.sort_kitchen()
@@ -196,6 +199,8 @@ class Cook:
         today = str(india_today())
         for item in sorted(self.items, key=lambda item: (item["expires_on"] or "9999", item["id"])):
             row = self.rows.get(item["ingredient_id"])
+            if row and row["is_staple"]:
+                continue  # basics are never measured
             food = food_from_item(item, row)
             is_meat = "meat_fish" in (item["category"], food.category)
             if item["status"] != "in_stock" or not usable_date(item["expires_on"], "meat_fish" if is_meat else food.category, today) or not self.rules.allows(food):
@@ -216,8 +221,11 @@ class Cook:
         eaten = self.database.from_("daily_food").select("kcal").eq("eaten_on", str(india_today())).execute().data
         return self.profile["maintenance_kcal"] - sum(row["kcal"] for row in eaten)
 
-    def staples(self, missing: tuple[int, ...] = ()) -> list[dict]:
-        return [row for row in self.rows.values() if row["is_staple"] and row["id"] not in missing and self.rules.allows(food_from_row(row))]
+    @cached_property
+    def staples(self) -> dict[int, dict]:
+        """The kitchen basics that are at home and that this person can have."""
+        rows = [self.rows[basic.ingredient_id] for basic in self.basics if basic.at_home]
+        return {row["id"]: row for row in rows if self.rules.allows(food_from_row(row))}
 
     def name_of(self, row: dict | None, name: str) -> str:
         return row["names"].get(self.language, row["name"]) if row else name
@@ -234,18 +242,18 @@ class Cook:
 # ---------- Asking ----------
 def suggest(database: SyncPostgrestClient, user_id: UUID, request: SuggestRequest) -> Suggestions:
     cook = Cook(database)
-    missing = tuple(row["id"] for name in request.missing_staples if (row := ingredients.find(database, name)))
-    basics = [cook.name_of(row, "") for row in cook.staples()]
+    basics = [basic for basic in cook.basics if cook.rules.allows(food_from_row(cook.rows[basic.ingredient_id]))]
 
     def nothing(outcome: Literal["empty_kitchen", "nothing_possible"]) -> Suggestions:
         by_name = {row["name"]: row for row in cook.rows.values()}
         buys = [row for name in FIRST_BUYS if (row := by_name.get(name)) and row["id"] not in cook.stock and cook.rules.allows(food_from_row(row))]
-        return Suggestions(outcome=outcome, dishes=[], shopping_list=[cook.name_of(row, "") for row in buys[:3]], assumed_staples=basics, left_out=cook.left_out)
+        return Suggestions(outcome=outcome, dishes=[], shopping_list=[cook.name_of(row, "") for row in buys[:3]], basics=basics, left_out=cook.left_out)
 
-    if not any(item["status"] == "in_stock" for item in cook.items):
+    basic_ids = {basic.ingredient_id for basic in cook.basics}
+    if not any(item["status"] == "in_stock" and item["ingredient_id"] not in basic_ids for item in cook.items):
         return nothing("empty_kitchen")
-    choices = make_choices(cook, missing, request.only_in_stock)
-    if not any(choice.source == "stock" and not (choice.row and choice.row["is_staple"]) for choice in choices):
+    choices = make_choices(cook, request.only_in_stock)
+    if not cook.stock:
         return nothing("nothing_possible")
 
     shown = database.from_("dishes").select("*").in_("id", [str(i) for i in request.skip_dish_ids]).execute().data if request.skip_dish_ids else []
@@ -282,13 +290,13 @@ def suggest(database: SyncPostgrestClient, user_id: UUID, request: SuggestReques
     if not dishes:
         return nothing("nothing_possible")
     dishes.sort(key=lambda dish: (any(i.status == "to_buy" for i in dish.ingredients), any(note.kind == "over_calories" for note in dish.notes)))
-    return Suggestions(outcome="dishes", dishes=dishes, shopping_list=[], assumed_staples=basics, left_out=cook.left_out)
+    return Suggestions(outcome="dishes", dishes=dishes, shopping_list=[], basics=basics, left_out=cook.left_out)
 
 
-def make_choices(cook: Cook, missing: tuple[int, ...], only_in_stock: bool) -> list[Choice]:
+def make_choices(cook: Cook, only_in_stock: bool) -> list[Choice]:
     """Only what this person may have. Sarvam never sees the rest."""
     at_home = [Choice("stock", (stock.row or stock.items[0][0])["name"], stock.row, stock.food, stock) for stock in cook.stock.values()]
-    staples = [Choice("staple", row["name"], row, food_from_row(row)) for row in cook.staples(missing) if row["id"] not in cook.stock]
+    staples = [Choice("staple", row["name"], row, food_from_row(row)) for row in cook.staples.values()]
     taken = {choice.row["id"] for choice in at_home + staples if choice.row}
     to_buy = [] if only_in_stock else [
         Choice("to_buy", row["name"], row, food_from_row(row)) for row in cook.rows.values()
@@ -362,7 +370,7 @@ def check(cook: Cook, dish: ChosenDish, choices: list[Choice], must_use: set[int
             return f"A count instead of grams: {choice.name}, {amount:g} g"
         if amount > most_grams(choice.row, choice.food.category):
             return f"Too much for one plate: {choice.name}, {amount:g} g"
-    if not any(choice.source == "stock" and not (choice.row and choice.row["is_staple"]) for choice, _ in parts):
+    if not any(choice.source == "stock" for choice, _ in parts):
         return "Nothing from home: use a food from At home"
     if sum(choice.source == "to_buy" for choice, _ in parts) > MOST_TO_BUY:
         return "Too much to buy: at most 2 foods"
@@ -441,20 +449,21 @@ def save(cook: Cook, user_id: UUID, dishes: list[tuple[ChosenDish, list[tuple[Ch
 
     rows = []
     for dish, parts in dishes:
-        saved, numbers = [], []
+        saved: list[SavedIngredient] = []
+        numbers: list[Part] = []
         for choice, grams in parts:
             ingredient_id = choice.row["id"] if choice.row else None
             allergens = choice.food.allergens
-            saved.append(SavedIngredient(ingredient_id=ingredient_id, name=choice.name, grams=grams, source=choice.source, category=choice.food.category,
-                                         allergens=None if allergens is None else sorted(allergens)).model_dump(by_alias=True))
             per_100g, tag = known[key_of(ingredient_id, choice.name)] or (None, "not_available")
+            saved.append(SavedIngredient(ingredient_id=ingredient_id, name=choice.name, grams=grams, source=choice.source, category=choice.food.category,
+                                         allergens=None if allergens is None else sorted(allergens), per_100g=per_100g, tag=tag))
             numbers.append(Part(grams, per_100g, tag))
         name = dish.name.strip()
-        recipe = [name.lower(), 1, sorted([str(key_of(i["ingredient_id"], i["name"])), i["grams"]] for i in saved)]
+        recipe = [name.lower(), 1, sorted([str(key_of(i.ingredient_id, i.name)), i.grams] for i in saved)]
         total = add_up(numbers).model_dump()
         rows.append({
             "id": str(uuid4()), "user_id": str(user_id), "recipe_key": hashlib.sha256(json.dumps(recipe).encode()).hexdigest(), "name": name, "language": "en-IN", "servings": 1,
-            "minutes": min(max(dish.minutes, minutes_in(dish.steps)), 600), "ingredients": saved, "steps": [step.strip() for step in dish.steps], "taste": dish.taste, "nutrition_tag": total.pop("tag"), **total,
+            "minutes": min(max(dish.minutes, minutes_in(dish.steps)), 600), "ingredients": [i.model_dump(by_alias=True) for i in saved], "steps": [step.strip() for step in dish.steps], "taste": dish.taste, "nutrition_tag": total.pop("tag"), **total,
             "translations": {},
         })
     cook.database.from_("dishes").upsert(rows, on_conflict="user_id,recipe_key", ignore_duplicates=True).execute()
@@ -513,12 +522,16 @@ def translate_names(cook: Cook, rows: list[dict]) -> None:
 
 
 # ---------- Showing ----------
-def get(database: SyncPostgrestClient, dish_id: UUID) -> Dish:
-    """A saved dish, checked again against today's kitchen, diet and allergies."""
+def find(database: SyncPostgrestClient, dish_id: UUID) -> dict:
     rows = database.from_("dishes").select("*").eq("id", str(dish_id)).execute().data
     if not rows:
         raise GONE
-    cook, row = Cook(database), rows[0]
+    return rows[0]
+
+
+def get(database: SyncPostgrestClient, dish_id: UUID) -> Dish:
+    """A saved dish, checked again against today's kitchen, diet and allergies."""
+    row, cook = find(database, dish_id), Cook(database)
     if cook.language != "en-IN":
         translate_names(cook, [row])
         if "steps" not in row["translations"].get(cook.language, {}) and (steps := translate_steps(row["steps"], cook.language)):
@@ -541,15 +554,16 @@ def show(cook: Cook, row: dict) -> Dish:
             raise GONE
         name = cook.name_of(grocery, part.name)
         per_ml = grocery["grams_per_ml"] if grocery and grocery["unit"] == "ml" else None
-        about = {"name": name, "teaspoons": teaspoons(grocery, part.grams), "ml": round(part.grams / per_ml / 5) * 5 or None if per_ml else None}
-        if stock and stock.grams + 0.01 >= part.grams and part.source != "staple":
-            for item, grams, quantity in take(stock, part.grams):
-                lines.append(DishIngredient(**about, grams=grams, pieces=pieces(grocery, grams), status="in_stock", item_id=item["id"], quantity=quantity))
-                if item["expires_on"] is None and name not in undated:
-                    undated.append(name)
-        elif part.source == "staple":
+        about = {"name": name, "ingredient_id": part.ingredient_id, "teaspoons": teaspoons(grocery, part.grams), "ml": round(part.grams / per_ml / 5) * 5 or None if per_ml else None}
+        if part.ingredient_id in cook.staples:
             lines.append(DishIngredient(**about, grams=part.grams, status="staple"))
             oil = oil or part.name == "Cooking oil"
+        elif stock and stock.grams + 0.01 >= part.grams:
+            for item, grams, quantity in take(stock, part.grams):
+                lines.append(DishIngredient(**about, grams=grams, pieces=pieces(grocery, grams), status="in_stock", item_id=item["id"], quantity=quantity,
+                                            unit=item["unit"], unit_label=item["unit_label"], quantity_left=item["quantity_left"]))
+                if item["expires_on"] is None and name not in undated:
+                    undated.append(name)
         else:
             price = cook.last_price(grocery, part.grams) if grocery else None
             lines.append(DishIngredient(**about, grams=part.grams, pieces=pieces(grocery, part.grams), status="to_buy", about_price=price))

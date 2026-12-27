@@ -19,7 +19,7 @@ class Refused extends Error {
 const isUpload = (body: unknown) => body instanceof FormData
 
 /** AI answers need longer. */
-const isSlow = (path: string, body: unknown) => isUpload(body) || path.startsWith('/v1/dishes')
+const isSlow = (path: string, body: unknown) => isUpload(body) || path.startsWith('/v1/dishes') || path.endsWith('/guess')
 
 function send(method: string, path: string, body: unknown, token: string | null) {
   const headers: Record<string, string> = {}
@@ -71,6 +71,15 @@ export const deleteItem = (id: string) => ask<undefined>('DELETE', `/v1/items/${
 /** Up to three dishes. Nothing in the kitchen changes. */
 export const suggestDishes = (request: Partial<Schemas['SuggestRequest']>) => ask<Schemas['Suggestions']>('POST', '/v1/dishes/suggest', request)
 export const getDish = (id: string) => ask<Schemas['Dish']>('GET', `/v1/dishes/${id}`)
+/** Send the same request_id again after a lost connection, and it is saved once. */
+export const cookDish = (meal: Schemas['CookRequest']) => ask<Schemas['MealSaved']>('POST', '/v1/meals/cook', meal)
+export const guessOutsideFood = (name: string) => ask<Schemas['OutsideGuess']>('POST', '/v1/meals/outside/guess', { name })
+export const addOutsideFood = (food: Schemas['OutsideFoodRequest']) => ask<Schemas['MealSaved']>('POST', '/v1/meals/outside', food)
+export const undoMeal = (id: string) => ask<Schemas['Today']>('DELETE', `/v1/meals/${id}`)
+export const getToday = () => ask<Schemas['Today']>('GET', '/v1/today')
+export const finishBasic = (id: number) => ask<Schemas['Basic']>('POST', `/v1/basics/${id}/finish`)
+/** It is at home after all. To buy one, save it as an item, so its price counts. */
+export const haveBasic = (id: number) => ask<Schemas['Basic']>('POST', `/v1/basics/${id}/have`)
 /** Only the words of a recording. Nothing is saved. */
 export function voiceToText(clip: Blob) {
   const form = new FormData()

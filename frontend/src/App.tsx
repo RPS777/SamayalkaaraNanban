@@ -30,7 +30,7 @@ function SignedIn({ email }: { email: string }) {
   const [groceryList, setGroceryList] = useState<Draft[]>(() => keptList(email))
 
   // Kept here, so that looking at one dish doesn't lose the others
-  const [cooking, setCooking] = useState<Cooking>({ wish: '', found: null, seen: [], missing: [] })
+  const [cooking, setCooking] = useState<Cooking>({ wish: '', found: null, seen: [] })
 
   useEffect(forgetKeptList, [])
 
@@ -64,7 +64,7 @@ function SignedIn({ email }: { email: string }) {
           <Route index element={<Home />} />
           <Route path="kitchen" element={<Kitchen />} />
           <Route path="cook" element={<Cook cooking={cooking} onCooking={setCooking} />} />
-          <Route path="cook/:id" element={<Dish />} />
+          <Route path="cook/:id" element={<Dish onCooked={() => setCooking({ wish: '', found: null, seen: [] })} />} />
           <Route path="budget" element={<Budget />} />
           <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />
           <Route path="add" element={<AddGroceries list={groceryList} onList={setGroceryList} />} />

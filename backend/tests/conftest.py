@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, urlparse
 
 import httpx
 import jwt
+import pretend_database
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
@@ -37,7 +38,9 @@ class KeyServer(BaseHTTPRequestHandler):
     used_in_meals: set[str] = set()  # item IDs
     ingredients: list[dict] = INGREDIENT_ROWS
     dishes: dict[str, dict] = {}  # recipe_key -> row. One person's recipe is saved once
-    daily_food: dict[str, dict] = {}  # user ID -> today's row
+    daily_food: dict[str, dict] = {}  # user ID -> today's row, to pretend without a meal
+    meals: dict[str, dict] = {}  # meal ID -> row
+    finished: dict[str, dict] = {}  # "user ID ingredient ID" -> row
     ingredient_reads = 0
 
     def do_GET(self):
@@ -55,9 +58,26 @@ class KeyServer(BaseHTTPRequestHandler):
         sent, user = self.body(), self.signed_in_user()
         if not self.database_up:
             return self.down()
+        path = urlparse(self.path).path
+        try:
+            if path.endswith("/rpc/cook_meal"):
+                return self.reply(200, pretend_database.cook_meal(user, self.items, self.meals, list(self.dishes.values()), self.finished, sent))
+            if path.endswith("/rpc/undo_meal"):
+                return self.reply(200, pretend_database.undo_meal(user, self.items, self.meals, sent["p_meal_id"]))
+        except pretend_database.Refused as e:
+            return self.reply(400, {"code": "P0001", "message": str(e)})
         rows = sent if isinstance(sent, list) else [sent]
         if any(row["user_id"] != user for row in rows):
             return self.reply(403, {"code": "42501", "message": "new row violates row-level security policy"})
+        if path.endswith("/finished_basics"):
+            self.finished.update({f"{user} {row['ingredient_id']}": row for row in rows})
+            return self.reply(201, rows)
+        if path.endswith("/meals"):
+            for row in rows:
+                if all(m["request_id"] != row["request_id"] for m in self.meals.values()):
+                    meal = pretend_database.new_meal(row)
+                    self.meals[meal["id"]] = meal
+            return self.reply(201, [])
         table, key = self.table()
         saved = []
         for row in rows:
@@ -88,6 +108,10 @@ class KeyServer(BaseHTTPRequestHandler):
     def do_DELETE(self):
         self.body()  # left unread, Windows sometimes breaks the connection
         rows = self.matching_rows()
+        if urlparse(self.path).path.endswith("/finished_basics"):
+            for row in rows:
+                del self.finished[f"{row['user_id']} {row['ingredient_id']}"]
+            return self.reply(200, rows)
         if any(row["id"] in self.used_in_meals for row in rows):
             return self.reply(409, {"code": "23503", "message": "violates foreign key constraint"})
         for row in rows:
@@ -95,14 +119,18 @@ class KeyServer(BaseHTTPRequestHandler):
         self.reply(200, rows)
 
     def table(self) -> tuple[dict, str]:
-        return {"profiles": (self.profiles, "user_id"), "items": (self.items, "id"), "dishes": (self.dishes, "recipe_key"), "daily_food": (self.daily_food, "user_id")}[urlparse(self.path).path.removeprefix("/rest/v1/")]
+        return {"profiles": (self.profiles, "user_id"), "items": (self.items, "id"), "dishes": (self.dishes, "recipe_key"), "daily_food": (self.daily_food, "user_id"),
+                "meals": (self.meals, "id"), "finished_basics": (self.finished, "")}[urlparse(self.path).path.removeprefix("/rest/v1/")]
 
     def matching_rows(self) -> list[dict]:
         if urlparse(self.path).path == "/rest/v1/ingredients":  # shared by everyone who is signed in
             assert self.signed_in_user()
             KeyServer.ingredient_reads += 1
             return self.ingredients
-        rows = [row for row in self.table()[0].values() if row["user_id"] == self.signed_in_user()]
+        table = self.table()[0]
+        if table is self.daily_food and not table:
+            table = dict(enumerate(pretend_database.daily_food(self.meals, self.signed_in_user())))
+        rows = [row for row in table.values() if row["user_id"] == self.signed_in_user()]
         for column, rule in parse_qsl(urlparse(self.path).query):
             if column == "select":
                 continue
@@ -119,7 +147,7 @@ class KeyServer(BaseHTTPRequestHandler):
 
     def signed_in_user(self) -> str:
         assert self.headers["apikey"] == "sb_publishable_test"
-        return jwt.decode(self.headers["Authorization"].removeprefix("Bearer "), KEY.public_key(), ["ES256"], audience="authenticated")["sub"]
+        return jwt.decode(self.headers["Authorization"].removeprefix("Bearer "), KEY.public_key(), ["ES256"], audience="authenticated", options={"verify_iat": False})["sub"]  # Supabase's own clock is right
 
     def reply(self, status, body):
         self.send_response(status)
@@ -200,6 +228,8 @@ def empty_database():
     KeyServer.items.clear()
     KeyServer.dishes.clear()
     KeyServer.daily_food.clear()
+    KeyServer.meals.clear()
+    KeyServer.finished.clear()
     KeyServer.used_in_meals.clear()
     KeyServer.ingredients = INGREDIENT_ROWS
     ingredients.forget()

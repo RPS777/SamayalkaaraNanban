@@ -237,10 +237,27 @@ def test_eggs_are_whole(key_server, cook):
     assert (egg["quantity"], egg["pieces"], egg["grams"]) == (2, 2, 100)
 
 
-def test_missing_basics_are_not_assumed(kitchen, cook):
+def test_finished_basics_are_not_assumed(kitchen, cook):
     cook(Answers(dish()))
-    d = suggest(missing_staples=["Cooking oil"])["dishes"][0]
-    assert [i["status"] for i in d["ingredients"] if i["name"] == "Cooking oil"] == ["to_buy"]
+    before = suggest()["dishes"][0]
+    me.post(f"/v1/basics/{IDS['Cooking oil']}/finish")
+    r = suggest()
+    for d in (r["dishes"][0], me.get(f"/v1/dishes/{before['id']}").json()):
+        assert [i["status"] for i in d["ingredients"] if i["name"] == "Cooking oil"] == ["to_buy"]
+    assert [b["name"] for b in r["basics"] if not b["at_home"]] == ["Cooking oil"]
+
+
+def test_a_basic_in_the_kitchen_is_never_measured(kitchen, cook, pretend_sarvam):
+    buy("Cooking oil", 1000, "ml")
+    cook(Answers(dish()))
+    oil = suggest()["dishes"][0]["ingredients"][2]
+    assert (oil["status"], oil["item_id"]) == ("staple", None) and "Cooking oil" not in sent(pretend_sarvam).split("Kitchen basics")[0]
+
+
+def test_only_basics_is_an_empty_kitchen(key_server, pretend_sarvam):
+    person(key_server)
+    buy("Salt")
+    assert suggest()["outcome"] == "empty_kitchen" and not pretend_sarvam.requests
 
 
 def test_over_todays_calories_comes_later_with_a_note(kitchen, cook, key_server):

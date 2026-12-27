@@ -14,6 +14,7 @@ Draft 1, Dec 26, 2026. Built from `prd.md` and the wireframes. The tables themse
 | Dish | `dishes` | A saved recipe with its nutrition |
 | Meal | `meals` | Something eaten, cooked at home or outside |
 | Stock used | `meal_items` | Which item went into which meal, and how much |
+| Finished basic | `finished_basics` | A kitchen basic this person has run out of. No row means it is at home |
 | AI usage | `ai_usage` | Not used in the hackathon version. Ready for daily limits later |
 
 ### Calculated, never saved
@@ -33,9 +34,12 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 | Finish an item without cooking | `items`: status `used`, nothing left, with today as `closed_on`. Not waste |
 | Throw an item away | `items`: status `thrown`, with today as `closed_on`. Quantity left is kept, to work out the waste |
 | Ask for dishes | Reads stock, profile and today's meals. Saves each dish that passes the checks in `dishes` |
+| Mark a kitchen basic finished | New row in `finished_basics`, and its item, if any, becomes `used` |
+| Buy a basic again | New row in `items`, so the price counts. Its row in `finished_basics` goes |
 | Say no to buying something | Asks for dishes again, using only what is in stock |
 | Cook with me: next, repeat, stop | Nothing. The screen keeps the step |
-| "I cooked this" | `meals`, `meal_items` and `items` together, through `cook_dish` |
+| "I cooked this" | `meals`, `meal_items` and `items` together, through `cook_meal`. Things bought for the dish are added too |
+| Undo a meal | The food goes back to its items and the meal is deleted, through `undo_meal` |
 | Add outside food | New row in `meals`, with no dish |
 | See the budget | Reads `monthly_spending` and `monthly_waste` |
 | Change language, theme or taste mode | `profiles`. The theme stays in the browser |
@@ -55,14 +59,14 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 10. **A grocery's ID never changes.** Saving or renaming an item finds its grocery by full name, in any language, and fills `ingredient_id` and allergens. An item never has fewer allergens than its grocery.
 11. **Nutrition in `ingredients`** is all there or all empty. Empty means we have no number we trust.
 12. **A dish is one English recipe** with its `translations`, such as `{"ta-IN": {"name": "...", "steps": [...]}}`. `recipe_key` is made from the name, ingredients, grams and servings, not the language, so the same recipe keeps its numbers.
-13. **Each dish ingredient** is saved as `ingredient_id`, `name`, `grams`, `from` (stock, staple or to_buy), `category` and `allergens`. Which item to use is worked out again each time the dish opens.
+13. **Each dish ingredient** is saved as `ingredient_id`, `name`, `grams`, `from` (stock, staple or to_buy), `category`, `allergens`, `per_100g` and `tag`. The last two let us work out changed amounts without a new estimate. Which item to use is worked out again each time the dish opens.
+14. **Kitchen basics are never measured.** Cooking never reduces them, but their calories count. One with a date that has passed is not at home.
 
 ## Planned changes, approved Dec 27
 
 Not built yet, though file `0004` already adds the columns. Move each into the sections above when its feature is built.
 
-- **"I cooked this" (8):** also saves things bought for the dish, works out calories from the amounts really used, and can be undone the same day.
-- **Budget (10):** outside food can have a price. Money saved is dropped, so `usual_meal_price` stays empty.
+- **Budget (10):** `monthly_outside_spending` (file `0006`) is ready to use. Money saved is dropped, so `usual_meal_price` stays empty.
 - **Taste (11):** the profile says which tastes are counted.
 - **Photo (12):** items keep a "may contain" list, for a warning.
 - **Sample kitchen (14):** items and meals can be marked as samples, and cleared together.
@@ -70,7 +74,8 @@ Not built yet, though file `0004` already adds the columns. Move each into the s
 ## 4. What the database does by itself
 
 - Shows and changes only the signed-in user's rows.
-- `cook_dish(request_id, dish_id, servings, used)` checks stock and expiry, saves the meal and reduces stock. If any part fails, nothing changes.
+- `cook_meal(request_id, dish_id, meal, used, bought)` checks stock and expiry, saves the meal and what was bought, and reduces stock. If any part fails, nothing changes. FastAPI works out the calories first.
+- `undo_meal(meal_id)` puts the food back and deletes the meal, on the same day only.
 - `use_ai_request(limit)` can count Sarvam requests per user. The hackathon version doesn't call it.
 
 Allergy, diet, taste-limit and nutrition checks stay in FastAPI.
@@ -79,9 +84,11 @@ Allergy, diet, taste-limit and nutrition checks stay in FastAPI.
 
 21 checks on Postgres 19 with a stand-in for Supabase's login: stock changes, double taps, expired and insufficient items, totals, separation between two users, signed-out access and account deletion. Not yet run on a real Supabase project.
 
+File `0006`: 28 more checks on a local Postgres, on Dec 27.
+
 ## 6. Decided on Dec 26
 
-- **Kitchen basics:** 9 are assumed to be at home, marked with `is_staple`: salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder and pepper. The hanging board on the Cook screen says "kitchen basics" instead of naming them.
+- **Kitchen basics:** 9 are assumed to be at home until marked finished (changed Dec 27), marked with `is_staple`: salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder and pepper. The hanging board on the Cook screen says "kitchen basics" instead of naming them.
 - **AI limits:** none for the hackathon. Sarvam's 1,000 credits are enough.
 - **Optional fields:** `usual_meal_price` and `monthly_budget` stay, and are empty until the user sets them.
 - **Outside food:** `meals.kcal_is_estimate` marks calories the AI estimated. For cooked dishes, use the dish's `nutrition_tag`.

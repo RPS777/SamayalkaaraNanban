@@ -213,6 +213,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/basics/{ingredient_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Basic
+         * @description A kitchen basic ran out. Dishes stop assuming it, until it is bought again.
+         */
+        post: operations["finishBasic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/basics/{ingredient_id}/have": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Have Basic
+         * @description It is at home after all. To buy one, save it as an item, so its price counts.
+         */
+        post: operations["haveBasic"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dishes/suggest": {
         parameters: {
             query?: never;
@@ -324,10 +364,30 @@ export interface paths {
         put?: never;
         /**
          * Cook Dish
-         * @description 'I cooked this'. Stock and the meal change together, or not at all.
-         *     409 codes: item_not_in_stock, item_expired, not_enough_stock, taste_blocked.
+         * @description 'I cooked this'. The meal, the stock and the things bought change together, or not at all.
+         *     409 codes: item_not_in_stock, item_expired, not_enough_stock.
          */
         post: operations["cookDish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/meals/outside/guess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Guess Outside Food
+         * @description The AI's guess for food eaten outside, for the user to check. Stores nothing.
+         */
+        post: operations["guessOutsideFood"];
         delete?: never;
         options?: never;
         head?: never;
@@ -345,10 +405,30 @@ export interface paths {
         put?: never;
         /**
          * Add Outside Food
-         * @description Food eaten outside. If kcal or taste is empty, the AI estimates it.
+         * @description Food eaten outside, after the user has checked it.
          */
         post: operations["addOutsideFood"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/meals/{meal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo Meal
+         * @description Undo one of today's meals and put its food back. 409 codes: meal_too_old, item_thrown. Tapping twice is safe.
+         */
+        delete: operations["undoMeal"];
         options?: never;
         head?: never;
         patch?: never;
@@ -402,6 +482,31 @@ export interface components {
             /** Answer */
             answer: string;
         };
+        /**
+         * Basic
+         * @description A kitchen basic, such as salt. It is never measured: it is at home, or it isn't.
+         */
+        Basic: {
+            /** Ingredient Id */
+            ingredient_id: number;
+            /**
+             * Name
+             * @description In English. The app shows the grocery's name in the user's language
+             */
+            name: string;
+            /**
+             * At Home
+             * @description Assumed, until the user says it is finished or its date passes
+             */
+            at_home: boolean;
+            /**
+             * Expired
+             * @description Not at home because its date has passed
+             */
+            expired: boolean;
+            /** @description The last one bought, if the user added one. Its price counts in the budget */
+            item: components["schemas"]["Item"] | null;
+        };
         /** Body_askWhileCooking */
         Body_askWhileCooking: {
             /** Step */
@@ -448,6 +553,46 @@ export interface components {
              * @description One recording, up to 25 seconds
              */
             audio: string;
+        };
+        /**
+         * BoughtItem
+         * @description Something bought for the dish. It joins the kitchen and the budget in the same save.
+         */
+        BoughtItem: {
+            /**
+             * Id
+             * Format: uuid
+             * @description Made by the app, for the new item
+             */
+            id: string;
+            /** Ingredient Id */
+            ingredient_id: number;
+            /**
+             * Unit
+             * @default piece
+             * @enum {string}
+             */
+            unit: "g" | "ml" | "piece";
+            /**
+             * Quantity
+             * @description How much was bought. Ignored for a kitchen basic
+             * @default 1
+             */
+            quantity: number;
+            /**
+             * Used Grams
+             * @description How much went into the dish. Empty for the recipe's amount
+             */
+            used_grams?: number | null;
+            /** Price */
+            price?: number | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /**
+             * Expiry Is Approx
+             * @default false
+             */
+            expiry_is_approx: boolean;
         };
         /** Budget */
         Budget: {
@@ -507,14 +652,22 @@ export interface components {
             dish_id: string;
             /**
              * Servings
+             * @description How much was eaten. 0.5 is half: half the calories, but all the food leaves the kitchen
              * @default 1
              */
             servings: number;
             /**
              * Used
-             * @description Filled in from the dish. The user can adjust it
+             * @description Filled in from the dish. The user can adjust it. Kitchen basics are never listed
+             * @default []
              */
             used: components["schemas"]["UsedItem"][];
+            /**
+             * Bought
+             * @description Things to_buy that the user did buy. What isn't here wasn't cooked
+             * @default []
+             */
+            bought: components["schemas"]["BoughtItem"][];
         };
         /** DaySpend */
         DaySpend: {
@@ -569,6 +722,11 @@ export interface components {
              */
             name: string;
             /**
+             * Ingredient Id
+             * @description The known grocery it is, or null
+             */
+            ingredient_id?: number | null;
+            /**
              * Grams
              * @description Raw or dry
              */
@@ -603,6 +761,18 @@ export interface components {
              * @description How much to take from that item, in the item's own unit
              */
             quantity?: number | null;
+            /**
+             * Unit
+             * @description The item's own unit
+             */
+            unit?: ("g" | "ml" | "piece") | null;
+            /** Unit Label */
+            unit_label?: string | null;
+            /**
+             * Quantity Left
+             * @description All there is of that item
+             */
+            quantity_left?: number | null;
             /**
              * About Price
              * @description Rough price in rupees, only for to_buy. From what the user paid last time, or null
@@ -686,7 +856,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "not_signed_in" | "not_found" | "bad_request" | "profile_missing" | "item_not_in_stock" | "item_expired" | "not_enough_stock" | "item_in_use" | "taste_blocked" | "file_too_large" | "nothing_heard" | "photo_unclear" | "app_busy" | "ai_failed" | "server_error";
+            code: "not_signed_in" | "not_found" | "bad_request" | "profile_missing" | "item_not_in_stock" | "item_expired" | "not_enough_stock" | "item_in_use" | "item_thrown" | "meal_too_old" | "taste_blocked" | "file_too_large" | "nothing_heard" | "photo_unclear" | "app_busy" | "ai_failed" | "server_error";
             /**
              * Message
              * @description Friendly text, safe to show to the user
@@ -843,6 +1013,11 @@ export interface components {
             use_soon: components["schemas"]["Item"][];
             /** Fresh */
             fresh: components["schemas"]["Item"][];
+            /**
+             * Basics
+             * @description Kept apart from the main groceries
+             */
+            basics: components["schemas"]["Basic"][];
         };
         /** KnownGroceries */
         KnownGroceries: {
@@ -891,6 +1066,11 @@ export interface components {
              * @description Such as bunch or loaf
              */
             unit_label?: string | null;
+            /**
+             * Is Basic
+             * @description A kitchen basic. Saved with the basics, not the main groceries
+             */
+            is_basic: boolean;
             /**
              * Shelf Life Days
              * @description About how long it keeps. Always shown as approximate
@@ -954,6 +1134,8 @@ export interface components {
             kcal: number | null;
             /** Kcal Is Estimate */
             kcal_is_estimate: boolean;
+            /** Price */
+            price: number | null;
             /**
              * Eaten At
              * Format: date-time
@@ -964,8 +1146,6 @@ export interface components {
         MealSaved: {
             meal: components["schemas"]["Meal"];
             today: components["schemas"]["Today"];
-            /** Message */
-            message: string;
         };
         /** MonthSpend */
         MonthSpend: {
@@ -995,6 +1175,14 @@ export interface components {
              */
             tag: "from_label" | "calculated" | "ai_estimate" | "not_available";
         };
+        /** OutsideFood */
+        OutsideFood: {
+            /**
+             * Name
+             * @description What was eaten and how much, such as '2 samosas and tea'
+             */
+            name: string;
+        };
         /** OutsideFoodRequest */
         OutsideFoodRequest: {
             /**
@@ -1005,20 +1193,40 @@ export interface components {
             /** Name */
             name: string;
             /**
-             * Servings
-             * @default 1
-             */
-            servings: number;
-            /**
              * Kcal
-             * @description Leave empty to let the AI estimate it
+             * @description For all of it. Null if unknown, never zero
              */
             kcal?: number | null;
             /**
-             * Taste
-             * @description Leave empty to let the AI decide
+             * Kcal Is Estimate
+             * @description True if it is the AI's guess, unchanged
+             * @default false
              */
-            taste?: ("sweet" | "spicy" | "neither") | null;
+            kcal_is_estimate: boolean;
+            /**
+             * Taste
+             * @default neither
+             * @enum {string}
+             */
+            taste: "sweet" | "spicy" | "neither";
+            /** Price */
+            price?: number | null;
+        };
+        /**
+         * OutsideGuess
+         * @description The AI's guess, for the user to check. Nothing is saved.
+         */
+        OutsideGuess: {
+            /**
+             * Kcal
+             * @description For all of it. Null if there is no believable guess
+             */
+            kcal: number | null;
+            /**
+             * Taste
+             * @enum {string}
+             */
+            taste: "sweet" | "spicy" | "neither";
         };
         /** Profile */
         Profile: {
@@ -1218,12 +1426,6 @@ export interface components {
              * @default []
              */
             skip_dish_ids: string[];
-            /**
-             * Missing Staples
-             * @description Staples the user has run out of
-             * @default []
-             */
-            missing_staples: string[];
         };
         /** Suggestions */
         Suggestions: {
@@ -1244,10 +1446,10 @@ export interface components {
              */
             shopping_list: string[];
             /**
-             * Assumed Staples
-             * @description The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list
+             * Basics
+             * @description The kitchen basics this person can have. 'Missing something?' opens this list
              */
-            assumed_staples: string[];
+            basics: components["schemas"]["Basic"][];
             /**
              * Left Out
              * @description Not used, because we don't know how much there is
@@ -2063,6 +2265,122 @@ export interface operations {
             };
         };
     };
+    finishBasic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Basic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    haveBasic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ingredient_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Basic"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     suggestDishes: {
         parameters: {
             query?: never;
@@ -2479,6 +2797,66 @@ export interface operations {
             };
         };
     };
+    guessOutsideFood: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutsideFood"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsideGuess"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The AI failed after one retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     addOutsideFood: {
         parameters: {
             query?: never;
@@ -2510,6 +2888,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Something in the request is wrong */
             422: {
                 headers: {
@@ -2519,8 +2906,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description The AI failed after one retry */
-            502: {
+            /** @description The sign-in can't be checked right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2528,7 +2915,66 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
+        };
+    };
+    undoMeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The meal's ID */
+                meal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible right now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
             503: {
                 headers: {
                     [name: string]: unknown;

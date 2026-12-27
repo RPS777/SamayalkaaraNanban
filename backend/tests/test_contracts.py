@@ -23,7 +23,7 @@ SAVED_DISH = {
 @pytest.fixture(autouse=True)
 def someone_with_a_dish(request, key_server):
     """The dish addresses need a person and a saved dish. test_dishes.py covers the rest."""
-    if "/dishes" in request.node.name:
+    if any(part in request.node.name for part in ("/dishes", "/meals", "/today")):
         key_server.dishes["k"] = {**SAVED_DISH}
         key_server.profiles[USER_ID] = {**c.ProfileInput(**PROFILE).model_dump(), "user_id": USER_ID, "maintenance_kcal": 2000}
 
@@ -48,8 +48,13 @@ CASES = [
     ("POST", f"/dishes/{DISH}/ask", {"data": {"step": 1, "text": "No curry leaves?"}}, 200, c.Answer),
     ("POST", f"/dishes/{DISH}/ask", {"data": {"step": 1}, "files": AUDIO}, 200, c.Answer),
     ("POST", "/voice/text", {"files": AUDIO}, 200, c.Transcript),
-    ("POST", "/meals/cook", {"json": {"request_id": U + "77", "dish_id": DISH, "used": [{"item_id": U + "02", "quantity": 200}]}}, 201, c.MealSaved),
+    ("POST", "/basics/69/finish", {}, 200, c.Basic),
+    ("POST", "/basics/69/have", {}, 200, c.Basic),
+    # Rice isn't in the kitchen here. test_meals.py covers the rest
+    ("POST", "/meals/cook", {"json": {"request_id": U + "77", "dish_id": DISH, "used": [{"item_id": U + "02", "quantity": 75}]}}, 409, c.ErrorResponse),
+    ("POST", "/meals/outside/guess", {"json": {"name": "Samosa"}}, 502, c.ErrorResponse),
     ("POST", "/meals/outside", {"json": {"request_id": U + "78", "name": "Samosa"}}, 201, c.MealSaved),
+    ("DELETE", f"/meals/{U}01", {}, 200, c.Today),
     ("GET", "/today", {}, 200, c.Today),
     ("GET", "/budget?month=2026-12", {}, 200, c.Budget),
 ]
@@ -65,7 +70,7 @@ def test_endpoint(method, path, args, status, model):
 
 def test_every_endpoint_is_covered():
     real = {(m.upper(), p) for p, ops in app.openapi()["paths"].items() if p.startswith("/v1") for m in ops}
-    assert len(real) == len({(m, p.split("?")[0].replace(DISH, "D").replace(U + "01", "I").replace(U + "02", "I")) for m, p, *_ in CASES})
+    assert len(real) == len({(m, p.split("?")[0].replace(DISH, "D").replace(U + "01", "I").replace(U + "02", "I").replace("/69/", "/B/")) for m, p, *_ in CASES})
 
 
 BAD = [

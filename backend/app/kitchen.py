@@ -5,7 +5,7 @@ from uuid import UUID
 from postgrest import APIError, SyncPostgrestClient
 
 from . import ingredients
-from .contracts import Item, ItemChanges, ItemInput, Kitchen, ThrownItem
+from .contracts import Basic, Item, ItemChanges, ItemInput, Kitchen, ThrownItem
 from .dates import india_today
 from .errors import ApiError
 
@@ -32,10 +32,46 @@ def item_from_row(row: dict) -> Item:
 def load_kitchen(database: SyncPostgrestClient) -> Kitchen:
     rows = database.from_("items").select("*").eq("status", "in_stock").execute().data
     rows.sort(key=lambda row: (row["expires_on"] or "9999", row["name"].lower()))
-    kitchen = Kitchen(expired=[], use_soon=[], fresh=[])
+    groceries = ingredients.load(database)
+    kitchen = Kitchen(expired=[], use_soon=[], fresh=[], basics=basics_of(groceries, rows, finished_basics(database)))
+    basic_ids = {basic.ingredient_id for basic in kitchen.basics}
     for item in map(item_from_row, rows):
-        getattr(kitchen, item.group).append(item)
+        if item.ingredient_id not in basic_ids:
+            getattr(kitchen, item.group).append(item)
     return kitchen
+
+
+# ---------- Kitchen basics: at home or not, never measured ----------
+def finished_basics(database: SyncPostgrestClient) -> set[int]:
+    return {row["ingredient_id"] for row in database.from_("finished_basics").select("ingredient_id").execute().data}
+
+
+def basics_of(groceries: list[dict], items: list[dict], finished: set[int]) -> list[Basic]:
+    """Assumed to be at home, until the person says it is finished or everything they bought has expired."""
+    basics = []
+    for grocery in groceries:
+        if not grocery["is_staple"]:
+            continue
+        mine = [item for item in items if item["ingredient_id"] == grocery["id"] and item["status"] == "in_stock"]
+        latest = max(mine, key=lambda item: (item["expires_on"] or "9999", item["purchased_on"], item["id"]), default=None)
+        expired = latest is not None and group_of(latest) == "expired"
+        basics.append(Basic(ingredient_id=grocery["id"], name=grocery["name"], at_home=grocery["id"] not in finished and not expired,
+                            expired=expired, item=item_from_row(latest) if latest else None))
+    return basics
+
+
+def set_basic(database: SyncPostgrestClient, user_id: UUID, ingredient_id: int, at_home: bool) -> Basic:
+    """Finished: anything bought leaves the kitchen but stays in the spending. At home: the person made a mistake, and has it after all."""
+    if not any(row["id"] == ingredient_id and row["is_staple"] for row in ingredients.load(database)):
+        raise ApiError(404, "not_found", "That isn't a kitchen basic.")
+    if at_home:
+        database.from_("finished_basics").delete().eq("ingredient_id", ingredient_id).execute()
+    else:
+        row = {"user_id": str(user_id), "ingredient_id": ingredient_id}
+        database.from_("finished_basics").upsert(row, on_conflict="user_id,ingredient_id", ignore_duplicates=True).execute()
+        used = {"status": "used", "quantity_left": 0, "closed_on": str(india_today())}
+        database.from_("items").update(used).eq("ingredient_id", ingredient_id).eq("status", "in_stock").execute()
+    return next(basic for basic in load_kitchen(database).basics if basic.ingredient_id == ingredient_id)
 
 
 def save(database: SyncPostgrestClient, user_id: UUID, items: list[ItemInput]) -> list[Item]:
@@ -46,6 +82,9 @@ def save(database: SyncPostgrestClient, user_id: UUID, items: list[ItemInput]) -
     } for item in items]
     # An ID that is already saved is left alone, so a double tap changes nothing
     database.from_("items").upsert(rows, on_conflict="id", ignore_duplicates=True).execute()
+    basic_ids = {row["id"] for row in ingredients.load(database) if row["is_staple"]} & {row["ingredient_id"] for row in rows}
+    if basic_ids:  # bought again
+        database.from_("finished_basics").delete().in_("ingredient_id", sorted(basic_ids)).execute()
     ids = [row["id"] for row in rows]
     saved = {row["id"]: row for row in database.from_("items").select("*").in_("id", ids).execute().data}
     return [item_from_row(saved[i]) for i in ids if i in saved]

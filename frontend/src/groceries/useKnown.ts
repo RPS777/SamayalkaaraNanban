@@ -18,3 +18,9 @@ export function useKnown(): Known[] {
   }, [])
   return known
 }
+
+/** Only a full match counts, so "milk powder" never gets milk's two days. */
+export function findKnown(known: Known[], typed: string) {
+  const name = typed.trim().toLowerCase()
+  return known.find((grocery) => [grocery.name, ...grocery.other_names, ...Object.values(grocery.names)].some((other) => other.toLowerCase() === name))
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getKitchen, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
+import { Basics } from '../groceries/Basics'
 import { KitchenItem } from '../groceries/KitchenItem'
 import { useKnown } from '../groceries/useKnown'
 import { words as en } from '../text'
@@ -95,6 +96,7 @@ export function Kitchen() {
               </section>
             ))}
       </div>
+      {kitchen && <Basics basics={kitchen.basics ?? []} known={known} onDone={load} />}
     </Screen>
   )
 }

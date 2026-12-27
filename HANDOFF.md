@@ -1,9 +1,9 @@
 # Handoff: Samayalkaara Nanban
 
-Written on Dec 27, 2026, in the evening, after dishes and nutrition were built.
+Written on Dec 27, 2026, in the evening, after "I cooked this", outside food and kitchen basics were built.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** seven features work: login, profile, kitchen, language picker, ingredient list, voice groceries, and dishes with nutrition. The next is "I cooked this" and outside food (8). Its plan is approved, but no code is written. **The user wants to see a summary and say yes before any code.**
+**In one line:** eight features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, and "I cooked this" with outside food. **Feature 8 needs file `0006` run in Supabase first; until then Kitchen and Cook show errors in the real app.** The next is Cook with me (9). Its plan is approved, but no code is written. **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -39,13 +39,15 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 6 | Ingredient list | **Works.** 83 groceries in the real database. The user ran `0004` and `0005`, and saw a suggestion for "thakkali" |
 | 5 | Voice groceries | **Works** with the real Sarvam. The user tried it in Tamil, found a bug, and it is fixed |
 | 7 | Dishes and nutrition | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
-| 8 to 12, 14 | "I cooked this" (**next**), cook with me, budget, taste, photo, home | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
+| 8 | "I cooked this", undo, outside food, today's line, kitchen basics | **Works** with the real Sarvam and the practice database. Not yet tried in the real app: needs `0006` |
+| 9 to 12, 14 | Cook with me (**next**), budget, taste, photo, home | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
 | 2 | Go online | **Planned, not built.** Last, on purpose |
 
 **Partial**
 - With Tamil chosen, grocery names are in Tamil and everything else is in English. Profile says "Tamil screens are coming. You'll see English for now." The user chose this.
 - Home shows only a status card ("Nanban's kitchen is open."). Budget says "Coming soon."
-- A recipe has no "I cooked this" button yet, so stock and "calories left" don't change. Its step sound, questions and cooking endpoints are still samples.
+- A recipe's step sound and questions are still samples.
+- Outside food has no protein or fibre. Only today's meals can be added or undone.
 - A packet with an unknown amount is named on the Cook screen as "Left out". Edit can't change its unit, so it must be deleted and added again.
 - Recipes don't yet give the minutes of each step for a timer. Feature 9 can use `minutes_in()` in `dishes.py`
 - `DELETE /v1/account` answers 204 but **deletes nothing yet**.
@@ -56,7 +58,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 **Broken:** nothing known. Weak spot: Sarvam often misses the date in Hindi "एक्सपायरी डेट 30 दिसंबर है". The app leaves it empty and highlights it.
 
-**Last checks, Dec 27:** pytest `586 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
+**Last checks, Dec 27:** pytest `632 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
 **Not tested**
 - A real phone, a real iPhone, and the live site.
@@ -106,6 +108,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | All | Plan every feature first, then build one by one. The user's choice | Plan and build each in turn |
 | 13 Languages | Everyday style. Tamil first, Hindi hidden until checked. Sign-in and the first chat stay in English | A language button before sign-in; formal wording; all 11 languages now |
 | 7 Dishes | 9 kitchen basics are assumed at home (`is_staple`): salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder, pepper. They are still checked for allergies | Asking about each one |
+| 8 Basics | The user's own design: a list apart from the main groceries, at home or finished, never measured. Buying one again adds its price to the budget. "Missing something?" on Cook changes the same list | Taking basics out of stock when cooking (Claude's suggestion) |
 | 7 Dishes | People allergic to peanuts, sesame, soy or mustard get a reminder to use an oil that is safe for them, because we only assume which oil is at home. Promised to the user | Saying nothing |
 | 7 Dishes | Remove forbidden food **before** asking Sarvam, then check every dish again, steps included | Trusting the AI with allergies |
 | 7 Dishes | Recipes are written and checked in English, then translated. A word check in Tamil or Hindi can miss endings. Steps are translated when a dish is opened, about ₹1 each | Writing directly in Tamil or Hindi; translating every recipe |
@@ -174,9 +177,11 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/safety.py` | **What a person may eat.** Diet, allergies, foods to avoid, and food words in steps. The rules for dishes live only here |
 | `app/nutrition.py` | The Nutrition Checker: sums, impossible numbers, most grams on a plate |
 | `app/dishes.py` | Suggests, checks, saves, translates and shows dishes. `Cook` holds one person's rules and usable stock, `take()` picks which items to use |
+| `app/meals.py` | "I cooked this", undo, outside food and today's totals. The stock changes happen in the database functions of `0006` |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
 | `app/samples.py` | Made-up answers. Remove each part as it becomes real |
 | `tests/conftest.py` | Stand-ins for Supabase and Sarvam. Tests never use the internet or the real key |
+| `tests/pretend_database.py` | `cook_meal` and `undo_meal` in Python, for the tests and the practice setup. Keep it the same as `0006` |
 | `tests/test_*.py` | Tests for contracts, login, profile, kitchen, voice, and the 83 rows in `0005` |
 | `openapi.json` | Generated. Never edit by hand |
 
@@ -195,10 +200,13 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `profile/` | Chat questions, answer boxes and the answer list |
 | `groceries/GroceryForm.tsx`, `KitchenItem.tsx` | One grocery's details, and one kitchen item with its buttons |
 | `groceries/amounts.ts`, `dates.ts`, `useKnown.ts`, `keepList.ts` | kg to g, date wording, known groceries and their names, and keeping the list through a language change |
+| `groceries/Basics.tsx` | The kitchen basics list |
+| `cook/CookedCheck.tsx`, `cook/OutsideFood.tsx` | The check screen before saving a cooked dish, and food eaten outside |
+| `components/TodayLine.tsx` | Calories eaten and left, and today's meals with Undo. Home can reuse it |
 | `cook/inWords.ts` | A dish's amounts, prices and notes in words |
 | `readNumber.ts` | Reads "1,000" as a thousand and "1,5" as one and a half |
 
-**Database, `supabase/migrations/`,** all five run in the real project. Never edit them. The next is `0006`.
+**Database, `supabase/migrations/`,** the first five are run in the real project. Never edit those. **`0006` is waiting for the user to run it.** The next is `0007`.
 
 | File | What it does |
 |---|---|
@@ -206,8 +214,9 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `0002_outside_food_estimate.sql`, `0003_delete_account.sql` | Marks estimated calories, and `delete_my_account()` |
 | `0004_columns_for_all_features.sql` | Columns for features 6, 7, 10, 11, 12 and 14. For dishes: `dishes.translations` |
 | `0005_ingredient_rows.sql` | The 83 groceries, one line each |
+| `0006_cooking_and_basics.sql` | `finished_basics`, `cook_meal()` (replaces `cook_dish`), `undo_meal()`, outside spending, `clear_sample_kitchen()` |
 
-`supabase/check_setup.sql` changes nothing. It should show 10 rows of PASS.
+`supabase/check_setup.sql` changes nothing. It should show 11 rows of PASS.
 
 ## 6. Run and test
 
@@ -246,7 +255,7 @@ After changing `contracts.py`, refresh `openapi.json` and `types.ts` with the tw
 bash .agents/artifacts/practice/run.sh
 ```
 
-It handles only profiles, groceries, the ingredient list and dishes, and it allows some things real Postgres wouldn't. Its Sarvam key is empty.
+It handles only profiles, groceries, the ingredient list, dishes and meals, and it allows some things real Postgres wouldn't. Its Sarvam key is empty.
 To use the real Sarvam with the pretend database, run `run-real-sarvam.sh` from the same folder. That costs a little credit.
 
 **Measuring voice** with the real Sarvam, from the project folder. It costs a little credit, and two runs within a minute hit the 60 a minute limit:
@@ -257,9 +266,9 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 `measure-voice-new-sentences.py x` does the same with 7 other sentences. Run both after changing `spoken.py`, and don't tune on the second set.
 
-**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `seed.py` fills the running practice kitchen.
+**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `seed.py` fills the running practice kitchen. `measure-outside.py` tries calorie guesses for outside food.
 
-**Database rules:** `.agents/artifacts/practice/db-rules.mjs` runs the real migration files in a local Postgres. Copy it to an empty temporary folder, run `npm install @electric-sql/pglite` there, then `node db-rules.mjs <path to supabase/migrations>`. Try every new migration this way before the user runs it. `check-0004-0005.mjs`, in the same folder, shows how to test one against data saved earlier.
+**Database rules:** `.agents/artifacts/practice/db-rules.mjs` runs the real migration files in a local Postgres. Copy it to an empty temporary folder, run `npm install @electric-sql/pglite` there, then `node db-rules.mjs <path to supabase/migrations>`. Try every new migration this way before the user runs it. `check-0006.mjs` and `check-0004-0005.mjs`, in the same folder, show how to test one against data saved earlier.
 
 **Errors you may meet**
 
@@ -303,9 +312,9 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 ## 8. Next steps, in order
 
-1. **Ask the user to try dishes in the real app,** and to have a few Tamil recipes read.
-2. **The very next feature: prepare the summary for "I cooked this" and outside food (8), show it, and wait for a yes.** Use `.agents/artifacts/cooked/03-design-and-structure-cooked.md`.
-3. **"I cooked this" and outside food (8).** The user runs a new migration `0006` before testing.
+1. **The user runs `0006` in Supabase,** then `check_setup.sql` (11 PASS).
+2. **Ask the user to try dishes, "I cooked this" and basics in the real app,** and to have a few Tamil recipes read.
+3. **The very next feature: prepare the summary for Cook with me (9), show it, and wait for a yes.** Use `.agents/artifacts/cook-with-me/03-design-and-structure-cook-with-me.md`.
 4. **Cook with me (9),** then **budget (10),** **taste (11),** **photo (12),** and **home, privacy, delete account and sample kitchen (14).**
 5. **Tamil screens,** checked by the team. Then Hindi, hidden until checked.
 6. **Go online (2),** then fix what real phones show. The mic and camera can't be tried on a phone before this, because they need https.
@@ -314,4 +323,4 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
-**Time is the biggest risk.** Seven features are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first, then free questions while cooking. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+**Time is the biggest risk.** Six features are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first, then free questions while cooking. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.

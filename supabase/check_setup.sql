@@ -30,10 +30,10 @@ with app_tables(name) as (
       where table_schema = 'public' and table_name = 'meals' and column_name = 'kcal_is_estimate')
   union all
   select 8, 'File 0003 was run, and only signed-in users can use the functions',
-    coalesce((select count(*) = 3 and bool_and(has_function_privilege('authenticated', oid, 'execute')
+    coalesce((select count(*) = 2 and bool_and(has_function_privilege('authenticated', oid, 'execute')
                 and not has_function_privilege('anon', oid, 'execute'))
        from pg_proc where pronamespace = 'public'::regnamespace
-       and proname in ('cook_dish', 'use_ai_request', 'delete_my_account')), false)
+       and proname in ('use_ai_request', 'delete_my_account')), false)
   union all
   select 9, 'File 0004 was run (columns for all features)',
     (select count(*) = 8 from information_schema.columns where table_schema = 'public' and (table_name, column_name) in (
@@ -41,5 +41,12 @@ with app_tables(name) as (
       ('items', 'may_contain'), ('items', 'is_sample'), ('meals', 'is_sample')))
   union all
   select 10, 'File 0005 was run (83 groceries in the ingredient list)', (select count(*) >= 83 from public.ingredients)
+  union all
+  select 11, 'File 0006 was run (basics, cooking and undo), for signed-in users only',
+    coalesce((select count(*) = 3 and bool_and(has_function_privilege('authenticated', oid, 'execute')
+                and not has_function_privilege('anon', oid, 'execute'))
+       from pg_proc where pronamespace = 'public'::regnamespace
+       and proname in ('cook_meal', 'undo_meal', 'clear_sample_kitchen')), false)
+    and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.finished_basics')), false)
 )
 select step, what, case when ok then 'PASS' else 'FAIL' end as result from checks order by step;

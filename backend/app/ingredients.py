@@ -63,6 +63,6 @@ def link(database: SyncPostgrestClient, name: str, allergens: list[str] | None) 
 def known_groceries(database: SyncPostgrestClient) -> list[KnownGrocery]:
     return [
         KnownGrocery(id=row["id"], name=row["name"], names=row["names"], other_names=row["aliases"], category=row["category"],
-                     unit=row["unit"], unit_label=row["unit_label"], shelf_life_days=row["shelf_life_days"])
+                     unit=row["unit"], unit_label=row["unit_label"], is_basic=row["is_staple"], shelf_life_days=row["shelf_life_days"])
         for row in load(database) if row["shelf_life_days"]
     ]

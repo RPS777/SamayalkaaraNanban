@@ -931,6 +931,162 @@
         }
       }
     },
+    "/v1/basics/{ingredient_id}/finish": {
+      "post": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Finish Basic",
+        "description": "A kitchen basic ran out. Dishes stop assuming it, until it is bought again.",
+        "operationId": "finishBasic",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Basic"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/basics/{ingredient_id}/have": {
+      "post": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Have Basic",
+        "description": "It is at home after all. To buy one, save it as an item, so its price counts.",
+        "operationId": "haveBasic",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Basic"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/dishes/suggest": {
       "post": {
         "tags": [
@@ -1406,7 +1562,7 @@
           "Meals"
         ],
         "summary": "Cook Dish",
-        "description": "'I cooked this'. Stock and the meal change together, or not at all.\n409 codes: item_not_in_stock, item_expired, not_enough_stock, taste_blocked.",
+        "description": "'I cooked this'. The meal, the stock and the things bought change together, or not at all.\n409 codes: item_not_in_stock, item_expired, not_enough_stock.",
         "operationId": "cookDish",
         "requestBody": {
           "content": {
@@ -1487,31 +1643,31 @@
         ]
       }
     },
-    "/v1/meals/outside": {
+    "/v1/meals/outside/guess": {
       "post": {
         "tags": [
           "Meals"
         ],
-        "summary": "Add Outside Food",
-        "description": "Food eaten outside. If kcal or taste is empty, the AI estimates it.",
-        "operationId": "addOutsideFood",
+        "summary": "Guess Outside Food",
+        "description": "The AI's guess for food eaten outside, for the user to check. Stores nothing.",
+        "operationId": "guessOutsideFood",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OutsideFoodRequest"
+                "$ref": "#/components/schemas/OutsideFood"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MealSaved"
+                  "$ref": "#/components/schemas/OutsideGuess"
                 }
               }
             }
@@ -1562,6 +1718,174 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/v1/meals/outside": {
+      "post": {
+        "tags": [
+          "Meals"
+        ],
+        "summary": "Add Outside Food",
+        "description": "Food eaten outside, after the user has checked it.",
+        "operationId": "addOutsideFood",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutsideFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/meals/{meal_id}": {
+      "delete": {
+        "tags": [
+          "Meals"
+        ],
+        "summary": "Undo Meal",
+        "description": "Undo one of today's meals and put its food back. 409 codes: meal_too_old, item_thrown. Tapping twice is safe.",
+        "operationId": "undoMeal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "meal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The meal's ID",
+              "title": "Meal Id"
+            },
+            "description": "The meal's ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Today"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/today": {
@@ -1737,6 +2061,51 @@
         ],
         "title": "Answer"
       },
+      "Basic": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "In English. The app shows the grocery's name in the user's language"
+          },
+          "at_home": {
+            "type": "boolean",
+            "title": "At Home",
+            "description": "Assumed, until the user says it is finished or its date passes"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired",
+            "description": "Not at home because its date has passed"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Item"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last one bought, if the user added one. Its price counts in the budget"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "name",
+          "at_home",
+          "expired",
+          "item"
+        ],
+        "title": "Basic",
+        "description": "A kitchen basic, such as salt. It is never measured: it is at home, or it isn't."
+      },
       "Body_askWhileCooking": {
         "properties": {
           "step": {
@@ -1840,6 +2209,90 @@
           "audio"
         ],
         "title": "Body_voiceToText"
+      },
+      "BoughtItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Made by the app, for the new item"
+          },
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml",
+              "piece"
+            ],
+            "title": "Unit",
+            "default": "piece"
+          },
+          "quantity": {
+            "type": "number",
+            "maximum": 999999.0,
+            "minimum": 0.01,
+            "title": "Quantity",
+            "description": "How much was bought. Ignored for a kitchen basic",
+            "default": 1
+          },
+          "used_grams": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999.0,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used Grams",
+            "description": "How much went into the dish. Empty for the recipe's amount"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_is_approx": {
+            "type": "boolean",
+            "title": "Expiry Is Approx",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "ingredient_id"
+        ],
+        "title": "BoughtItem",
+        "description": "Something bought for the dish. It joins the kitchen and the budget in the same save."
       },
       "Budget": {
         "properties": {
@@ -1969,6 +2422,7 @@
             "maximum": 10.0,
             "exclusiveMinimum": 0.0,
             "title": "Servings",
+            "description": "How much was eaten. 0.5 is half: half the calories, but all the food leaves the kitchen",
             "default": 1
           },
           "used": {
@@ -1978,15 +2432,25 @@
             "type": "array",
             "maxItems": 40,
             "title": "Used",
-            "description": "Filled in from the dish. The user can adjust it"
+            "description": "Filled in from the dish. The user can adjust it. Kitchen basics are never listed",
+            "default": []
+          },
+          "bought": {
+            "items": {
+              "$ref": "#/components/schemas/BoughtItem"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Bought",
+            "description": "Things to_buy that the user did buy. What isn't here wasn't cooked",
+            "default": []
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "request_id",
-          "dish_id",
-          "used"
+          "dish_id"
         ],
         "title": "CookRequest"
       },
@@ -2107,6 +2571,18 @@
             "title": "Name",
             "description": "In the user's language, if it is a known grocery"
           },
+          "ingredient_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredient Id",
+            "description": "The known grocery it is, or null"
+          },
           "grams": {
             "type": "number",
             "maximum": 999999.0,
@@ -2185,6 +2661,46 @@
             ],
             "title": "Quantity",
             "description": "How much to take from that item, in the item's own unit"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "g",
+                  "ml",
+                  "piece"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit",
+            "description": "The item's own unit"
+          },
+          "unit_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Label"
+          },
+          "quantity_left": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Left",
+            "description": "All there is of that item"
           },
           "about_price": {
             "anyOf": [
@@ -2439,6 +2955,8 @@
               "item_expired",
               "not_enough_stock",
               "item_in_use",
+              "item_thrown",
+              "meal_too_old",
               "taste_blocked",
               "file_too_large",
               "nothing_heard",
@@ -2936,6 +3454,14 @@
             },
             "type": "array",
             "title": "Fresh"
+          },
+          "basics": {
+            "items": {
+              "$ref": "#/components/schemas/Basic"
+            },
+            "type": "array",
+            "title": "Basics",
+            "description": "Kept apart from the main groceries"
           }
         },
         "additionalProperties": false,
@@ -2943,7 +3469,8 @@
         "required": [
           "expired",
           "use_soon",
-          "fresh"
+          "fresh",
+          "basics"
         ],
         "title": "Kitchen"
       },
@@ -3042,6 +3569,11 @@
             "title": "Unit Label",
             "description": "Such as bunch or loaf"
           },
+          "is_basic": {
+            "type": "boolean",
+            "title": "Is Basic",
+            "description": "A kitchen basic. Saved with the basics, not the main groceries"
+          },
           "shelf_life_days": {
             "type": "integer",
             "title": "Shelf Life Days",
@@ -3057,6 +3589,7 @@
           "other_names",
           "category",
           "unit",
+          "is_basic",
           "shelf_life_days"
         ],
         "title": "KnownGrocery",
@@ -3197,6 +3730,17 @@
             "type": "boolean",
             "title": "Kcal Is Estimate"
           },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
           "eaten_at": {
             "type": "string",
             "format": "date-time",
@@ -3214,6 +3758,7 @@
           "servings",
           "kcal",
           "kcal_is_estimate",
+          "price",
           "eaten_at"
         ],
         "title": "Meal"
@@ -3225,18 +3770,13 @@
           },
           "today": {
             "$ref": "#/components/schemas/Today"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "meal",
-          "today",
-          "message"
+          "today"
         ],
         "title": "MealSaved"
       },
@@ -3351,6 +3891,23 @@
         "title": "Nutrition",
         "description": "Either every number is present, or the tag is not_available and all are null."
       },
+      "OutsideFood": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "description": "What was eaten and how much, such as '2 samosas and tea'"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "OutsideFood"
+      },
       "OutsideFoodRequest": {
         "properties": {
           "request_id": {
@@ -3364,14 +3921,37 @@
             "minLength": 1,
             "title": "Name"
           },
-          "servings": {
-            "type": "number",
-            "maximum": 10.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Servings",
-            "default": 1
-          },
           "kcal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal",
+            "description": "For all of it. Null if unknown, never zero"
+          },
+          "kcal_is_estimate": {
+            "type": "boolean",
+            "title": "Kcal Is Estimate",
+            "description": "True if it is the AI's guess, unchanged",
+            "default": false
+          },
+          "taste": {
+            "type": "string",
+            "enum": [
+              "sweet",
+              "spicy",
+              "neither"
+            ],
+            "title": "Taste",
+            "default": "neither"
+          },
+          "price": {
             "anyOf": [
               {
                 "type": "number",
@@ -3382,25 +3962,7 @@
                 "type": "null"
               }
             ],
-            "title": "Kcal",
-            "description": "Leave empty to let the AI estimate it"
-          },
-          "taste": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "sweet",
-                  "spicy",
-                  "neither"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Taste",
-            "description": "Leave empty to let the AI decide"
+            "title": "Price"
           }
         },
         "additionalProperties": false,
@@ -3410,6 +3972,39 @@
           "name"
         ],
         "title": "OutsideFoodRequest"
+      },
+      "OutsideGuess": {
+        "properties": {
+          "kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal",
+            "description": "For all of it. Null if there is no believable guess"
+          },
+          "taste": {
+            "type": "string",
+            "enum": [
+              "sweet",
+              "spicy",
+              "neither"
+            ],
+            "title": "Taste"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kcal",
+          "taste"
+        ],
+        "title": "OutsideGuess",
+        "description": "The AI's guess, for the user to check. Nothing is saved."
       },
       "Profile": {
         "properties": {
@@ -3837,18 +4432,6 @@
             "title": "Skip Dish Ids",
             "description": "Dishes already shown, for 'Something else'",
             "default": []
-          },
-          "missing_staples": {
-            "items": {
-              "type": "string",
-              "maxLength": 80,
-              "minLength": 1
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Missing Staples",
-            "description": "Staples the user has run out of",
-            "default": []
           }
         },
         "additionalProperties": false,
@@ -3884,13 +4467,13 @@
             "title": "Shopping List",
             "description": "A very short list, only when dishes is empty"
           },
-          "assumed_staples": {
+          "basics": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Basic"
             },
             "type": "array",
-            "title": "Assumed Staples",
-            "description": "The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list"
+            "title": "Basics",
+            "description": "The kitchen basics this person can have. 'Missing something?' opens this list"
           },
           "left_out": {
             "items": {
@@ -3908,7 +4491,7 @@
           "outcome",
           "dishes",
           "shopping_list",
-          "assumed_staples"
+          "basics"
         ],
         "title": "Suggestions"
       },

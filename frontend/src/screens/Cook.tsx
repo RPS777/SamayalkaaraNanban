@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
-import { Link } from 'react-router-dom'
-import { problemCode, suggestDishes, voiceToText, type Schemas } from '../api/client'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { finishBasic, haveBasic, problemCode, suggestDishes, voiceToText, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
+import { TodayLine } from '../components/TodayLine'
 import { kcalOf, noteInWords, priceOf, toBuy } from '../cook/inWords'
 import { rupees } from '../groceries/amounts'
+import { nameOf, useKnown } from '../groceries/useKnown'
 import { words as en } from '../text'
 import { MicButton } from '../voice/MicButton'
 
@@ -11,15 +13,26 @@ const text = en.cook
 const pill = 'min-h-12 rounded-full border border-sub px-5 font-medium text-ink disabled:opacity-60'
 
 /** What was asked and found. `seen` holds every dish shown, so "Something else" never repeats one. */
-export type Cooking = { wish: string; found: Schemas['Suggestions'] | null; seen: string[]; missing: string[] }
+export type Cooking = { wish: string; found: Schemas['Suggestions'] | null; seen: string[] }
 type Props = { cooking: Cooking; onCooking: Dispatch<SetStateAction<Cooking>> }
 
 export function Cook({ cooking, onCooking }: Props) {
-  const { wish, found, seen, missing } = cooking
+  const { wish, found, seen } = cooking
+  const known = useKnown()
+  const navigate = useNavigate()
+  const cooked = (useLocation().state as { cooked?: string } | null)?.cooked
+  const [message] = useState(cooked ? en.today.saved(cooked) : '')
   const [state, setState] = useState<'ready' | 'asking' | 'noMore' | keyof typeof text.problems>('ready')
   const [timesAsked, setTimesAsked] = useState(0)
   const results = useRef<HTMLElement>(null)
   const asking = state === 'asking'
+
+  // Say "saved" once, not again after a refresh
+  useEffect(() => {
+    if (!cooked) return
+    window.scrollTo(0, 0) // the message is at the top
+    navigate('.', { replace: true, state: null })
+  }, [cooked, navigate])
 
   // After the dishes are drawn. On a phone they are below the form.
   useEffect(() => {
@@ -33,7 +46,6 @@ export function Cook({ cooking, onCooking }: Props) {
         wish: wish.trim() || null,
         only_in_stock: Boolean(how.onlyStock),
         skip_dish_ids: how.somethingElse ? seen.slice(-30) : [],
-        missing_staples: missing,
       })
       // Nothing new: keep the dishes that are already here
       if (how.somethingElse && answer.outcome !== 'dishes') return setState('noMore')
@@ -52,11 +64,20 @@ export function Cook({ cooking, onCooking }: Props) {
     onCooking((now) => ({ ...now, wish: said.slice(0, 300) }))
   }
 
-  const setMissing = (name: string, gone: boolean) =>
-    onCooking((now) => ({ ...now, missing: gone ? [...now.missing, name] : now.missing.filter((other) => other !== name) }))
+  /** Saved at once, the same as in Kitchen. */
+  async function setMissing(id: number, gone: boolean) {
+    setState('ready')
+    try {
+      const basic = await (gone ? finishBasic(id) : haveBasic(id))
+      onCooking((now) => now.found ? { ...now, found: { ...now.found, basics: now.found.basics.map((other) => (other.ingredient_id === id ? basic : other)) } } : now)
+    } catch {
+      setState('offline')
+    }
+  }
 
   return (
     <Screen heading="cook">
+      <TodayLine message={message} />
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
@@ -127,11 +148,14 @@ export function Cook({ cooking, onCooking }: Props) {
               <summary className="min-h-12 cursor-pointer py-2.5 font-medium">{text.missing}</summary>
               <p className="text-[17px] text-sub">{text.missingHint}</p>
               <ul className="grid grid-cols-2 gap-x-4 py-2">
-                {found.assumed_staples.map((name) => (
-                  <li key={name}>
+                {found.basics.map(({ ingredient_id: id, name, at_home, expired }) => (
+                  <li key={id}>
                     <label className="flex min-h-12 items-center gap-3">
-                      <input type="checkbox" checked={missing.includes(name)} onChange={(event) => setMissing(name, event.target.checked)} className="size-6 shrink-0 accent-accent" />
-                      {name}
+                      <input type="checkbox" checked={!at_home} disabled={expired} onChange={(event) => setMissing(id, event.target.checked)} className="size-6 shrink-0 accent-accent" />
+                      <span>
+                        {shownName(known, id, name)}
+                        {expired && <span className="block text-[17px] text-alert">{text.basicExpired}</span>}
+                      </span>
                     </label>
                   </li>
                 ))}
@@ -142,6 +166,11 @@ export function Cook({ cooking, onCooking }: Props) {
       )}
     </Screen>
   )
+}
+
+function shownName(known: Schemas['KnownGrocery'][], id: number, name: string) {
+  const grocery = known.find((other) => other.id === id)
+  return grocery ? nameOf(grocery) : name
 }
 
 function DishCard({ dish, asking, onOnlyStock }: { dish: Schemas['Dish']; asking: boolean; onOnlyStock: () => void }) {

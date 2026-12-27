@@ -20,7 +20,9 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Speak groceries | `POST /groceries/voice` | List to check. Nothing saved | yes |
 | Snap a packet | `POST /groceries/photo` | List to check. Nothing saved | yes |
 | Save the checked list | `POST /items` | Saved items | |
-| See the kitchen | `GET /items` | Expired, use soon, fresh | |
+| See the kitchen | `GET /items` | Expired, use soon, fresh, and the kitchen basics apart | |
+| A basic ran out | `POST /basics/{ingredient_id}/finish` | Basic | |
+| It is at home after all | `POST /basics/{ingredient_id}/have` | Basic | |
 | Edit an item | `PATCH /items/{id}` | Item | |
 | Finished without cooking | `POST /items/{id}/finish` | Item. Stays in spending, not waste | |
 | Common groceries | `GET /ingredients` | Fixed ID, names in each language, category, unit and approximate shelf life | |
@@ -32,7 +34,9 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Ask while cooking | `POST /dishes/{id}/ask` | Answer | yes |
 | Speak a wish | `POST /voice/text` | Text | yes |
 | "I cooked this" | `POST /meals/cook` | Meal and today's totals | |
-| Add outside food | `POST /meals/outside` | Meal and today's totals | only if the AI estimates |
+| Guess outside food | `POST /meals/outside/guess` | Calories and taste to check. Nothing saved | yes |
+| Add outside food | `POST /meals/outside` | Meal and today's totals | |
+| Undo a meal | `DELETE /meals/{id}` | Today's totals | |
 | Today's totals | `GET /today` | Calories, taste counts, meals | |
 | Budget | `GET /budget?month=2026-12` | Spending, waste, months, categories | |
 
@@ -47,11 +51,14 @@ Typed groceries go straight to `POST /items`. Next, Repeat and Stop in cooking m
   "request_id": "5b0c5b5e-6a0e-4b39-9a51-0f0f4f0d7c11",
   "dish_id": "00000000-0000-4000-8000-000000000101",
   "servings": 1,
-  "used": [{"item_id": "00000000-0000-4000-8000-000000000002", "quantity": 200}]
+  "used": [{"item_id": "00000000-0000-4000-8000-000000000002", "quantity": 200}],
+  "bought": [{"id": "00000000-0000-4000-8000-000000000003", "ingredient_id": 5, "unit": "g", "quantity": 500, "price": 35, "expires_on": "2027-03-27", "expiry_is_approx": true}]
 }
 ```
 
-It returns the meal, today's new totals and a message. If the curd has expired, the answer is 409 with code `item_expired`, and nothing changes.
+`servings` is how much was eaten: 0.5 counts half the calories, but all the food leaves the kitchen. `bought` holds things bought for the dish; they join the kitchen in the same save. Basics are never in `used`.
+
+It returns the meal and today's new totals. If the curd has expired, the answer is 409 with code `item_expired`, and nothing changes.
 
 ## AI requests and credits
 
@@ -61,20 +68,20 @@ If the app goes to real users later, add daily limits then.
 
 ## Decided
 
-- Kitchen basics (salt, sugar, oil, mustard and similar) are assumed to be at home. The hanging board on the Cook screen just says "kitchen basics". "Missing something?" opens the list from `assumed_staples` and sends what is missing as `missing_staples`. Dishes that need it are left out or marked as something to buy.
+- Kitchen basics (salt, sugar, oil, mustard and similar) are assumed to be at home. The hanging board on the Cook screen just says "kitchen basics". They are never measured, and are a separate list from the main groceries. Each is at home until the person marks it finished or its date passes. "Missing something?" shows the same saved list, from `basics`. Dishes that need a finished one mark it as something to buy. To buy one again, save it with `POST /items`, so its price counts in the budget.
 - Money saved and the monthly budget are optional. Both are `null` until the user sets them, and their cards stay hidden.
 
 - **Suggestions** carry an `outcome` (dishes, empty_kitchen, nothing_possible) and dishes carry `notes` by kind. The words are in the app, so they can be translated.
 - **`left_out`** names things that can't be weighed, such as a packet of milk, and the unit to add them again in.
 - **Opening a dish** checks stock, diet and allergies again. If it no longer fits the profile, the answer is 404.
+- **Undo** works until midnight, India time. Codes: `meal_too_old`, and `item_thrown` if something from the meal was thrown away since. Things bought for the dish stay in the kitchen.
+- **Outside food** with no calories is counted in `meals_without_kcal`, never as zero. A guess of 0 or above 3,000 is refused.
 - **`about_price`** comes from what the person paid last time, never from AI. Unknown is `null`.
 
 ## Planned changes, approved Dec 27
 
 Not built yet. `contracts.py` changes when each feature is built.
 
-- **"I cooked this"** also takes things bought for the dish. New: undo a meal.
-- **Outside food** gets a step that guesses the calories before saving, and an optional price.
 - **Ask while cooking** also answers with next, repeat or stop. Step sound is MP3.
 - **A dish** gets a "may contain nuts" note (photo, 12), and its taste can be corrected (11).
 - **Budget** splits groceries and outside food. `money_saved` is removed.

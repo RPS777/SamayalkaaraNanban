@@ -186,7 +186,8 @@ def test_speech_becomes_a_list_to_check(pretend_sarvam):
     assert r.json()["heard"] == words
     assert (oil["name"], oil["quantity"], oil["unit"], oil["price"], oil["allergens"]) == ("கடலை எண்ணெய்", 1000, "ml", 180, ["peanuts"])
     assert (powder["name"], powder["allergens"], powder["check_fields"]) == ("Milk powder", None, ["price"])
-    assert me.get("/v1/items").json() == {"expired": [], "use_soon": [], "fresh": []}  # nothing is saved
+    saved = me.get("/v1/items").json()
+    assert not saved["expired"] + saved["use_soon"] + saved["fresh"]
     speech, chat = pretend_sarvam.requests
     assert b"Content-Type: audio/webm\r\n" in speech.content and speech.headers["api-subscription-key"] == "pretend-key"
     assert "Tamil" in chat.content.decode() and words in chat.content.decode()

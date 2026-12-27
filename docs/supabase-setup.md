@@ -53,6 +53,7 @@ Run three files **in this order**. For each one:
 | 3 | `supabase/migrations/0003_delete_account.sql` | Lets users delete their own account |
 | 4 | `supabase/migrations/0004_columns_for_all_features.sql` | Adds columns for the remaining features |
 | 5 | `supabase/migrations/0005_ingredient_rows.sql` | Fills the ingredient list. Check `docs/ingredient-check.md` first |
+| 6 | `supabase/migrations/0006_cooking_and_basics.sql` | Finished kitchen basics, "I cooked this" with bought things, undo |
 
 - **If Supabase warns** about row level security or a risky query, check that you pasted the right file, then continue. The files switch on row level security themselves.
 - **"already exists"** means that file has already been run. Go to the next one.
@@ -60,7 +61,7 @@ Run three files **in this order**. For each one:
 
 ## Step 4. Check the database
 
-Paste `supabase/check_setup.sql` into a new query and run it. You should see **10 rows, all PASS**. It changes nothing, so you can run it any time.
+Paste `supabase/check_setup.sql` into a new query and run it. You should see **11 rows, all PASS**. It changes nothing, so you can run it any time.
 
 | If this fails | Do this |
 |---|---|
@@ -69,8 +70,9 @@ Paste `supabase/check_setup.sql` into a new query and run it. You should see **1
 | Step 8 | Run file 0003 |
 | Step 9 | Run file 0004 |
 | Step 10 | Run file 0005 |
+| Step 11 | Run file 0006 |
 
-You can also open **Table Editor**. You should see seven tables. `ingredients` has 83 rows, and the others are empty until people use the app.
+You can also open **Table Editor**. You should see eight tables. `ingredients` has 83 rows, and the others are empty until people use the app.
 
 ## Step 5. Tell Supabase where the app lives
 
@@ -167,7 +169,7 @@ Git ignores both files, so they stay on your computer.
 ## Final checklist
 
 - [ ] Project created in Mumbai, and the database password is saved
-- [ ] Files 0001 to 0005 run
+- [ ] Files 0001 to 0006 run
 - [ ] `check_setup.sql` shows 10 PASS
 - [ ] Site URL and redirect URL added
 - [ ] Google login on, and both teammates added as test users

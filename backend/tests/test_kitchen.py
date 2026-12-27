@@ -37,7 +37,7 @@ def add(**changes) -> str:
 
 
 def kitchen(who=me) -> dict:
-    return {group: [i["name"] for i in items] for group, items in who.get("/v1/items").json().items()}
+    return {group: [i["name"] for i in items] for group, items in who.get("/v1/items").json().items() if group != "basics"}
 
 
 def day(n: int) -> str:
@@ -56,8 +56,8 @@ def test_new_kitchen_is_empty():
 
 
 def test_saved_list_comes_back_sorted_into_groups():
-    save(grocery("Rice", expires_on=day(4)), grocery("Curd", expires_on=day(3)), grocery("Salt"), grocery("Milk", expires_on=day(0)), grocery("Bread", expires_on=day(-1)))
-    assert kitchen() == {"expired": ["Bread"], "use_soon": ["Milk", "Curd", "Salt"], "fresh": ["Rice"]}
+    save(grocery("Rice", expires_on=day(4)), grocery("Curd", expires_on=day(3)), grocery("Onions"), grocery("Milk", expires_on=day(0)), grocery("Bread", expires_on=day(-1)))
+    assert kitchen() == {"expired": ["Bread"], "use_soon": ["Milk", "Curd", "Onions"], "fresh": ["Rice"]}
 
 
 def test_saved_item_keeps_its_details():
@@ -227,3 +227,55 @@ def test_allergy_words_mean_allergies_the_profile_knows():
     for word, allergens in ALLERGY_WORDS.items():
         assert word == word.lower() and allergens and all(a in ALLERGENS for a in allergens)
     assert ALLERGY_WORDS["cashew"] == ["tree nuts"] and ALLERGY_WORDS["wheat"] == ["gluten"]
+
+
+# ---------- Kitchen basics ----------
+def basics(who=me) -> dict:
+    return {b["name"]: b for b in who.get("/v1/items").json()["basics"]}
+
+
+def test_basics_start_at_home_and_are_never_measured():
+    mine = basics()
+    assert len(mine) == 9 and all(b["at_home"] and b["item"] is None for b in mine.values())
+    assert [g["name"] for g in me.get("/v1/ingredients").json()["groceries"] if g["is_basic"]] == list(mine)
+
+
+def test_a_basic_added_with_the_groceries_goes_to_the_basics():
+    save(grocery("uppu", unit="g", quantity=1000, price=25), grocery("Milk"))
+    assert kitchen()["use_soon"] == ["Milk"] and basics()["Salt"]["item"]["price"] == 25
+
+
+def test_finished_then_bought_again():
+    salt = basics()["Salt"]["ingredient_id"]
+    old = add(name="Salt", price=20)
+    for _ in range(2):  # tapping twice is safe
+        done = me.post(f"/v1/basics/{salt}/finish").json()
+        assert (done["at_home"], done["item"]) == (False, None)
+    refused(me.post(f"/v1/items/{old}/throw"), 409, "item_not_in_stock")  # used, not wasted, and still in the spending
+    assert [name for name, b in basics().items() if not b["at_home"]] == ["Salt"]
+    add(name="Salt", price=30, unit="piece", quantity=1)
+    assert basics()["Salt"]["at_home"] and basics()["Salt"]["item"]["price"] == 30
+
+
+def test_finished_by_mistake():
+    salt = basics()["Salt"]["ingredient_id"]
+    me.post(f"/v1/basics/{salt}/finish")
+    assert me.post(f"/v1/basics/{salt}/have").json()["at_home"]
+
+
+def test_an_expired_basic_is_not_at_home_until_there_is_a_newer_one():
+    old = add(name="Pepper", expires_on=day(-1))
+    assert (basics()["Pepper"]["at_home"], basics()["Pepper"]["expired"]) == (False, True) and kitchen() == EMPTY
+    me.patch(f"/v1/items/{old}", json={"expires_on": day(3)})
+    assert basics()["Pepper"]["at_home"]
+    me.patch(f"/v1/items/{old}", json={"expires_on": day(-1)})
+    add(name="Pepper", expires_on=day(100))
+    assert basics()["Pepper"]["at_home"]
+
+
+def test_basics_belong_to_one_person_and_only_basics_can_be_finished():
+    ids = {g["name"]: g["id"] for g in me.get("/v1/ingredients").json()["groceries"]}
+    me.post(f"/v1/basics/{ids['Salt']}/finish")
+    assert basics(person(sub=PRIYA_ID))["Salt"]["at_home"]
+    for wrong in (ids["Rice"], 9999):
+        refused(me.post(f"/v1/basics/{wrong}/finish"), 404, "not_found")

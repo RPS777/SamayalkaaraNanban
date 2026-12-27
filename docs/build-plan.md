@@ -121,7 +121,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 5 | Add by voice | Dec 27 | Built on Dec 27, and works with the real Sarvam key. Results are in `docs/sarvam-tests.md`. **Still to try:** more real voices, and phones once online |
 | 6 | Starter ingredient list | Dec 27 | Built on Dec 27 with 83 groceries, tested on a local Postgres and the practice setup. Files `0004` and `0005` were run in Supabase on Dec 27. **Waiting for:** the team's check of the Tamil names |
 | 7 | Dish suggestions and nutrition | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. Results are in `docs/sarvam-tests.md`. **Still to try:** the real app, a phone, a real voice for the wish, and comparing 10 dishes with trusted calorie values |
-| 8 | "I cooked this" and outside food | Dec 28 | |
+| 8 | "I cooked this" and outside food, with a separate list of kitchen basics | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. **Waiting for:** file `0006` to be run in Supabase, then a try in the real app |
 | 9 | Cook with me | Dec 28 | |
 | 10 | Budget | Dec 28 | |
 | 11 | Taste control | Dec 28 | |
@@ -154,7 +154,7 @@ Every feature is now planned. They are built one at a time in this order, which 
 | When | Files | What is inside |
 |---|---|---|
 | Before 6 | `0004`, `0005` | New columns for features 6, 7, 10, 11, 12 and 14, and the ingredient list |
-| Before 8 | `0006` | Cooking with bought items, undo, outside spending, clearing the sample kitchen |
+| Before 8 | `0006` | Finished kitchen basics, cooking with bought items, undo, outside spending, clearing the sample kitchen |
 
 **Before going live:** the mic and camera must be tried on a real phone, and the Google login must be published. Both need the live link, so leave time for them on Dec 28.
 

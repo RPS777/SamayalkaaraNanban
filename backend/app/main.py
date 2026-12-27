@@ -19,12 +19,12 @@ from postgrest import APIError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import dishes, ingredients, kitchen, samples as s, sarvam, spoken
+from . import dishes, ingredients, kitchen, meals, samples as s, sarvam, spoken
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
-    Answer, Budget, CookRequest, Dish, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
-    KnownGroceries, MealSaved, OutsideFoodRequest, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem,
+    Answer, Basic, Budget, CookRequest, Dish, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
+    KnownGroceries, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem,
     Today, Transcript,
 )
 from .database import Database, SignedIn
@@ -199,6 +199,18 @@ def delete_item(item_id: ItemId, database: Database) -> None:
     kitchen.delete(database, item_id)
 
 
+@api.post("/basics/{ingredient_id}/finish", tags=["Kitchen"], operation_id="finishBasic", responses=errors(404))
+def finish_basic(ingredient_id: int, database: Database, user: SignedIn) -> Basic:
+    """A kitchen basic ran out. Dishes stop assuming it, until it is bought again."""
+    return kitchen.set_basic(database, user.id, ingredient_id, at_home=False)
+
+
+@api.post("/basics/{ingredient_id}/have", tags=["Kitchen"], operation_id="haveBasic", responses=errors(404))
+def have_basic(ingredient_id: int, database: Database, user: SignedIn) -> Basic:
+    """It is at home after all. To buy one, save it as an item, so its price counts."""
+    return kitchen.set_basic(database, user.id, ingredient_id, at_home=True)
+
+
 # ---------- Dishes ----------
 @api.post("/dishes/suggest", tags=["Cook"], operation_id="suggestDishes", responses=errors(404, *AI))
 def suggest_dishes(body: SuggestRequest, database: Database, user: SignedIn) -> Suggestions:
@@ -245,21 +257,33 @@ async def voice_to_text(audio: Audio) -> Transcript:
 
 # ---------- Meals ----------
 @api.post("/meals/cook", tags=["Meals"], operation_id="cookDish", status_code=201, responses=errors(404, 409))
-def cook_dish(body: CookRequest) -> MealSaved:
-    """'I cooked this'. Stock and the meal change together, or not at all.
-    409 codes: item_not_in_stock, item_expired, not_enough_stock, taste_blocked."""
-    return s.cooked(body)
+def cook_dish(body: CookRequest, database: Database) -> MealSaved:
+    """'I cooked this'. The meal, the stock and the things bought change together, or not at all.
+    409 codes: item_not_in_stock, item_expired, not_enough_stock."""
+    return meals.cook(database, body)
 
 
-@api.post("/meals/outside", tags=["Meals"], operation_id="addOutsideFood", status_code=201, responses=errors(*AI))
-def add_outside_food(body: OutsideFoodRequest) -> MealSaved:
-    """Food eaten outside. If kcal or taste is empty, the AI estimates it."""
-    return s.outside(body)
+@api.post("/meals/outside/guess", tags=["Meals"], operation_id="guessOutsideFood", responses=errors(*AI))
+def guess_outside_food(body: OutsideFood) -> OutsideGuess:
+    """The AI's guess for food eaten outside, for the user to check. Stores nothing."""
+    return meals.guess(body.name)
+
+
+@api.post("/meals/outside", tags=["Meals"], operation_id="addOutsideFood", status_code=201, responses=errors(404))
+def add_outside_food(body: OutsideFoodRequest, database: Database, user: SignedIn) -> MealSaved:
+    """Food eaten outside, after the user has checked it."""
+    return meals.add_outside(database, user.id, body)
+
+
+@api.delete("/meals/{meal_id}", tags=["Meals"], operation_id="undoMeal", responses=errors(404, 409))
+def undo_meal(meal_id: Annotated[UUID, Path(description="The meal's ID")], database: Database) -> Today:
+    """Undo one of today's meals and put its food back. 409 codes: meal_too_old, item_thrown. Tapping twice is safe."""
+    return meals.undo(database, meal_id)
 
 
 @api.get("/today", tags=["Meals"], operation_id="getToday", responses=errors(404))
-def get_today() -> Today:
-    return s.TODAY
+def get_today(database: Database) -> Today:
+    return meals.today(database)
 
 
 # ---------- Budget ----------

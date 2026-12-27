@@ -5,15 +5,13 @@ import { Screen } from '../components/Screen'
 import { amountInWords, rupees } from '../groceries/amounts'
 import { lastDayInWords } from '../groceries/dates'
 import { GroceryForm, type CheckField, type Details, type Start } from '../groceries/GroceryForm'
-import { useKnown } from '../groceries/useKnown'
+import { findKnown, useKnown } from '../groceries/useKnown'
 import { words as en } from '../text'
 import { MicButton } from '../voice/MicButton'
 
 const text = en.groceries
 export type Draft = Start & { id: string; added_by: 'typed' | 'voice'; check: CheckField[] }
 type Complete = Draft & Pick<Details, 'quantity' | 'unit'>
-
-const isComplete = (draft: Draft): draft is Complete => Boolean(draft.name) && draft.quantity !== null && draft.unit !== null
 
 type Props = { list: Draft[]; onList: Dispatch<SetStateAction<Draft[]>> }
 
@@ -30,6 +28,14 @@ export function AddGroceries({ list, onList }: Props) {
   const [saving, setSaving] = useState<'no' | 'busy' | 'failed' | 'notAdded' | 'incomplete'>('no')
   const [heard, setHeard] = useState('')
   const [timesSpoken, setTimesSpoken] = useState(0)
+  const isBasic = (draft: Draft) => Boolean(findKnown(known, draft.name)?.is_basic)
+  /** A kitchen basic is never measured, so it doesn't need an amount. */
+  const complete = (draft: Draft): Complete | null => {
+    const { quantity, unit } = draft
+    if (!draft.name) return null
+    if (quantity !== null && unit !== null) return { ...draft, quantity, unit }
+    return isBasic(draft) ? { ...draft, quantity: 1, unit: 'piece', unit_label: null } : null
+  }
   const listTop = useRef<HTMLElement>(null)
 
   // After the new items are drawn. On a phone the list is below the form, so people wouldn't see them.
@@ -61,11 +67,12 @@ export function AddGroceries({ list, onList }: Props) {
 
   async function save() {
     if (halfTyped.trim()) return setSaving('notAdded')
-    if (!list.every(isComplete)) return setSaving('incomplete')
+    const ready = list.map(complete).filter((draft) => draft !== null)
+    if (ready.length < list.length) return setSaving('incomplete')
     setSaving('busy')
     try {
       await saveItems(
-        list.map(({ id, name, category, quantity, unit, unit_label, price, expires_on, expiry_is_approx, added_by }) => ({
+        ready.map(({ id, name, category, quantity, unit, unit_label, price, expires_on, expiry_is_approx, added_by }) => ({
           id, name, category, quantity, unit, unit_label, price, expires_on, expiry_is_approx, added_by,
         })),
       )
@@ -121,13 +128,14 @@ export function AddGroceries({ list, onList }: Props) {
                       <>
                         <p className={`font-medium break-words ${alertIf(draft, 'name')}`}>{draft.name || text.noName}</p>
                         <p className="text-[17px] text-sub">
-                          <span className={alertIf(draft, 'quantity', 'unit')}>
-                            {draft.quantity === null || !draft.unit ? text.noAmount : amountInWords(draft.quantity, draft.unit, draft.unit_label)}
+                          <span className={isBasic(draft) ? '' : alertIf(draft, 'quantity', 'unit')}>
+                            {isBasic(draft) ? en.basics.noAmount : draft.quantity === null || !draft.unit ? text.noAmount : amountInWords(draft.quantity, draft.unit, draft.unit_label)}
                           </span>{' '}
                           ·{' '}
                           <span className={alertIf(draft, 'price')}>{draft.price == null ? text.noPrice : rupees(draft.price)}</span> ·{' '}
                           <span className={draft.expires_on ? alertIf(draft, 'expires_on') : 'text-alert'}>{lastDayInWords(draft.expires_on, draft.expiry_is_approx)}</span>
                         </p>
+                        {isBasic(draft) && <p className="mt-1 text-[17px]">{en.basics.savedAs}</p>}
                         <div className="flex gap-6">
                           <button type="button" onClick={() => setEditing(draft.id)} aria-label={`${text.change} ${draft.name}`} className="min-h-12 underline underline-offset-4">
                             {text.change}
