@@ -3,7 +3,7 @@ import { signInWithEmail, signInWithGoogle, type SignInProblem } from '../auth/a
 import { Dabba } from '../components/Dabba'
 import { Logo } from '../components/Logo'
 import { ThemeSwitch } from '../components/ThemeSwitch'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 const text = en.welcome
 

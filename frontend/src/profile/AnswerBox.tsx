@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { readNumber } from '../readNumber'
-import { en } from '../text/en'
+import { words as en } from '../text'
 import type { AnswerValue, Question } from './questions'
 
 const text = en.profile
@@ -125,7 +125,7 @@ function ManyChoices({ question, value, busy, onAnswer, options }: Props & { opt
   )
 }
 
-function Pill({ on, children, ...button }: { on: boolean; disabled?: boolean; onClick: () => void; children: string }) {
+export function Pill({ on, children, ...button }: { on: boolean; lang?: string; disabled?: boolean; onClick: () => void; children: string }) {
   return (
     <button
       type="button"

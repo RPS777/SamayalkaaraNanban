@@ -6,7 +6,7 @@ import { ThemeSwitch } from '../components/ThemeSwitch'
 import { AnswerBox } from '../profile/AnswerBox'
 import { AnswerList } from '../profile/AnswerList'
 import { inWords, questions, type Answers, type AnswerValue } from '../profile/questions'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 const text = en.profile
 

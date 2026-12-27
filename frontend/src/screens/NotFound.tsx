@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Screen } from '../components/Screen'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 export function NotFound() {
   return (

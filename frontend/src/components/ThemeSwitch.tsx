@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 /** Light by default. The choice is remembered in this browser. */
 export function ThemeSwitch() {

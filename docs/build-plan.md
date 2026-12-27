@@ -126,7 +126,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 10 | Budget | Dec 28 | |
 | 11 | Taste control | Dec 28 | |
 | 12 | Add by photo | Dec 28 | |
-| 13 | Tamil and Hindi | Dec 28 | |
+| 13 | Tamil and Hindi | Dec 28 | Language picker built on Dec 27, tested with the practice setup only. Tamil and Hindi words come later |
 | 14 | Home, privacy page, delete account, sample data | Dec 28 and 29 | |
 | 2 | Go online | Dec 28, after the features | Moved to the end on Dec 27. Features are built and tested on localhost first |
 

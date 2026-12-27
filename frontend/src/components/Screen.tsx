@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 /** The heading every screen starts with. Also sets the browser tab's title. */
 export function Screen({ heading, children }: { heading: keyof typeof en.headings; children: ReactNode }) {

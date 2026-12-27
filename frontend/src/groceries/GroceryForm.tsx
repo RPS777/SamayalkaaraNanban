@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { Schemas } from '../api/client'
 import { readNumber } from '../readNumber'
-import { en } from '../text/en'
+import { words as en } from '../text'
 import { amountInWords, toStored, toTyped, typedUnits, type TypedUnit } from './amounts'
 import { addDays, today, lastDayInWords } from './dates'
 

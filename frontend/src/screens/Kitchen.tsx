@@ -4,7 +4,7 @@ import { getKitchen, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { KitchenItem } from '../groceries/KitchenItem'
 import { useKnown } from '../groceries/useKnown'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 const text = en.groceries
 

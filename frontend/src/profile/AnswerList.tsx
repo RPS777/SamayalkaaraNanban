@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { en } from '../text/en'
+import { words as en } from '../text'
 import { inWords, type AnswerValue, type Question } from './questions'
 
 type Row = { question: Question; value: AnswerValue }

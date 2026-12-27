@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { getProfile, type Schemas } from './api/client'
 import { useAuth } from './auth/auth'
 import { Layout } from './components/Layout'
+import { forgetKeptList, keepList, keptList } from './groceries/keepList'
 import { AddGroceries, type Draft } from './screens/AddGroceries'
 import { Budget } from './screens/Budget'
 import { Cook } from './screens/Cook'
@@ -12,20 +13,29 @@ import { NotFound } from './screens/NotFound'
 import { Profile } from './screens/Profile'
 import { ProfileChat } from './screens/ProfileChat'
 import { Welcome } from './screens/Welcome'
-import { en } from './text/en'
+import { rememberLanguage, words as en } from './text'
 
 export default function App() {
   const auth = useAuth()
   if (auth.status === 'loading') return <Opening />
   if (auth.status === 'out') return <Welcome problem={auth.problem} />
   // The key makes a different person start fresh, never with the last person's profile
-  return <SignedIn key={auth.email} />
+  return <SignedIn key={auth.email} email={auth.email} />
 }
 
 /** New people meet Nanban first, because safe dishes depend on their diet and allergies. */
-function SignedIn() {
+function SignedIn({ email }: { email: string }) {
   const [profile, setProfile] = useState<Schemas['Profile'] | 'loading' | 'failed' | 'new'>('loading')
-  const [groceryList, setGroceryList] = useState<Draft[]>([])
+  const [groceryList, setGroceryList] = useState<Draft[]>(() => keptList(email))
+
+  useEffect(forgetKeptList, [])
+
+  // The words are chosen when the page loads, so a new language needs one reload
+  useEffect(() => {
+    if (typeof profile === 'string' || !rememberLanguage(profile.language)) return
+    keepList(email, groceryList)
+    location.reload()
+  }, [profile, email, groceryList])
 
   useEffect(() => {
     if (profile !== 'loading') return

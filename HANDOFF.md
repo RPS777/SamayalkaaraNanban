@@ -45,7 +45,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 - Saved groceries have `allergens = null` (unknown) and `ingredient_id = null` until the ingredient list is built.
 - "Spoiled" removes everything left of an item. A part can't be thrown away.
 - The unsaved grocery list survives changing screens, but not a page refresh. The profile chat restarts if left halfway.
-- The profile stores a language, but no screen can change it.
+- Profile has a language picker (English and Tamil), tested with the practice setup only. Screens stay in English until `text/ta.ts` exists.
 
 **Broken:** nothing known.
 
@@ -248,8 +248,8 @@ It handles only profiles and groceries, and it allows some things real Postgres 
 
 ## 8. Next steps, in order
 
-1. **The very next action: ask the user "Shall I start building the language picker?"** and wait for a yes. Don't write app code before that.
-2. **Build the language picker:** phases 1 and 2 of `.agents/artifacts/languages/03-design-and-structure-languages.md`. A new `frontend/src/text/index.ts`, import lines in about 23 files, and a first card in `Profile.tsx`. It needs no Sarvam key and no database change. Until `ta.ts` exists, decide with the user what choosing Tamil shows.
+1. Done on Dec 27: the user said yes to building. Still ask before starting each feature.
+2. **Language picker: built.** Choosing Tamil is saved now, with a note that Tamil screens are coming (the user's choice). Next is step 3.
 3. **Ingredient list (6).** Write migrations `0004` (columns for features 6, 7, 10, 11, 12 and 14) and `0005` (81 groceries). Test them with `db-rules.mjs`, then the user runs both in Supabase. The team checks the Tamil names. USDA numbers for toor dal, ghee, tamarind, jaggery, poha and dosa batter still have to be looked up.
 4. **Ask the user to add `SARVAM_API_KEY`** to `backend/.env`, then restart the backend.
 5. **Voice (5).** It also creates `backend/app/sarvam.py`, which every later Sarvam feature uses. Measure reply times and note them in a new `docs/sarvam-tests.md`.

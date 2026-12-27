@@ -1,5 +1,5 @@
 import { Link, Outlet } from 'react-router-dom'
-import { en } from '../text/en'
+import { words as en } from '../text'
 import { Logo } from './Logo'
 import { Nav } from './Nav'
 import { ThemeSwitch } from './ThemeSwitch'

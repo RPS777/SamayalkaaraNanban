@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 const links = [
   { to: '/', name: en.nav.home, icon: 'M4 11l8-7 8 7v9H4z' },

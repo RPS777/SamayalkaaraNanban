@@ -1,4 +1,4 @@
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 export function Logo() {
   return (

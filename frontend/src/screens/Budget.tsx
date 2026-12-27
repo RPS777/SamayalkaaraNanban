@@ -1,5 +1,5 @@
 import { Screen } from '../components/Screen'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 export function Budget() {
   return (

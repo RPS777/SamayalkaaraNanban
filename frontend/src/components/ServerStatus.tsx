@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getKitchen } from '../api/client'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 /** Shows whether FastAPI answers and accepts the login. Remove it once Home has real data. */
 export function ServerStatus() {

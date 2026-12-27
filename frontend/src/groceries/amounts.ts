@@ -1,6 +1,6 @@
 // The app stores only g, ml and piece. People see and type kg and litres too.
 import type { Schemas } from '../api/client'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 type StoredUnit = Schemas['Item']['unit']
 export type TypedUnit = keyof typeof en.groceries.units

@@ -1,4 +1,4 @@
-// Every word the user sees. Tamil and Hindi files will have the same shape.
+// Every word the user sees, in English. Tamil and Hindi files will have the same shape. Screens get them through index.ts.
 export const en = {
   appName: 'nanban',
   mainMenu: 'Main menu',
@@ -119,6 +119,8 @@ export const en = {
     change: 'Change',
     changeThis: (label: string) => `Change ${label}`,
     cancel: 'Cancel',
+    language: 'Language',
+    tamilComing: "Tamil screens are coming. You'll see English for now.",
     useEstimate: (kcal: string) => `Use the estimate, ${kcal} kcal`,
     estimateNote: 'Calories are estimates, not medical advice. If you have a medical condition, ask a doctor or dietitian.',
   },

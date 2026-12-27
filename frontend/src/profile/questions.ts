@@ -1,6 +1,6 @@
-// What Nanban asks, in order. The words are in text/en.ts. The rules match backend/app/contracts.py.
+// What Nanban asks, in order. The words are in text/. The rules match backend/app/contracts.py.
 import type { Schemas } from '../api/client'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 export type Answers = Pick<
   Schemas['ProfileInput'],

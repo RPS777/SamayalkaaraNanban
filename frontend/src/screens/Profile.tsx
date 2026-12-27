@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { saveProfile, type Schemas } from '../api/client'
 import { signOut, useAuth } from '../auth/auth'
 import { Screen } from '../components/Screen'
-import { AnswerBox } from '../profile/AnswerBox'
+import { AnswerBox, Pill } from '../profile/AnswerBox'
 import { AnswerList } from '../profile/AnswerList'
 import { caloriesQuestion, questions, type AnswerValue, type Question } from '../profile/questions'
-import { en } from '../text/en'
+import { languages, screenLanguage, words as en } from '../text'
 
 const text = en.profile
 type Saved = Schemas['Profile']
@@ -20,7 +20,7 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
     setSaving('no')
   }
 
-  async function save(id: Question['id'], value: AnswerValue | null) {
+  async function save(id: Question['id'] | 'language', value: AnswerValue | null) {
     setSaving('busy')
     const { estimated_kcal, ...answers } = profile
     // Someone using the estimate gets a new one when their details change. Their own number stays.
@@ -33,14 +33,21 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
     }
   }
 
+  function chooseLanguage(code: Saved['language']) {
+    edit(null)
+    if (code !== profile.language) save('language', code)
+  }
+
+  const notSaved = saving === 'failed' && (
+    <p role="alert" className="text-alert">
+      {text.notSaved}
+    </p>
+  )
+
   const editor = editing && (
     <div className="grid gap-3">
       <AnswerBox question={editing} value={profile[editing.id]} busy={saving === 'busy'} onAnswer={(value) => save(editing.id, value)} />
-      {saving === 'failed' && (
-        <p role="alert" className="text-alert">
-          {text.notSaved}
-        </p>
-      )}
+      {notSaved}
       <div className="flex flex-wrap gap-x-6">
         {editing === caloriesQuestion && profile.maintenance_kcal !== profile.estimated_kcal && (
           <button type="button" onClick={() => save('maintenance_kcal', null)} className="min-h-12 underline underline-offset-4">
@@ -57,6 +64,20 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
   return (
     <Screen heading="profile">
       <div className="grid max-w-2xl gap-6">
+        <section aria-labelledby="language" className="grid gap-3 rounded-xl border border-line bg-panel px-5 py-4">
+          <h2 id="language" className="text-[17px]">
+            {text.language}
+          </h2>
+          <div role="group" aria-labelledby="language" className="flex flex-wrap gap-2.5">
+            {languages.map(({ code, name }) => (
+              <Pill key={code} lang={code} on={profile.language === code} disabled={saving === 'busy'} onClick={() => chooseLanguage(code)}>
+                {name}
+              </Pill>
+            ))}
+          </div>
+          {profile.language === 'ta-IN' && screenLanguage !== 'ta-IN' && <p className="text-[17px]">{text.tamilComing}</p>}
+          {!editing && notSaved}
+        </section>
         <AnswerList
           rows={[caloriesQuestion, ...questions].map((question) => ({ question, value: profile[question.id] }))}
           onChange={edit}

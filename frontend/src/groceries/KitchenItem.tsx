@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deleteItem, editItem, finishItem, problemCode, throwItem, type Schemas } from '../api/client'
-import { en } from '../text/en'
+import { words as en } from '../text'
 import { amountInWords, rupees } from './amounts'
 import { addDays, today, lastDayInWords } from './dates'
 import { GroceryForm, type Details, type Known } from './GroceryForm'

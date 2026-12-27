@@ -6,7 +6,7 @@ import { amountInWords, rupees } from '../groceries/amounts'
 import { lastDayInWords } from '../groceries/dates'
 import { GroceryForm, type Details } from '../groceries/GroceryForm'
 import { useKnown } from '../groceries/useKnown'
-import { en } from '../text/en'
+import { words as en } from '../text'
 
 const text = en.groceries
 export type Draft = Details & { id: string }
