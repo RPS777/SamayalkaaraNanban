@@ -3,7 +3,7 @@
 Written on Dec 27, 2026, in the evening, after Home was built.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** twelve features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Adding by photo (12) was moved to the end by the user. The next is the Tamil screens (13, part 2) or going online (2): ask. **The user wants to see a summary and say yes before any code.**
+**In one line:** twelve features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Adding by photo (12) was moved to the end by the user. Still to do: going online (2), the Tamil screens (13, part 2) and photo (12). **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -39,18 +39,20 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 6 | Ingredient list | **Works.** 83 groceries in the real database. The user ran `0004` and `0005`, and saw a suggestion for "thakkali" |
 | 5 | Voice groceries | **Works** with the real Sarvam. The user tried it in Tamil, found a bug, and it is fixed |
 | 7 | Dishes and nutrition | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
-| 8 | "I cooked this", undo, outside food, today's line, kitchen basics | **Works** with the real Sarvam and the practice database. The user ran `0006` on Dec 27 |
+| 8 | "I cooked this", undo, outside food, today's line, kitchen basics | **Works** with the real Sarvam and the practice database. The user ran `0006` on Dec 27, and added outside food in the real app |
 | 9 | Cook with me: spoken steps, commands, questions, timer | **Works** with the real Sarvam and the practice database. Not yet tried in the real app or on a phone. The user still has to choose the voices |
 | 10 | Budget: this month, months, kinds, waste, monthly budget | **Works** in the practice setup. Not yet tried in the real app |
-| 11 | Taste control: count, limit, remind or block, correct a label | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
+| 11 | Taste control: count, limit, remind or block, correct a label | **Works.** The user tried it in the real app on Dec 27 and saw no warning: it was at the top, out of view. Fixed in the practice app. The user hasn't confirmed it in the real one |
 | 14 | Home, sample kitchen, delete account, privacy page | **Works** in the practice setup. Not yet tried in the real app. The email address on the privacy page is still empty |
 | 12 | Photo, last, if there is time | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
-| 2 | Go online | **Planned, not built.** Last, on purpose |
+| 2 | Go online | **Planned, not built.** Suggested as the next one, see section 8 |
 
 **Partial**
 - With Tamil chosen, grocery names are in Tamil and everything else is in English. Profile says "Tamil screens are coming. You'll see English for now." The user chose this.
 - The privacy page shows no email address until `CONTACT_EMAIL` in `screens/Privacy.tsx` is filled in. It says nothing about photos or Vercel yet: add those with features 12 and 2.
 - "Start my own" removes meals cooked with samples. Real food used in those meals isn't put back.
+- Anyone can get past a taste block by relabelling the dish as "Neither". Left on purpose: it is their own limit.
+- `POST /v1/groceries/photo` still gives a made-up answer. No screen uses it.
 - The timer only beeps while Nanban is open. One timer at a time.
 - Outside food has no protein or fibre. Only today's meals can be added or undone.
 - A packet with an unknown amount is named on the Cook screen as "Left out". Edit can't change its unit, so it must be deleted and added again.
@@ -64,19 +66,22 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 **Last checks, Dec 27:** pytest `782 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
 **Not tested**
-- A real phone, a real iPhone, and the live site.
+- A real phone, a real iPhone, and the live site. Also whether an iPhone starts the mic straight from Home, and the timer's beep.
+- Deleting an account in the real project. It was tried in the practice app and in a local Postgres with our SQL files. **Never try it in the user's own account.**
+- The real app for most of features 7 to 10 and 14.
 - Saving an item in the **real** app since the ingredient list was added. The practice setup does it correctly: "thakkali" shows as "Tomatoes". Ask the user to try it.
 - Voice with more people, in noise, and Hindi from a real person.
 
 **Waiting on the user or team**
-- **Sarvam's dashboard, before recording other people:** set Settings > Workspace > Data policy to no retention, and turn off Settings > Organisation > General > Model training. Until then, Sarvam keeps the data indefinitely. The user was asked twice and hasn't confirmed.
+- **Sarvam's dashboard, before recording other people:** set Settings > Workspace > Data policy to no retention, and turn off Settings > Organisation > General > Model training. Until then, Sarvam keeps the data indefinitely. The user was asked several times and hasn't confirmed.
 - The team's check of the Tamil names, and of the numbers marked "(ours)", in `docs/ingredient-check.md`. `0005` has been run, so corrections go in a new numbered file.
 - Someone who reads Hindi (nobody yet).
 - 5 to 10 real food packets, a public email address for the privacy page, a Vercel account, an Android phone and an iPhone.
-- Is the GitHub repo public, as the hackathon asks? Not checked.
+- **The voices:** listen to `.agents/artifacts/cook-with-me/voices/listen.html` and choose one English and one Tamil voice. Until then `VOICES` in `app/sarvam.py` uses Shubh and Vijay.
+- **A Tamil reader** for the three hand-written safety sentences near the top of `app/ask.py`.
 - The Google app is in **Testing**, so only listed test users can expect to sign in.
 
-**Git:** branch `main`, remote `RPS777/SamayalkaaraNanban`. The last pushed commit when this was written was `63fb1ce`, "Add groceries by voice with Sarvam". This version of the file came after it.
+**Git:** branch `main`, remote `RPS777/SamayalkaaraNanban`. The repo is public, so never commit a key. The last pushed commit when this was written was `04a5895`, "Add Home, sample kitchen, account deletion and privacy page". This version of the file came after it.
 
 ## 3. Key decisions, and what we rejected
 
@@ -104,7 +109,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | Fields Sarvam may leave out have defaults in our shape | When it had to write every empty field, it sometimes printed blank space until it was cut off | Making every field required; `json_object` mode, which failed our shape almost every time |
 | India time is a fixed +5:30 | Windows Python fails with `No time zone found with key Asia/Kolkata` | `ZoneInfo` |
 
-### Approved for the features still to build
+### Features 7 to 14, going online and languages (12, 13 part 2 and 2 aren't built)
 
 | Feature | Decision and why | Rejected |
 |---|---|---|
@@ -119,11 +124,17 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 8 Cooked | Check screen, Undo until midnight, bought items on the same screen, calories follow the amounts really used | Saving at once; no undo |
 | 9 Cook with me | Big Next and Repeat, tap-to-talk, free questions, a timer. `bulbul:v4-flash`, male voice, MP3 | Always listening |
 | 10 Budget | Groceries and outside food (optional price), one budget for both, a line at 80% and when over | "Money saved", dropped by the user; a chart library |
+| 9 Cook with me | "Repeat", "next" and "stop" are found by our own word list. Questions about spoiled or unsafe food get fixed, hand-written sentences | Asking the AI what the person meant; translating safety sentences, because the translator once reversed one |
+| 11 Taste | It acts on the limit itself: a limit of 3 acts on the third. Outside food is always counted, even with Block. The server refuses a blocked dish, so an old screen can't get past it | Acting after the limit; blocking food already eaten |
+| 11 Taste | Prism gets only the dish's name and a short question, which got 28 of 30 right. If it fails, the chat model's label is used | Longer questions, 26 of 30 |
 | 11 Taste | Sarvam Prism labels sweet or spicy, and the person can correct it. They choose what is counted. Block is firm until tomorrow, but Profile can change it | One fixed rule for everyone |
 | 12 Photo | We keep no photo. Sarvam does for a while (its docs say 8 or 45 days) and offers no delete, so people are told first | Keeping photos for a week |
 | 12 Photo | "May contain nuts" shows a warning and doesn't block. The user's choice, and an exception in `AGENTS.md` | Treating it as an allergen |
 | 14 Home | The big button is the mic. Every new customer can try a labelled sample kitchen, then clear it | Sample data only for judges |
-| 2 Go online | Last, after localhost works. No daily AI limit. Every push to `main` goes live | Going online early; 60 AI uses a day |
+| 14 Home | Samples are marked `is_sample` and chosen by the same diet and allergy rules as dishes. Offered only for an empty kitchen. "Start my own" is one database function, so it is all or nothing | Dates fixed in advance, which go stale; adding samples over real food |
+| 14 Home | Deleting asks for a typed word, then calls `delete_my_account()` with the user's own login | The secret service role key |
+| 14 Home | Built before photo. The user's choice on Dec 27, because everyone sees Home first | Photo first |
+| 2 Go online | After localhost works. No daily AI limit. Every push to `main` goes live | Going online early; 60 AI uses a day |
 
 **Nutrition rules:** fibre is part of carbs. Protein + carbs + fat is at most 100 g, and fibre no more than carbs. The 20% calorie rule allows a small gap for foods with very few calories. Numbers come from USDA FoodData Central (public domain), not the Indian Food Composition Tables 2017, whose copyright notice forbids it.
 
@@ -139,10 +150,10 @@ The base address is `https://api.sarvam.ai`. The key goes in the header `api-sub
 |---|---|---|
 | Speech to text | `POST /speech-to-text`, `saaras:v4` | **Used.** Up to 30 s, about 0.5 s to answer. WebM and MP4 accepted. `language_code=unknown` detects the language. `keyterms` (up to 50 words) isn't used yet. ₹0.49 a minute |
 | Chat | `POST /v2/chat/completions`, `sarvam-105b` | **Used,** through `sarvam.ask()`. Usually under 1 s. `response_format` with `json_schema` and `strict: true`. Send `reasoning_effort: "none"`, because `null` rambled. Always set `max_tokens`. **60 requests a minute for the whole app.** Its price is introductory until the end of 2026 |
-| Translate | `POST /translate`, `mayura:v1` | `modern-colloquial` mode, 1,000 characters a request, ₹2 per 1,000 |
-| Text to speech | `POST /text-to-speech`, `bulbul:v4-flash` | Worked in a small test, 1 to 4 s. Name the model, or v3 is used. Returns base64 in `audios[0]`. Voices belong to one language. ₹2 per 1,000 characters |
-| Decisions | `POST /v2/systemone`, `sarvam-prism` | Probabilities, no text |
-| Labels | `POST /doc-ai/v1/job/extract` | A job: ask `/status`, then `/results`. Basic mode ₹1 a page. HEIC isn't listed as accepted |
+| Translate | `POST /translate`, `mayura:v1` | **Used** for recipe steps and spoken answers. `modern-colloquial` mode, 1,000 characters a request, ₹2 per 1,000 |
+| Text to speech | `POST /text-to-speech`, `bulbul:v4-flash` | **Used** in Cook with me. 1 to 4 s. Name the model, or v3 is used. Returns base64 in `audios[0]`. Voices belong to one language. ₹2 per 1,000 characters |
+| Decisions | `POST /v2/systemone`, `sarvam-prism` | **Used** for taste, through `sarvam.decide()`. Each question has type `noul` and gives 0 to 1. No text. 4 s limit |
+| Labels | `POST /doc-ai/v1/job/extract` | Not used yet, for photo (12). A job: ask `/status`, then `/results`. Basic mode ₹1 a page. HEIC isn't listed as accepted |
 
 Errors: 402 no credits, 429 too many, 503 overloaded, all shown as our `app_busy`. A bad key gives 403, but 401 on `/doc-ai/v1`. Only 500 and 502 are tried once more. Measured results are in `docs/sarvam-tests.md`.
 
@@ -174,7 +185,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/auth.py` | Checks logins, loads `backend/.env`, gives `User(id, token)` |
 | `app/database.py` | `Database` and `SignedIn`, for use in endpoints |
 | `app/kitchen.py` | Save, sort, edit, finish, throw and delete groceries. Copy this pattern |
-| `app/sarvam.py` | **The only file that calls Sarvam.** `speech_to_text()`, and `ask(instructions, data, shape, max_tokens)`, which gives a checked Pydantic answer and retries once. Dishes should use `ask()` |
+| `app/sarvam.py` | **The only file that calls Sarvam.** `speech_to_text()`, `translate()`, `text_to_speech()`, `decide()` for Prism, and `ask(instructions, data, shape, max_tokens)`, which gives a checked Pydantic answer and retries once |
 | `app/spoken.py` | Turns speech into a list to check: units, prices, dates, and `match_to_words()`, which ties each price and date to its grocery |
 | `app/ingredients.py` | Reads the ingredient list from the database, remembers it for 10 minutes, and finds a grocery by its full name in any language. `ALLERGY_WORDS` says which allergen a typed word means |
 | `app/safety.py` | **What a person may eat.** Diet, allergies, foods to avoid, and food words in steps. The rules for dishes live only here |
@@ -186,23 +197,23 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/meals.py` | "I cooked this", undo, outside food and today's totals. The stock changes happen in the database functions of `0006` |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
 | `app/sample_kitchen.py` | The pretend groceries, meals and spending, chosen by the diet and allergy rules |
-| `app/samples.py` | Made-up answers for what isn't built. Remove each part as it becomes real |
+| `app/samples.py` | Made-up answers. Only the photo endpoint still uses it |
 | `tests/conftest.py` | Stand-ins for Supabase and Sarvam. Tests never use the internet or the real key |
-| `tests/pretend_database.py` | `cook_meal` and `undo_meal` in Python, for the tests and the practice setup. Keep it the same as `0006` |
-| `tests/test_*.py` | Tests for contracts, login, profile, kitchen, voice, and the 83 rows in `0005` |
+| `tests/pretend_database.py` | The database functions and monthly totals in Python, for the tests and the practice setup. Keep it the same as `0006` |
+| `tests/test_*.py` | One file per feature, such as `test_dishes.py`, `test_safety.py`, `test_taste.py` and `test_sample_kitchen.py` |
 | `openapi.json` | Generated. Never edit by hand |
 
 **Frontend, `frontend/src/`**
 
 | File | What it does |
 |---|---|
-| `App.tsx` | Welcome, then the profile chat, then the app. Holds the profile and the unsaved grocery list |
+| `App.tsx` | Welcome, then the profile chat, then the app. Also `/privacy` without signing in. Holds the profile, the unsaved grocery list, the last suggestions, and whether there are samples |
 | `auth/auth.ts` | The only file that uses Supabase |
-| `api/client.ts` | The only file that calls FastAPI. Renews the login once after a 401. Gives up after 10 seconds, or 60 for uploads |
+| `api/client.ts` | The only file that calls FastAPI. Renews the login once after a 401. Gives up after 10 seconds, or 60 for uploads, dishes and guesses |
 | `api/types.ts` | Generated. Never edit by hand |
 | `text/en.ts` | Every visible word, in English |
 | `text/index.ts` | Picks the words for the chosen language. Screens import from here: `import { words as en } from '../text'`. To add Tamil, make `ta.ts` and add it to `ready` |
-| `voice/useRecorder.ts`, `voice/MicButton.tsx` | Records up to 25 seconds, and the mic button with its messages. Reuse for the spoken dish wish |
+| `voice/useRecorder.ts`, `voice/MicButton.tsx` | Records up to 25 seconds, and the mic button with its messages. `startNow` listens at once, for the mic on Home |
 | `screens/` | One file per screen |
 | `profile/` | Chat questions, answer boxes and the answer list |
 | `groceries/GroceryForm.tsx`, `KitchenItem.tsx` | One grocery's details, and one kitchen item with its buttons |
@@ -220,7 +231,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `cook/inWords.ts` | A dish's amounts, prices and notes in words |
 | `readNumber.ts` | Reads "1,000" as a thousand and "1,5" as one and a half |
 
-**Database, `supabase/migrations/`,** the first five are run in the real project. Never edit those. **`0006` is waiting for the user to run it.** The next is `0007`.
+**Database, `supabase/migrations/`,** all six are run in the real project. Never edit them. The next is `0007`.
 
 | File | What it does |
 |---|---|
@@ -249,7 +260,7 @@ cd frontend
 npm run dev
 ```
 
-Open http://localhost:5173. In the Claude app, `.claude/launch.json` has preview servers named `backend` and `frontend`. That `backend` doesn't reload by itself, so restart it after changing Python code.
+Open http://localhost:5173. In the Claude app, `.claude/launch.json` has preview servers named `backend` and `frontend`. Port 8000 and 5173 are often the user's own running servers: don't stop them. That `backend` doesn't reload by itself, so restart it after changing Python code.
 
 Checks, each starting from the project folder:
 
@@ -326,15 +337,36 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 ## 8. Next steps, in order
 
-1. **The user chooses the voices** (`.agents/artifacts/cook-with-me/voices/listen.html`), and a Tamil reader checks the three sentences in `backend/app/ask.py`.
-2. **Ask the user to try dishes, "I cooked this", basics, Cook with me, the budget, taste control and Home in the real app,** and to have a few Tamil recipes read.
-3. **Prepare the next summary, show it, and wait for a yes.** Suggested order: go online, then Tamil screens, then photo.
-4. **Put the public email address** in `screens/Privacy.tsx`, once the user gives it.
-5. **Tamil screens,** checked by the team, with the Tamil word for DELETE. Then Hindi, hidden until checked.
-6. **Go online (2),** then fix what real phones show. The mic and camera can't be tried on a phone before this, because they need https.
-7. **Dec 29:** try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
-8. **After submitting:** open the app every few days until judging ends, because free Supabase projects pause after about 7 quiet days. Check the Sarvam balance daily.
+1. **The very next action: ask "Shall I prepare the summary for going online (2), before the Tamil screens?"** Claude suggested it and the user hasn't answered yet. It changes the approved order, which had going online last, so it needs a clear yes. If yes, show a summary from the plan below, then wait for "Start".
+2. **Go online (2).** The mic and camera need https, so no phone can be tried before this.
+3. **Fix what real phones show.** Keep a clear block of time for it.
+4. **Tamil screens (13, part 2):** make `frontend/src/text/ta.ts` with the same shape as `en.ts`, and add it to `ready` in `text/index.ts`. Everyday spoken Tamil, checked by the team before it shows. It includes the taste lines and the Tamil word for DELETE. Sign-in and the first chat stay in English. Hindi stays hidden until checked.
+5. **Photo (12), only if there is time.** If it is dropped, remove `POST /v1/groceries/photo` and `app/samples.py`, which still give a made-up answer.
+6. **Dec 29:** try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
+7. **After submitting:** open the app every few days until judging ends, because free Supabase projects pause after about 7 quiet days. Check the Sarvam balance daily.
+
+**In between, when the user has a moment:** choose the voices, get the three Tamil sentences checked, and try features 7 to 14 in the real app.
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
 **Time is the biggest risk.** Going online, the Tamil screens and photo are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+
+### The approved plan for going online, in short
+
+The full one is `.agents/artifacts/go-online/03-design-and-structure-go-online.md`, on this computer only.
+
+- Two Vercel projects from this one repo, `frontend` and `backend`, on the free Hobby plan. The backend runs in Mumbai (`bom1`). First check that the Supabase project is in Mumbai too.
+- Python 3.13 online, the same as here. Only the exact live address and localhost may call the backend (`FRONTEND_ORIGINS`), never a wildcard. No preview copies of the backend.
+- **The user does** everything in Vercel, Supabase and Google, with click-by-click steps, and types the keys. **Claude does** the files, checks and instructions.
+
+| Step | What |
+|---|---|
+| 1 | New `frontend/vercel.json` (page addresses, and headers for mic and camera), `backend/vercel.json`, `backend/.python-version` and `docs/go-online.md` |
+| 2 | Safety look: no keys in the repo or its history, `.env` files ignored, no made-up answers left in `main.py`, errors show no details |
+| 3 | Backend online: `/health` answers, and `/v1` without a login gives 401 |
+| 4 | Frontend online. Then put its address in `FRONTEND_ORIGINS`, Supabase and Google. Update the privacy page: the email address, and that Vercel hosts the app |
+| 5 | Android and iPhone: sign in, mic, the mic straight from Home, sound, timer beep, screen stays on, refresh on `/kitchen`, slow internet |
+| 6 | Fix what phones show. Then publish the Google login, and sign in with an account that isn't on the test list |
+| 7 | The full loop, by someone who has never seen the app |
+
+If something breaks, Vercel's "Instant Rollback" goes back to the last good version. Database files can't be rolled back.
