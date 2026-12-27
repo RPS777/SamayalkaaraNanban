@@ -1253,6 +1253,95 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Cook"
+        ],
+        "summary": "Correct Dish",
+        "description": "The person says whether it is sweet, spicy or neither.",
+        "operationId": "correctDish",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The dish's ID",
+              "title": "Dish Id"
+            },
+            "description": "The dish's ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DishChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dish"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/dishes/{dish_id}/steps/{step}/audio": {
@@ -1587,7 +1676,7 @@
           "Meals"
         ],
         "summary": "Cook Dish",
-        "description": "'I cooked this'. The meal, the stock and the things bought change together, or not at all.\n409 codes: item_not_in_stock, item_expired, not_enough_stock.",
+        "description": "'I cooked this'. The meal, the stock and the things bought change together, or not at all.\n409 codes: item_not_in_stock, item_expired, not_enough_stock, taste_blocked.",
         "operationId": "cookDish",
         "requestBody": {
           "content": {
@@ -2658,6 +2747,26 @@
           "taste_check"
         ],
         "title": "Dish"
+      },
+      "DishChanges": {
+        "properties": {
+          "taste": {
+            "type": "string",
+            "enum": [
+              "sweet",
+              "spicy",
+              "neither"
+            ],
+            "title": "Taste",
+            "description": "The person's own word for it. Kept for this dish, and only for them"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "taste"
+        ],
+        "title": "DishChanges"
       },
       "DishIngredient": {
         "properties": {
@@ -4216,6 +4325,23 @@
             "title": "Language",
             "default": "en-IN"
           },
+          "counted_tastes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sweet",
+                "spicy"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Counted Tastes",
+            "default": [
+              "sweet",
+              "spicy"
+            ]
+          },
           "taste_mode": {
             "type": "string",
             "enum": [
@@ -4230,7 +4356,7 @@
             "maximum": 10.0,
             "minimum": 1.0,
             "title": "Taste Limit",
-            "description": "3 means Nanban acts on the third dish",
+            "description": "3 means Nanban acts on the third dish. Sweet and spicy are counted apart",
             "default": 3
           },
           "usual_meal_price": {
@@ -4407,6 +4533,23 @@
             "title": "Language",
             "default": "en-IN"
           },
+          "counted_tastes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sweet",
+                "spicy"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Counted Tastes",
+            "default": [
+              "sweet",
+              "spicy"
+            ]
+          },
           "taste_mode": {
             "type": "string",
             "enum": [
@@ -4421,7 +4564,7 @@
             "maximum": 10.0,
             "minimum": 1.0,
             "title": "Taste Limit",
-            "description": "3 means Nanban acts on the third dish",
+            "description": "3 means Nanban acts on the third dish. Sweet and spicy are counted apart",
             "default": 3
           },
           "usual_meal_price": {
@@ -4522,6 +4665,22 @@
             "description": "Such as the dabba cup the user tapped",
             "default": []
           },
+          "skip_taste": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sweet",
+                  "spicy"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Taste",
+            "description": "When there was enough of it today"
+          },
           "skip_dish_ids": {
             "items": {
               "type": "string",
@@ -4606,25 +4765,45 @@
             ],
             "title": "Result"
           },
-          "message": {
+          "number": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Message"
+            "title": "Number",
+            "description": "It would be this many of its taste today. Null if that taste isn't counted"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "result",
-          "message"
+          "number"
         ],
-        "title": "TasteCheck"
+        "title": "TasteCheck",
+        "description": "What Nanban does if this is eaten now. The app has the words."
+      },
+      "TasteChecks": {
+        "properties": {
+          "sweet": {
+            "$ref": "#/components/schemas/TasteCheck"
+          },
+          "spicy": {
+            "$ref": "#/components/schemas/TasteCheck"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sweet",
+          "spicy"
+        ],
+        "title": "TasteChecks",
+        "description": "For the next sweet dish, and for the next spicy one."
       },
       "ThrownItem": {
         "properties": {
@@ -4696,6 +4875,21 @@
             "type": "integer",
             "title": "Taste Limit"
           },
+          "counted_tastes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sweet",
+                "spicy"
+              ]
+            },
+            "type": "array",
+            "title": "Counted Tastes"
+          },
+          "taste_checks": {
+            "$ref": "#/components/schemas/TasteChecks",
+            "description": "So that dishes already on the screen stay right after a meal"
+          },
           "meals": {
             "items": {
               "$ref": "#/components/schemas/Meal"
@@ -4717,6 +4911,8 @@
           "sweet_count",
           "spicy_count",
           "taste_limit",
+          "counted_tastes",
+          "taste_checks",
           "meals"
         ],
         "title": "Today"

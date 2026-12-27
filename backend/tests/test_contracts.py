@@ -44,6 +44,7 @@ CASES = [
     ("GET", "/ingredients", {}, 200, c.KnownGroceries),
     ("POST", "/dishes/suggest", {"json": {"wish": "something quick"}}, 200, c.Suggestions),
     ("GET", f"/dishes/{DISH}", {}, 200, c.Dish),
+    ("PATCH", f"/dishes/{DISH}", {"json": {"taste": "spicy"}}, 200, c.Dish),
     ("GET", f"/dishes/{DISH}/steps/1/audio", {}, 200, None),
     ("POST", f"/dishes/{DISH}/ask", {"data": {"step": 1, "text": "Next"}}, 200, c.Answer),
     ("POST", f"/dishes/{DISH}/ask", {"data": {"step": 1}, "files": AUDIO}, 502, c.ErrorResponse),

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getDish, problemCode, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { AskNanban } from '../cook/AskNanban'
@@ -32,7 +32,7 @@ export function CookWithMe() {
     }
   }, [dish, id])
 
-  if (typeof dish === 'object') return <Steps dish={dish} />
+  if (typeof dish === 'object') return dish.taste_check.result === 'block' ? <Navigate to={`/cook/${id}`} replace /> : <Steps dish={dish} />
   return (
     <Screen heading="cook">
       {dish === 'loading' ? (

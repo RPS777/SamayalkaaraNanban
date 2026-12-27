@@ -76,6 +76,8 @@ export const deleteItem = (id: string) => ask<undefined>('DELETE', `/v1/items/${
 /** Up to three dishes. Nothing in the kitchen changes. */
 export const suggestDishes = (request: Partial<Schemas['SuggestRequest']>) => ask<Schemas['Suggestions']>('POST', '/v1/dishes/suggest', request)
 export const getDish = (id: string) => ask<Schemas['Dish']>('GET', `/v1/dishes/${id}`)
+/** The person's own word for its taste. */
+export const correctTaste = (id: string, taste: Schemas['Dish']['taste']) => ask<Schemas['Dish']>('PATCH', `/v1/dishes/${id}`, { taste })
 /** One step read aloud. `language` is the dish's own. */
 export const getStepSound = async (id: string, step: number, language: Schemas['Dish']['language']) =>
   (await request('GET', `/v1/dishes/${id}/steps/${step}/audio?language=${language}`)).blob()

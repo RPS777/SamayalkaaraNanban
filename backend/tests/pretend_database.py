@@ -16,7 +16,8 @@ def new_meal(row: dict) -> dict:
 
 def daily_food(meals: dict, user: str) -> list[dict]:
     today = [m for m in meals.values() if m["user_id"] == user and m["eaten_on"] == str(india_today())]
-    return [{"user_id": user, "eaten_on": str(india_today()), "kcal": sum(m["kcal"] or 0 for m in today)}] if today else []
+    return [{"user_id": user, "eaten_on": str(india_today()), "kcal": sum(m["kcal"] or 0 for m in today),
+             "sweet_count": sum(m["taste"] == "sweet" for m in today), "spicy_count": sum(m["taste"] == "spicy" for m in today)}] if today else []
 
 
 def cook_meal(user: str, items: dict, meals: dict, dishes: list[dict], finished: dict, sent: dict) -> str:

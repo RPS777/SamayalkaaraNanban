@@ -4,7 +4,7 @@ from uuid import UUID
 from postgrest import APIError, SyncPostgrestClient
 from pydantic import BaseModel, ConfigDict
 
-from . import dishes, sarvam
+from . import dishes, sarvam, taste
 from .contracts import CookRequest, Meal, MealSaved, Nutrition, OutsideFoodRequest, OutsideGuess, Taste, Today
 from .dates import india_today
 from .dishes import Cook, SavedIngredient, grams_in_one, key_of
@@ -22,6 +22,7 @@ REFUSED = {
     "not_enough_stock": ApiError(409, "not_enough_stock", "There isn't that much left."),
     "bad_quantity": ApiError(422, "bad_request", "Please check the amounts."),
     "meal_too_old": ApiError(409, "meal_too_old", "Only today's meals can be undone."),
+    "taste_blocked": ApiError(409, "taste_blocked", "That is enough of this taste for today. You can change this in your profile."),
     "item_thrown": ApiError(409, "item_thrown", "Something from this meal was thrown away since, so it can't be undone."),
 }
 
@@ -39,6 +40,8 @@ def cook(database: SyncPostgrestClient, body: CookRequest) -> MealSaved:
         return saved(database, meal)
     row, kitchen = dishes.find(database, body.dish_id), Cook(database)
     dishes.show(kitchen, row)  # hours may have passed: refuses a dish that no longer fits the person
+    if kitchen.taste_check(row["taste"]).result == "block":
+        raise REFUSED["taste_blocked"]
     parts = {key_of(part.ingredient_id, part.name): part for part in (SavedIngredient(**i) for i in row["ingredients"])}
     grams: dict[int | str, float] = {key: part.grams for key, part in parts.items() if key in kitchen.staples}
 
@@ -127,8 +130,8 @@ def guess(name: str) -> OutsideGuess:
         if not answer.is_food or answer.kcal is None:
             break
         if 0 < answer.kcal <= MOST_KCAL:
-            return OutsideGuess(kcal=round(answer.kcal), taste=answer.taste)
-    return OutsideGuess(kcal=None, taste="neither")
+            return OutsideGuess(kcal=round(answer.kcal), taste=taste.label(name, answer.taste))
+    return OutsideGuess(kcal=None, taste=taste.label(name, answer.taste) if answer.is_food else "neither")
 
 
 def add_outside(database: SyncPostgrestClient, user_id: UUID, body: OutsideFoodRequest) -> MealSaved:
@@ -151,13 +154,15 @@ def today(database: SyncPostgrestClient) -> Today:
     day, target = india_today(), profiles[0]["maintenance_kcal"]
     rows = sorted(database.from_("meals").select("*").eq("eaten_on", str(day)).execute().data, key=lambda row: row["eaten_at"])
 
+    eaten = {name: sum(row["taste"] == name for row in rows) for name in ("sweet", "spicy")}
+
     def total(name: str) -> float:
         return round(sum(row[name] or 0 for row in rows), 1)
 
     return Today(
         date=day, kcal_eaten=total("kcal"), kcal_target=target, kcal_left=round(target - total("kcal"), 1), meals_without_kcal=sum(row["kcal"] is None for row in rows),
-        protein_g=total("protein_g"), fibre_g=total("fibre_g"), sweet_count=sum(row["taste"] == "sweet" for row in rows), spicy_count=sum(row["taste"] == "spicy" for row in rows),
-        taste_limit=profiles[0]["taste_limit"], meals=[meal_from_row(row) for row in rows],
+        protein_g=total("protein_g"), fibre_g=total("fibre_g"), sweet_count=eaten["sweet"], spicy_count=eaten["spicy"],
+        taste_limit=profiles[0]["taste_limit"], counted_tastes=profiles[0]["counted_tastes"], taste_checks=taste.checks(profiles[0], eaten), meals=[meal_from_row(row) for row in rows],
     )
 
 

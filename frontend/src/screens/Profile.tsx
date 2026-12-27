@@ -6,6 +6,7 @@ import { AnswerBox, Pill } from '../profile/AnswerBox'
 import { AnswerList } from '../profile/AnswerList'
 import { changeProfile } from '../profile/changeProfile'
 import { caloriesQuestion, questions, type AnswerValue, type Question } from '../profile/questions'
+import { TasteSettings } from '../profile/TasteSettings'
 import { languages, screenLanguage, words as en } from '../text'
 
 const text = en.profile
@@ -21,10 +22,12 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
     setSaving('no')
   }
 
-  async function save(id: Question['id'] | 'language', value: AnswerValue | null) {
+  const save = (id: Question['id'] | 'language', value: AnswerValue | null) => change({ [id]: value })
+
+  async function change(changes: Partial<Schemas['ProfileInput']>) {
     setSaving('busy')
     try {
-      onChange(await changeProfile(profile, { [id]: value }))
+      onChange(await changeProfile(profile, changes))
       edit(null)
     } catch {
       setSaving('failed')
@@ -83,6 +86,14 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
           editor={editor}
         />
         <p className="text-[17px]">{text.estimateNote}</p>
+        <TasteSettings
+          profile={profile}
+          busy={saving === 'busy'}
+          onChange={(changes) => {
+            setEditing(null)
+            change(changes)
+          }}
+        />
         <section className="rounded-xl border border-line bg-panel px-5 py-4">
           <p>{en.account.signedInAs}</p>
           <p className="font-medium break-words text-ink">{auth.status === 'in' && auth.email}</p>

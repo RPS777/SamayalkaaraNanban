@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getToday, problemCode, undoMeal, type Schemas } from '../api/client'
 import { OutsideFood } from '../cook/OutsideFood'
+import { limitReached, tasteCounts } from '../cook/taste'
 import { words as en } from '../text'
 
 const text = en.today
@@ -8,9 +9,18 @@ const pill = 'min-h-12 rounded-full border border-sub px-5 font-medium text-ink 
 const whole = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 0 })
 
 /** Calories eaten and left, and today's meals with Undo. */
-export function TodayLine({ message: first = '' }: { message?: string }) {
-  const [today, setToday] = useState<Schemas['Today'] | 'loading' | 'failed'>('loading')
+export function TodayLine({ message: first = '', onToday }: { message?: string; onToday?: (today: Schemas['Today']) => void }) {
+  const [today, setShown] = useState<Schemas['Today'] | 'loading' | 'failed'>('loading')
+  const setToday = useCallback(
+    (now: Schemas['Today']) => {
+      setShown(now)
+      onToday?.(now)
+    },
+    [onToday],
+  )
   const [message, setMessage] = useState(first)
+  const [warning, setWarning] = useState('')
+  const top = useRef<HTMLElement>(null)
   const [problem, setProblem] = useState('')
   const [undoing, setUndoing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -21,26 +31,33 @@ export function TodayLine({ message: first = '' }: { message?: string }) {
     let left = false
     getToday().then(
       (found) => left || setToday(found),
-      () => left || setToday('failed'),
+      () => left || setShown('failed'),
     )
     return () => {
       left = true
     }
-  }, [today])
+  }, [today, setToday])
 
   // A new day starts at midnight, so look again when someone comes back to the app
   useEffect(() => {
     const onReturn = () => document.visibilityState === 'visible' && getToday().then(setToday, () => {})
     document.addEventListener('visibilitychange', onReturn)
     return () => document.removeEventListener('visibilitychange', onReturn)
-  }, [])
+  }, [setToday])
+
+  /** The message is above a list that can be long, so bring it into view. */
+  function say(words: string, warning = '') {
+    setMessage(words)
+    setWarning(warning)
+    top.current?.scrollIntoView({ block: 'start' })
+  }
 
   async function undo({ id, name }: Schemas['Meal']) {
     setBusy(true)
     setProblem('')
     try {
       setToday(await undoMeal(id))
-      setMessage(text.undone(name))
+      say(text.undone(name))
       setUndoing(null)
     } catch (error) {
       const code = problemCode(error)
@@ -50,16 +67,17 @@ export function TodayLine({ message: first = '' }: { message?: string }) {
   }
 
   return (
-    <section aria-label={text.title} className="mb-8 max-w-2xl">
-      <p role="status" className={message ? 'mb-3 text-ink' : ''}>
-        {message}
-      </p>
+    <section ref={top} aria-label={text.title} className="mb-8 max-w-2xl scroll-mt-24">
+      <div role="status" className={message ? 'mb-3 grid gap-3 text-ink' : ''}>
+        {message && <p>{message}</p>}
+        {warning && <p className="rounded-xl border border-alert bg-panel px-5 py-4 text-2xl font-medium text-alert">{warning}</p>}
+      </div>
       <div className="grid gap-3 rounded-xl border border-line bg-panel px-5 py-4 text-ink">
         {today === 'loading' && <p className="text-sub">{en.server.checking}</p>}
         {today === 'failed' && (
           <p role="alert">
             {text.failed}{' '}
-            <button type="button" onClick={() => setToday('loading')} className="min-h-12 underline underline-offset-4">
+            <button type="button" onClick={() => setShown('loading')} className="min-h-12 underline underline-offset-4">
               {en.server.retry}
             </button>
           </p>
@@ -69,6 +87,11 @@ export function TodayLine({ message: first = '' }: { message?: string }) {
             <div>
               <p className="text-2xl font-medium">{today.kcal_left >= 0 ? text.left(whole(today.kcal_left)) : text.over}</p>
               <p className="text-[17px] text-sub">{text.eaten(whole(today.kcal_eaten), whole(today.kcal_target))}</p>
+              {tasteCounts(today).map(({ taste, isFull, line }) => (
+                <p key={taste} className={`text-[17px] ${isFull ? 'font-medium text-alert' : 'text-sub'}`}>
+                  {line}
+                </p>
+              ))}
               {today.meals_without_kcal > 0 && <p className="text-[17px] text-sub">{text.unknown(today.meals_without_kcal)}</p>}
             </div>
             {today.meals.length > 0 && (
@@ -123,10 +146,11 @@ export function TodayLine({ message: first = '' }: { message?: string }) {
         )}
         {adding ? (
           <OutsideFood
+            checks={typeof today === 'object' ? today.taste_checks : null}
             onCancel={() => setAdding(false)}
             onSaved={({ meal, today }) => {
               setToday(today)
-              setMessage(en.outside.saved(meal.name))
+              say(en.outside.saved(meal.name), limitReached(today, meal.taste))
               setAdding(false)
             }}
           />

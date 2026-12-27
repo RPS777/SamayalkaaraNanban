@@ -15,8 +15,8 @@ from uuid import UUID, uuid4
 from postgrest import SyncPostgrestClient
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import ingredients, kitchen, sarvam
-from .contracts import Category, Dish, DishIngredient, DishNote, LabelNutrition, LeftOut, NutritionTag, Suggestions, SuggestRequest, Taste, TasteCheck
+from . import ingredients, kitchen, sarvam, taste
+from .contracts import Category, Dish, DishIngredient, DishNote, LabelNutrition, LeftOut, NutritionTag, Suggestions, SuggestRequest, Taste
 from .dates import india_today
 from .errors import ApiError
 from .nutrition import FIELDS, Part, add_up, best_numbers, is_possible, most_grams
@@ -217,9 +217,17 @@ class Cook:
                 stock.food = Food(food.names, food.category, food.diet, stock.food.allergens | food.allergens)
 
     @cached_property
+    def eaten(self) -> dict:
+        """Today's totals. No row means nothing yet."""
+        rows = self.database.from_("daily_food").select("kcal,sweet_count,spicy_count").eq("eaten_on", str(india_today())).execute().data
+        return rows[0] if rows else {"kcal": 0, "sweet_count": 0, "spicy_count": 0}
+
+    @property
     def kcal_left(self) -> float:
-        eaten = self.database.from_("daily_food").select("kcal").eq("eaten_on", str(india_today())).execute().data
-        return self.profile["maintenance_kcal"] - sum(row["kcal"] for row in eaten)
+        return self.profile["maintenance_kcal"] - self.eaten["kcal"]
+
+    def taste_check(self, of: Taste) -> taste.TasteCheck:
+        return taste.check(self.profile, {"sweet": self.eaten["sweet_count"], "spicy": self.eaten["spicy_count"]}, of)
 
     @cached_property
     def staples(self) -> dict[int, dict]:
@@ -259,6 +267,8 @@ def suggest(database: SyncPostgrestClient, user_id: UUID, request: SuggestReques
     shown = database.from_("dishes").select("*").in_("id", [str(i) for i in request.skip_dish_ids]).execute().data if request.skip_dish_ids else []
     must_use = {key_of(item["ingredient_id"], item["name"]) for item in cook.items if item["id"] in {str(i) for i in request.must_use_item_ids}} & cook.stock.keys()
     data = describe(cook, choices, request.wish, [dish["name"] for dish in shown], must_use)
+    if request.skip_taste:
+        data += f"\nThey have had enough {request.skip_taste} food today. None of the dishes may be {request.skip_taste}."
     good: list[tuple[ChosenDish, list[tuple[Choice, float]]]] = []
     for last_try in (False, True):
         reasons = []
@@ -283,13 +293,15 @@ def suggest(database: SyncPostgrestClient, user_id: UUID, request: SuggestReques
     translate_names(cook, rows)
     dishes = []
     for row in rows:
+        if row["taste"] == request.skip_taste:
+            continue
         try:
             dishes.append(show(cook, row))
         except ApiError:  # a recipe saved earlier, under older rules
             log.info("A saved dish was dropped")
     if not dishes:
         return nothing("nothing_possible")
-    dishes.sort(key=lambda dish: (any(i.status == "to_buy" for i in dish.ingredients), any(note.kind == "over_calories" for note in dish.notes)))
+    dishes.sort(key=lambda dish: (dish.taste_check.result == "block", any(i.status == "to_buy" for i in dish.ingredients), any(note.kind == "over_calories" for note in dish.notes)))
     return Suggestions(outcome="dishes", dishes=dishes, shopping_list=[], basics=basics, left_out=cook.left_out)
 
 
@@ -468,7 +480,8 @@ def save(cook: Cook, user_id: UUID, dishes: list[tuple[ChosenDish, list[tuple[Ch
     known |= {key: (numbers, "ai_estimate") for key, numbers in estimate(unknown).items()} if unknown else {}
 
     rows = []
-    for dish, parts in dishes:
+    tastes = taste.labels([(dish.name.strip(), dish.taste) for dish, _ in dishes])
+    for (dish, parts), its_taste in zip(dishes, tastes):
         saved: list[SavedIngredient] = []
         numbers: list[Part] = []
         for choice, grams in parts:
@@ -483,7 +496,7 @@ def save(cook: Cook, user_id: UUID, dishes: list[tuple[ChosenDish, list[tuple[Ch
         total = add_up(numbers).model_dump()
         rows.append({
             "id": str(uuid4()), "user_id": str(user_id), "recipe_key": hashlib.sha256(json.dumps(recipe).encode()).hexdigest(), "name": name, "language": "en-IN", "servings": 1,
-            "minutes": min(max(dish.minutes, minutes_in(dish.steps)), 600), "ingredients": [i.model_dump(by_alias=True) for i in saved], "steps": [step.strip() for step in dish.steps], "taste": dish.taste, "nutrition_tag": total.pop("tag"), **total,
+            "minutes": min(max(dish.minutes, minutes_in(dish.steps)), 600), "ingredients": [i.model_dump(by_alias=True) for i in saved], "steps": [step.strip() for step in dish.steps], "taste": its_taste, "nutrition_tag": total.pop("tag"), **total,
             "translations": {},
         })
     cook.database.from_("dishes").upsert(rows, on_conflict="user_id,recipe_key", ignore_duplicates=True).execute()
@@ -559,6 +572,13 @@ def get(database: SyncPostgrestClient, dish_id: UUID) -> Dish:
     return show(cook, row)
 
 
+def correct_taste(database: SyncPostgrestClient, dish_id: UUID, new: Taste) -> Dish:
+    """The label was wrong. The same recipe keeps the person's word, because it is saved only once."""
+    find(database, dish_id)
+    database.from_("dishes").update({"taste": new}).eq("id", str(dish_id)).execute()
+    return get(database, dish_id)
+
+
 def show(cook: Cook, row: dict) -> Dish:
     saved = [SavedIngredient(**i) for i in row["ingredients"]]
     if cook.rules.unsafe_words("\n".join([row["name"], *row["steps"]])):
@@ -603,7 +623,7 @@ def show(cook: Cook, row: dict) -> Dish:
     return Dish(
         id=row["id"], name=local.get("name", row["name"]), language=cook.language if "steps" in local else "en-IN", servings=row["servings"], minutes=row["minutes"], taste=row["taste"],
         ingredients=lines, steps=local.get("steps", row["steps"]), per_serving={**{name: row[name] for name in FIELDS}, "tag": row["nutrition_tag"]},
-        taste_check=TasteCheck(result="ok", message=None), notes=notes, step_minutes=[timers_in(step) for step in row["steps"]],
+        taste_check=cook.taste_check(row["taste"]), notes=notes, step_minutes=[timers_in(step) for step in row["steps"]],
     )
 
 

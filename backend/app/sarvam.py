@@ -93,6 +93,19 @@ def text_to_speech(text: str, language: str) -> bytes:
     return sound
 
 
+def decide(state: dict, questions: dict[str, str]) -> dict[str, float]:
+    """How sure Prism is of a yes to each question, from 0 to 1. It gets 4 seconds, because nothing important waits for it."""
+    request = {"model": "sarvam-prism", "state": state, "questions": {name: {"type": "noul", "instructions": question} for name, question in questions.items()}}
+    try:
+        answers = post("/v2/systemone", json=request, timeout=4)["answers"]
+        sure = {name: float(answers[name]["noul"]) for name in questions}
+    except (Refused, LookupError, TypeError, ValueError):
+        raise failed() from None
+    if not all(0 <= value <= 1 for value in sure.values()):
+        raise failed()
+    return sure
+
+
 def ask(instructions: str, data: str, shape: type[Answer], max_tokens: int) -> Answer:
     """An answer in exactly this shape. One more try if it isn't, then ai_failed."""
     request = {

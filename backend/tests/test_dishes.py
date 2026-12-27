@@ -261,7 +261,7 @@ def test_only_basics_is_an_empty_kitchen(key_server, pretend_sarvam):
 
 
 def test_over_todays_calories_comes_later_with_a_note(kitchen, cook, key_server):
-    key_server.daily_food[USER_ID] = {"user_id": USER_ID, "eaten_on": str(india_today()), "kcal": 1750}
+    key_server.daily_food[USER_ID] = {"user_id": USER_ID, "eaten_on": str(india_today()), "kcal": 1750, "sweet_count": 0, "spicy_count": 0}
     light = dish("Boiled tomatoes", {"Tomatoes": 182, "Salt": 2}, ["Boil the tomatoes.", "Add salt and eat."])
     cook(Answers(dish(), light))
     first, second = suggest()["dishes"]

@@ -43,7 +43,8 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 | Add outside food | New row in `meals`, with no dish |
 | See the budget | Reads `monthly_spending`, `monthly_outside_spending` and `monthly_waste` |
 | Set the monthly budget | `profiles` |
-| Change language, theme or taste mode | `profiles`. The theme stays in the browser |
+| Correct a dish's taste | `dishes.taste`, for this person only |
+| Change language, theme or taste settings | `profiles`. The theme stays in the browser |
 | Delete account | Everything belonging to the user, through `delete_my_account` |
 
 ## 3. Rules to remember
@@ -52,7 +53,7 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 2. **Unknown is not zero.** A missing price, calorie value or allergen list stays empty.
 3. **Allergens:** an empty list means none. `null` means unknown, so don't suggest the item to a user with allergies.
 4. **Expiry:** `expires_on` is the last day an item can be used. Expired is before today, Use soon is today to 3 days ahead, Fresh is later. Items with no date go in Use soon and ask the user for one.
-5. **Taste limit of 3** means Nanban acts on the third sweet or spicy dish, not after it.
+5. **Taste limit of 3** means Nanban acts on the third sweet or spicy dish, not after it. Sweet and spicy are counted apart, and only the `counted_tastes`.
 6. **Meals copy the dish's numbers,** so later changes never rewrite history.
 7. **Taps are safe to repeat.** The app makes one `request_id` for each "I cooked this", so a double tap saves one meal.
 8. **An item used in a meal can't be deleted.** One added by mistake and never used can be.
@@ -67,7 +68,6 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 
 Not built yet, though file `0004` already adds the columns. Move each into the sections above when its feature is built.
 
-- **Taste (11):** the profile says which tastes are counted.
 - **Photo (12):** items keep a "may contain" list, for a warning.
 - **Sample kitchen (14):** items and meals can be marked as samples, and cleared together.
 

@@ -187,13 +187,20 @@ class PretendSarvam:
         self.speech = [(200, {"transcript": "1 kilo rice 60 rupees", "language_code": "en-IN"})]
         self.chat = [(200, spoken_answer(spoken_item("Rice", amount=1, unit="kg", price=60)))]
         self.sound = [(200, {"audios": [base64.b64encode(b"mp3 sound").decode()]})]
+        self.prism = None  # a function from a dish name to (sweet, spicy). None: Prism is down
         self.translate = None  # a function from English text to the answer
         self.requests: list[httpx.Request] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
+        if request.url.path != "/v2/systemone":  # Prism is only for taste, so it isn't counted with the rest
+            self.requests.append(request)
         if request.url.path == "/translate" and self.translate:
             return httpx.Response(200, json={"translated_text": self.translate(json.loads(request.content)["input"])})
+        if request.url.path == "/v2/systemone":
+            if not self.prism:
+                return httpx.Response(503, json={})
+            sweet, spicy = self.prism(json.loads(request.content)["state"]["dish"])
+            return httpx.Response(200, json={"answers": {"sweet": {"type": "noul", "noul": sweet}, "spicy": {"type": "noul", "noul": spicy}}})
         answers = {"/speech-to-text": self.speech, "/text-to-speech": self.sound}.get(request.url.path, self.chat)
         status, body = answers.pop(0) if len(answers) > 1 else answers[0]
         if isinstance(status, Exception):

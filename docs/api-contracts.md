@@ -30,6 +30,7 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Delete a mistake | `DELETE /items/{id}` | Nothing | |
 | Suggest dishes | `POST /dishes/suggest` | Up to 3 dishes, or a short shopping list | yes |
 | Open a dish | `GET /dishes/{id}` | Dish | |
+| Correct its taste | `PATCH /dishes/{id}` | Dish | |
 | Hear a step | `GET /dishes/{id}/steps/{n}/audio?language=ta-IN` | MP3, in the language the screen shows. Kept on the phone for a day | yes |
 | Talk while cooking | `POST /dishes/{id}/ask` | `kind`: next, repeat, stop or answer. An answer has its words and MP3 | yes, but not for typed commands |
 | Speak a wish | `POST /voice/text` | Text | yes |
@@ -37,7 +38,7 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Guess outside food | `POST /meals/outside/guess` | Calories and taste to check. Nothing saved | yes |
 | Add outside food | `POST /meals/outside` | Meal and today's totals | |
 | Undo a meal | `DELETE /meals/{id}` | Today's totals | |
-| Today's totals | `GET /today` | Calories, taste counts, meals | |
+| Today's totals | `GET /today` | Calories, taste counts, what happens at the next sweet or spicy dish, meals | |
 | Budget | `GET /budget?month=2026-12` | Groceries and outside food, waste, up to 6 months, kinds of groceries, and the warning. 422 for a month to come | |
 
 Typed groceries go straight to `POST /items`. Next, Repeat and Stop in cooking mode need no request, except to fetch each step's sound once.
@@ -79,14 +80,14 @@ If the app goes to real users later, add daily limits then.
 - **Questions while cooking** are answered in English, checked, then translated and spoken. Our rules refuse an answer that names a food the person can't have, that isn't at home, or that has expired. After two tries a fixed sentence is given. Doubtful food always gets "throw it away". Fixed sentences are translated by hand.
 - **`step_minutes`** has the times each step names, read by our code. The timer uses them. Nothing over 3 hours.
 - **Budget warning:** `near` from exactly 80%, `over` above 100%, and never for a past month. The budget is saved with the profile.
+- **Taste:** a dish's `taste_check` is ok, nudge or block, with its number for today. Block also makes `POST /meals/cook` answer 409 `taste_blocked`. Outside food is always counted. `skip_taste` asks for dishes without one taste. The words are in the app.
 - **`about_price`** comes from what the person paid last time, never from AI. Unknown is `null`.
 
 ## Planned changes, approved Dec 27
 
 Not built yet. `contracts.py` changes when each feature is built.
 
-- **A dish** gets a "may contain nuts" note (photo, 12), and its taste can be corrected (11).
-- **Profile** gets which tastes are counted.
+- **A dish** gets a "may contain nuts" note (photo, 12).
 - **Sample kitchen:** new, to add it and to clear it.
 
 ## Before real users

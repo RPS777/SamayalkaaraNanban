@@ -290,7 +290,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Correct Dish
+         * @description The person says whether it is sweet, spicy or neither.
+         */
+        patch: operations["correctDish"];
         trace?: never;
     };
     "/v1/dishes/{dish_id}/steps/{step}/audio": {
@@ -365,7 +369,7 @@ export interface paths {
         /**
          * Cook Dish
          * @description 'I cooked this'. The meal, the stock and the things bought change together, or not at all.
-         *     409 codes: item_not_in_stock, item_expired, not_enough_stock.
+         *     409 codes: item_not_in_stock, item_expired, not_enough_stock, taste_blocked.
          */
         post: operations["cookDish"];
         delete?: never;
@@ -754,6 +758,15 @@ export interface components {
              * @default []
              */
             notes: components["schemas"]["DishNote"][];
+        };
+        /** DishChanges */
+        DishChanges: {
+            /**
+             * Taste
+             * @description The person's own word for it. Kept for this dish, and only for them
+             * @enum {string}
+             */
+            taste: "sweet" | "spicy" | "neither";
         };
         /** DishIngredient */
         DishIngredient: {
@@ -1324,6 +1337,14 @@ export interface components {
              */
             language: "en-IN" | "ta-IN" | "hi-IN" | "bn-IN" | "gu-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "te-IN";
             /**
+             * Counted Tastes
+             * @default [
+             *       "sweet",
+             *       "spicy"
+             *     ]
+             */
+            counted_tastes: ("sweet" | "spicy")[];
+            /**
              * Taste Mode
              * @default nudge
              * @enum {string}
@@ -1331,7 +1352,7 @@ export interface components {
             taste_mode: "nudge" | "block";
             /**
              * Taste Limit
-             * @description 3 means Nanban acts on the third dish
+             * @description 3 means Nanban acts on the third dish. Sweet and spicy are counted apart
              * @default 3
              */
             taste_limit: number;
@@ -1412,6 +1433,14 @@ export interface components {
              */
             language: "en-IN" | "ta-IN" | "hi-IN" | "bn-IN" | "gu-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "te-IN";
             /**
+             * Counted Tastes
+             * @default [
+             *       "sweet",
+             *       "spicy"
+             *     ]
+             */
+            counted_tastes: ("sweet" | "spicy")[];
+            /**
              * Taste Mode
              * @default nudge
              * @enum {string}
@@ -1419,7 +1448,7 @@ export interface components {
             taste_mode: "nudge" | "block";
             /**
              * Taste Limit
-             * @description 3 means Nanban acts on the third dish
+             * @description 3 means Nanban acts on the third dish. Sweet and spicy are counted apart
              * @default 3
              */
             taste_limit: number;
@@ -1464,6 +1493,11 @@ export interface components {
              */
             must_use_item_ids: string[];
             /**
+             * Skip Taste
+             * @description When there was enough of it today
+             */
+            skip_taste?: ("sweet" | "spicy") | null;
+            /**
              * Skip Dish Ids
              * @description Dishes already shown, for 'Something else'
              * @default []
@@ -1500,15 +1534,29 @@ export interface components {
              */
             left_out: components["schemas"]["LeftOut"][];
         };
-        /** TasteCheck */
+        /**
+         * TasteCheck
+         * @description What Nanban does if this is eaten now. The app has the words.
+         */
         TasteCheck: {
             /**
              * Result
              * @enum {string}
              */
             result: "ok" | "nudge" | "block";
-            /** Message */
-            message: string | null;
+            /**
+             * Number
+             * @description It would be this many of its taste today. Null if that taste isn't counted
+             */
+            number: number | null;
+        };
+        /**
+         * TasteChecks
+         * @description For the next sweet dish, and for the next spicy one.
+         */
+        TasteChecks: {
+            sweet: components["schemas"]["TasteCheck"];
+            spicy: components["schemas"]["TasteCheck"];
         };
         /** ThrownItem */
         ThrownItem: {
@@ -1547,6 +1595,10 @@ export interface components {
             spicy_count: number;
             /** Taste Limit */
             taste_limit: number;
+            /** Counted Tastes */
+            counted_tastes: ("sweet" | "spicy")[];
+            /** @description So that dishes already on the screen stay right after a meal */
+            taste_checks: components["schemas"]["TasteChecks"];
             /** Meals */
             meals: components["schemas"]["Meal"][];
         };
@@ -2504,6 +2556,69 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dish"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    correctDish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The dish's ID */
+                dish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DishChanges"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

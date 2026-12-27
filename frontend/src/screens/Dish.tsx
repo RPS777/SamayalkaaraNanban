@@ -1,26 +1,36 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { getDish, problemCode, type Schemas } from '../api/client'
+import { correctTaste, getDish, problemCode, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { CookedCheck } from '../cook/CookedCheck'
 import { amountOf, gramsOf, kcalOf, noteInWords } from '../cook/inWords'
 import { unlockSound } from '../cook/sound'
+import { EnoughToday } from '../cook/EnoughToday'
+import { TastePicker } from '../cook/TastePicker'
 import { rupees } from '../groceries/amounts'
 import { words as en } from '../text'
 
 const text = en.cook
+type Props = {
+  /** The other suggestions on the Cook screen. */
+  ideas: Schemas['Dish'][]
+  onChanged: (dish: Schemas['Dish']) => void
+  onCooked: () => void
+}
 type Found = Schemas['Dish'] | 'loading' | 'gone' | 'failed'
 
 /** One recipe. Its stock is checked again each time it opens. After cooking, the old suggestions no longer fit the kitchen. */
-export function Dish({ onCooked }: { onCooked: () => void }) {
+export function Dish(props: Props) {
   const { id = '' } = useParams()
-  return <Recipe key={id} id={id} onCooked={onCooked} />
+  return <Recipe key={id} id={id} {...props} />
 }
 
-function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
+function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
   const [dish, setDish] = useState<Found>('loading')
   const finished = Boolean((useLocation().state as { finished?: boolean } | null)?.finished) // coming from the last step
   const [checking, setChecking] = useState(finished)
+  const [anyway, setAnyway] = useState(finished) // they already decided
+  const [tasteFailed, setTasteFailed] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -63,7 +73,19 @@ function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
       </Screen>
     )
 
-  const { per_serving: serving } = dish
+  async function changeTaste(taste: Schemas['Dish']['taste']) {
+    setTasteFailed(false)
+    try {
+      const changed = await correctTaste(id, taste)
+      setDish(changed)
+      onChanged(changed)
+    } catch {
+      setTasteFailed(true)
+    }
+  }
+
+  const { per_serving: serving, taste_check: check } = dish
+  const stopped = check.result === 'block' || (check.result === 'nudge' && !anyway)
   const notes = dish.notes ?? []
   return (
     <Screen heading="cook" title={dish.name}>
@@ -76,7 +98,8 @@ function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
         </ul>
       )}
 
-      {!checking && (
+      {stopped && <EnoughToday dish={dish} ideas={ideas} onAnyway={() => setAnyway(true)} />}
+      {!stopped && !checking && (
         <Link to={`/cook/${id}/steps`} onClick={unlockSound} className="mt-6 flex h-15 w-full max-w-2xl items-center justify-center rounded-full bg-accent text-xl font-medium text-on-accent">
           {en.cooking.start}
         </Link>
@@ -120,7 +143,7 @@ function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
         </section>
       </div>
 
-      {checking ? (
+      {stopped ? null : checking ? (
         <CookedCheck
           dish={dish}
           onDone={() => {
@@ -134,6 +157,15 @@ function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
           {text.cooked}
         </button>
       )}
+
+      <div className="mt-9 max-w-2xl">
+        <TastePicker label={en.taste.ask(dish.name)} value={dish.taste} onPick={changeTaste} />
+        {tasteFailed && (
+          <p role="alert" className="mt-2 text-alert">
+            {en.taste.notSaved}
+          </p>
+        )}
+      </div>
 
       <section aria-labelledby="serving" className="mt-9 max-w-2xl">
         <h2 id="serving" className="mb-3 text-2xl font-medium text-ink">

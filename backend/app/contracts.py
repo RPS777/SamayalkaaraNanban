@@ -27,6 +27,7 @@ def tidy(words: list[str]) -> list[str]:
 
 
 Words = Annotated[list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]], Field(max_length=30), AfterValidator(tidy)]
+CountedTastes = Annotated[list[Literal["sweet", "spicy"]], Field(min_length=1, max_length=2), AfterValidator(tidy)]
 # The limits match what the database can hold
 Positive = Annotated[float, Field(ge=0.01, le=999_999)]
 NotNegative = Annotated[float, Field(ge=0, le=999_999)]
@@ -85,8 +86,9 @@ class ProfileInput(Model):
     avoid_foods: Words = []
     favourite_tastes: Words = []
     language: Language = "en-IN"
+    counted_tastes: CountedTastes = ["sweet", "spicy"]
     taste_mode: Literal["nudge", "block"] = "nudge"
-    taste_limit: int = Field(3, ge=1, le=10, description="3 means Nanban acts on the third dish")
+    taste_limit: int = Field(3, ge=1, le=10, description="3 means Nanban acts on the third dish. Sweet and spicy are counted apart")
     usual_meal_price: NotNegative | None = Field(None, description="Not used. Money saved was dropped")
     monthly_budget: Positive | None = Field(None, description="Optional. Turns on the budget warning")
     analytics_opt_out: bool = False
@@ -215,6 +217,7 @@ class SuggestRequest(Model):
     wish: Annotated[str, Field(max_length=300)] | None = Field(None, description="Such as 'something spicy and quick'")
     only_in_stock: bool = Field(False, description="True after the user says no to buying something")
     must_use_item_ids: list[UUID] = Field([], max_length=5, description="Such as the dabba cup the user tapped")
+    skip_taste: Literal["sweet", "spicy"] | None = Field(None, description="When there was enough of it today")
     skip_dish_ids: list[UUID] = Field([], max_length=30, description="Dishes already shown, for 'Something else'")
 
 
@@ -235,8 +238,19 @@ class DishIngredient(Model):
 
 
 class TasteCheck(Model):
+    """What Nanban does if this is eaten now. The app has the words."""
     result: Literal["ok", "nudge", "block"]
-    message: str | None
+    number: int | None = Field(description="It would be this many of its taste today. Null if that taste isn't counted")
+
+
+class TasteChecks(Model):
+    """For the next sweet dish, and for the next spicy one."""
+    sweet: TasteCheck
+    spicy: TasteCheck
+
+
+class DishChanges(Model):
+    taste: Taste = Field(description="The person's own word for it. Kept for this dish, and only for them")
 
 
 class DishNote(Model):
@@ -358,6 +372,8 @@ class Today(Model):
     sweet_count: int
     spicy_count: int
     taste_limit: int
+    counted_tastes: list[Literal["sweet", "spicy"]]
+    taste_checks: TasteChecks = Field(description="So that dishes already on the screen stay right after a meal")
     meals: list[Meal]
 
 

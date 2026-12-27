@@ -94,3 +94,17 @@ Recipes suggested by Sarvam itself, in the practice app.
 - [ ] Real people, in a noisy kitchen
 - [ ] A Tamil reader: the three hand-written sentences in `backend/app/ask.py`
 - [ ] iPhone: does the voice still play after the mic was used?
+
+## Sweet or spicy (feature 11, Dec 27)
+
+`sarvam-prism`, against labels one person (Claude) wrote by hand before running it: 22 dishes and 8 outside foods, by name only, in English.
+
+| Question | Right |
+|---|---|
+| "Is it sweet?" and "Is it really spicy?" (**used**) | 28 of 30 |
+| A longer wording, about desserts and chilli | 26 of 30 |
+
+- All 22 dishes were right. The two misses, both outside foods, are open to debate: parotta with salna came out as neither, and tender coconut as sweet.
+- Some are close to the 50% line: dal tadka 49% spicy, fish curry 51%. A person may see these as wrong, so one tap corrects them.
+- Outside food said in Tamil, Hindi, or Tamil in English letters: 6 of 6 as expected.
+- If Prism doesn't answer within 4 seconds, the chat model's own label is used.

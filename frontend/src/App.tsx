@@ -65,7 +65,14 @@ function SignedIn({ email }: { email: string }) {
           <Route index element={<Home />} />
           <Route path="kitchen" element={<Kitchen />} />
           <Route path="cook" element={<Cook cooking={cooking} onCooking={setCooking} />} />
-          <Route path="cook/:id" element={<Dish onCooked={() => setCooking({ wish: '', found: null, seen: [] })} />} />
+          <Route path="cook/:id" element={
+              <Dish
+                ideas={cooking.found?.dishes ?? []}
+                onChanged={(dish) => setCooking((now) => (now.found ? { ...now, found: { ...now.found, dishes: now.found.dishes.map((old) => (old.id === dish.id ? dish : old)) } } : now))}
+                onCooked={() => setCooking({ wish: '', found: null, seen: [] })}
+              />
+            }
+           />
           <Route path="cook/:id/steps" element={<CookWithMe />} />
           <Route path="budget" element={<Budget profile={profile} onProfile={setProfile} />} />
           <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />

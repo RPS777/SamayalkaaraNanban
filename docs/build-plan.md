@@ -124,7 +124,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 8 | "I cooked this" and outside food, with a separate list of kitchen basics | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. **Waiting for:** file `0006` to be run in Supabase, then a try in the real app |
 | 9 | Cook with me, with a timer and free questions | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. **Waiting for:** the team to choose the voices and check three Tamil safety sentences in `backend/app/ask.py`. **Still to try:** the real app, and a phone |
 | 10 | Budget | Dec 27 | Built on Dec 27, and tried in the practice setup. No new database file. **Still to try:** the real app, and a phone |
-| 11 | Taste control | Dec 28 | |
+| 11 | Taste control | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. No new database file. Results are in `docs/sarvam-tests.md`. **Still to try:** the real app, and a phone |
 | 12 | Add by photo | Dec 28 | |
 | 13 | Tamil and Hindi | Dec 28 | Language picker built on Dec 27, tested with the practice setup only. Tamil and Hindi words come later |
 | 14 | Home, privacy page, delete account, sample data | Dec 28 and 29 | |

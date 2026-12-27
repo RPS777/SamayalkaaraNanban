@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { finishBasic, haveBasic, problemCode, suggestDishes, voiceToText, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { TodayLine } from '../components/TodayLine'
+import { checkOf, tasteLine } from '../cook/taste'
 import { kcalOf, noteInWords, priceOf, toBuy } from '../cook/inWords'
 import { rupees } from '../groceries/amounts'
 import { nameOf, useKnown } from '../groceries/useKnown'
@@ -14,13 +15,17 @@ const pill = 'min-h-12 rounded-full border border-sub px-5 font-medium text-ink 
 
 /** What was asked and found. `seen` holds every dish shown, so "Something else" never repeats one. */
 export type Cooking = { wish: string; found: Schemas['Suggestions'] | null; seen: string[] }
+type Skip = 'sweet' | 'spicy'
 type Props = { cooking: Cooking; onCooking: Dispatch<SetStateAction<Cooking>> }
 
 export function Cook({ cooking, onCooking }: Props) {
   const { wish, found, seen } = cooking
   const known = useKnown()
   const navigate = useNavigate()
-  const cooked = (useLocation().state as { cooked?: string } | null)?.cooked
+  const { cooked, skipTaste } = (useLocation().state as { cooked?: string; skipTaste?: Skip } | null) ?? {}
+  const [today, setToday] = useState<Schemas['Today'] | null>(null)
+  const onToday = useCallback((now: Schemas['Today']) => setToday(now), [])
+  const skipped = useRef(false)
   const [message] = useState(cooked ? en.today.saved(cooked) : '')
   const [state, setState] = useState<'ready' | 'asking' | 'noMore' | keyof typeof text.problems>('ready')
   const [timesAsked, setTimesAsked] = useState(0)
@@ -39,12 +44,13 @@ export function Cook({ cooking, onCooking }: Props) {
     if (timesAsked) results.current?.scrollIntoView({ block: 'start' })
   }, [timesAsked])
 
-  async function ask(how: { somethingElse?: boolean; onlyStock?: boolean } = {}) {
+  async function ask(how: { somethingElse?: boolean; onlyStock?: boolean; skipTaste?: Skip } = {}) {
     setState('asking')
     try {
       const answer = await suggestDishes({
         wish: wish.trim() || null,
         only_in_stock: Boolean(how.onlyStock),
+        skip_taste: how.skipTaste ?? null,
         skip_dish_ids: how.somethingElse ? seen.slice(-30) : [],
       })
       // Nothing new: keep the dishes that are already here
@@ -58,6 +64,14 @@ export function Cook({ cooking, onCooking }: Props) {
       setState(code === 'app_busy' || code === 'ai_failed' ? code : 'offline')
     }
   }
+
+  // Sent here from a dish that was one too many
+  useEffect(() => {
+    if (!skipTaste || skipped.current) return
+    skipped.current = true
+    navigate('.', { replace: true, state: null })
+    ask({ somethingElse: true, skipTaste })
+  })
 
   async function addSpoken(clip: Blob) {
     const { text: said } = await voiceToText(clip)
@@ -77,7 +91,7 @@ export function Cook({ cooking, onCooking }: Props) {
 
   return (
     <Screen heading="cook">
-      <TodayLine message={message} />
+      <TodayLine message={message} onToday={onToday} />
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
@@ -119,8 +133,8 @@ export function Cook({ cooking, onCooking }: Props) {
                 {text.found(found.dishes.length)}
               </h2>
               <ul className="grid items-start gap-4 lg:grid-cols-3">
-                {found.dishes.map((dish) => (
-                  <DishCard key={dish.id} dish={dish} asking={asking} onOnlyStock={() => ask({ onlyStock: true })} />
+                {inOrder(found.dishes, today).map((dish) => (
+                  <DishCard key={dish.id} dish={dish} check={checkOf(dish, today)} asking={asking} onOnlyStock={() => ask({ onlyStock: true })} />
                 ))}
               </ul>
               <button type="button" disabled={asking} onClick={() => ask({ somethingElse: true })} className={`mt-5 ${pill}`}>
@@ -173,14 +187,21 @@ function shownName(known: Schemas['KnownGrocery'][], id: number, name: string) {
   return grocery ? nameOf(grocery) : name
 }
 
-function DishCard({ dish, asking, onOnlyStock }: { dish: Schemas['Dish']; asking: boolean; onOnlyStock: () => void }) {
+/** Blocked ones last. Counted again after every meal. */
+const inOrder = (dishes: Schemas['Dish'][], today: Schemas['Today'] | null) =>
+  dishes.toSorted((a, b) => Number(checkOf(a, today).result === 'block') - Number(checkOf(b, today).result === 'block'))
+
+function DishCard({ dish, check, asking, onOnlyStock }: { dish: Schemas['Dish']; check: Schemas['TasteCheck']; asking: boolean; onOnlyStock: () => void }) {
   const buy = toBuy(dish)
+  const locked = check.result === 'block'
   const price = priceOf(buy)
   const facts = [text.minutes(dish.minutes), kcalOf(dish), text.tastes[dish.taste]].filter(Boolean).join(' · ')
   return (
     <li className="grid gap-2.5 rounded-xl border border-line bg-panel px-5 py-5 text-ink">
       <h3 className="text-2xl font-medium break-words">{dish.name}</h3>
       <p>{facts}</p>
+      {locked && <p className="font-medium text-alert">{en.taste.locked}</p>}
+      {check.result === 'nudge' && <p className="text-alert">{tasteLine(dish.taste, check, 'card')}</p>}
       <p className="font-mono text-sm text-sub">{text.tags[dish.per_serving.tag].name}</p>
       {/* The same for every dish, so these are on the recipe itself, not on every card */}
       {(dish.notes ?? [])
@@ -192,10 +213,10 @@ function DishCard({ dish, asking, onOnlyStock }: { dish: Schemas['Dish']; asking
         ))}
       {buy.length > 0 && <p className="text-alert">{text.needs(buy.map(({ name }) => name).join(', '), price === null ? null : rupees(price))}</p>}
       <div className="flex flex-wrap gap-2.5">
-        <Link to={`/cook/${dish.id}`} aria-label={`${text.open}: ${dish.name}`} className="inline-flex min-h-12 items-center rounded-full bg-accent px-6 font-medium text-on-accent">
-          {text.open}
+        <Link to={`/cook/${dish.id}`} aria-label={`${locked ? en.taste.why : text.open}: ${dish.name}`} className={`inline-flex min-h-12 items-center rounded-full px-6 font-medium ${locked ? 'border border-sub' : 'bg-accent text-on-accent'}`}>
+          {locked ? en.taste.why : text.open}
         </Link>
-        {buy.length > 0 && (
+        {buy.length > 0 && !locked && (
           <button type="button" disabled={asking} onClick={onOnlyStock} className={pill}>
             {text.onlyStock}
           </button>

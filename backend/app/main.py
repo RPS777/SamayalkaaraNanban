@@ -23,7 +23,7 @@ from . import ask, budget, dishes, ingredients, kitchen, meals, samples as s, sa
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
-    Answer, Basic, Budget, CookRequest, Dish, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
+    Answer, Basic, Budget, CookRequest, Dish, DishChanges, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
     KnownGroceries, Language, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem,
     Today, Transcript,
 )
@@ -224,6 +224,12 @@ def get_dish(dish_id: DishId, database: Database) -> Dish:
     return dishes.get(database, dish_id)
 
 
+@api.patch("/dishes/{dish_id}", tags=["Cook"], operation_id="correctDish", responses=errors(404))
+def correct_dish(dish_id: DishId, body: DishChanges, database: Database) -> Dish:
+    """The person says whether it is sweet, spicy or neither."""
+    return dishes.correct_taste(database, dish_id, body.taste)
+
+
 @api.get("/dishes/{dish_id}/steps/{step}/audio", tags=["Cook"], operation_id="getStepAudio", response_class=Response,
          responses={200: {"content": {"audio/mpeg": {"schema": {"type": "string", "format": "binary"}}}, "description": "The step, spoken"},
                     **errors(404, *AI)})
@@ -259,7 +265,7 @@ async def voice_to_text(audio: Audio) -> Transcript:
 @api.post("/meals/cook", tags=["Meals"], operation_id="cookDish", status_code=201, responses=errors(404, 409))
 def cook_dish(body: CookRequest, database: Database) -> MealSaved:
     """'I cooked this'. The meal, the stock and the things bought change together, or not at all.
-    409 codes: item_not_in_stock, item_expired, not_enough_stock."""
+    409 codes: item_not_in_stock, item_expired, not_enough_stock, taste_blocked."""
     return meals.cook(database, body)
 
 
