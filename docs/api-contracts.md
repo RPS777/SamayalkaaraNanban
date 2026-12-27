@@ -38,7 +38,7 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Add outside food | `POST /meals/outside` | Meal and today's totals | |
 | Undo a meal | `DELETE /meals/{id}` | Today's totals | |
 | Today's totals | `GET /today` | Calories, taste counts, meals | |
-| Budget | `GET /budget?month=2026-12` | Spending, waste, months, categories | |
+| Budget | `GET /budget?month=2026-12` | Groceries and outside food, waste, up to 6 months, kinds of groceries, and the warning. 422 for a month to come | |
 
 Typed groceries go straight to `POST /items`. Next, Repeat and Stop in cooking mode need no request, except to fetch each step's sound once.
 
@@ -69,7 +69,7 @@ If the app goes to real users later, add daily limits then.
 ## Decided
 
 - Kitchen basics (salt, sugar, oil, mustard and similar) are assumed to be at home. The hanging board on the Cook screen just says "kitchen basics". They are never measured, and are a separate list from the main groceries. Each is at home until the person marks it finished or its date passes. "Missing something?" shows the same saved list, from `basics`. Dishes that need a finished one mark it as something to buy. To buy one again, save it with `POST /items`, so its price counts in the budget.
-- Money saved and the monthly budget are optional. Both are `null` until the user sets them, and their cards stay hidden.
+- The monthly budget is optional, and `null` until the user sets it. It covers groceries and outside food. Money saved was dropped.
 
 - **Suggestions** carry an `outcome` (dishes, empty_kitchen, nothing_possible) and dishes carry `notes` by kind. The words are in the app, so they can be translated.
 - **`left_out`** names things that can't be weighed, such as a packet of milk, and the unit to add them again in.
@@ -78,6 +78,7 @@ If the app goes to real users later, add daily limits then.
 - **Outside food** with no calories is counted in `meals_without_kcal`, never as zero. A guess of 0 or above 3,000 is refused.
 - **Questions while cooking** are answered in English, checked, then translated and spoken. Our rules refuse an answer that names a food the person can't have, that isn't at home, or that has expired. After two tries a fixed sentence is given. Doubtful food always gets "throw it away". Fixed sentences are translated by hand.
 - **`step_minutes`** has the times each step names, read by our code. The timer uses them. Nothing over 3 hours.
+- **Budget warning:** `near` from exactly 80%, `over` above 100%, and never for a past month. The budget is saved with the profile.
 - **`about_price`** comes from what the person paid last time, never from AI. Unknown is `null`.
 
 ## Planned changes, approved Dec 27
@@ -85,7 +86,6 @@ If the app goes to real users later, add daily limits then.
 Not built yet. `contracts.py` changes when each feature is built.
 
 - **A dish** gets a "may contain nuts" note (photo, 12), and its taste can be corrected (11).
-- **Budget** splits groceries and outside food. `money_saved` is removed.
 - **Profile** gets which tastes are counted.
 - **Sample kitchen:** new, to add it and to clear it.
 

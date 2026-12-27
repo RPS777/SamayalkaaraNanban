@@ -9,6 +9,8 @@
   --ink: #161412;
   --sub: #5b554c;
   --alert: #b23a0a;
+  --groceries: #e04a10; /* the two bar colours, checked for colour blindness */
+  --outside: #2a78d6;
 }
 
 :root[data-theme='dark'] {
@@ -19,6 +21,8 @@
   --ink: #ede9e2;
   --sub: #aba59a;
   --alert: #ff7a47;
+  --groceries: #ff5b1f;
+  --outside: #3987e5;
 }
 
 @theme inline {
@@ -28,6 +32,8 @@
   --color-ink: var(--ink);
   --color-sub: var(--sub);
   --color-alert: var(--alert); /* orange that is readable as text */
+  --color-groceries: var(--groceries);
+  --color-outside: var(--outside);
   --color-accent: #ff5b1f; /* main buttons, always with text-on-accent */
   --color-on-accent: #14110f;
   --font-sans: 'Anek Latin', 'Anek Tamil', 'Anek Devanagari', system-ui, sans-serif;

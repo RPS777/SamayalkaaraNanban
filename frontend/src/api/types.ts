@@ -458,7 +458,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Budget */
+        /**
+         * Get Budget
+         * @description All sums come from what was saved. 422 for a month that hasn't come yet.
+         */
         get: operations["getBudget"];
         put?: never;
         post?: never;
@@ -612,38 +615,62 @@ export interface components {
              */
             expiry_is_approx: boolean;
         };
-        /** Budget */
+        /**
+         * Budget
+         * @description Groceries count in the month they were bought, outside food when it was eaten, and waste when it was thrown away.
+         */
         Budget: {
             /** Month */
             month: string;
-            /** Spent */
+            /**
+             * Spent
+             * @description Groceries and outside food together
+             */
             spent: number;
-            /** Items Without Price */
-            items_without_price: number;
-            /** Wasted */
+            /** Groceries */
+            groceries: number;
+            /** Outside */
+            outside: number;
+            /**
+             * Without Price
+             * @description Groceries and outside meals with no price, so the real total is higher
+             */
+            without_price: number;
+            /**
+             * Wasted
+             * @description The part that was left of what was thrown away
+             */
             wasted: number;
             /**
-             * Days
-             * @description Only days with spending
-             */
-            days: components["schemas"]["DaySpend"][];
-            /**
              * Months
-             * @description This month and up to 5 before it, oldest first
+             * @description Up to 6, oldest first, ending with this month. Months before the first use are left out
              */
             months: components["schemas"]["MonthSpend"][];
-            /** Categories */
+            /**
+             * Categories
+             * @description Groceries only, largest first
+             */
             categories: components["schemas"]["CategorySpend"][];
             /**
+             * Is New
+             * @description Nothing was ever recorded
+             */
+            is_new: boolean;
+            /**
              * Monthly Budget
-             * @description Null when the user hasn't set one. Hide the warning
+             * @description For groceries and outside food together. Null when the user hasn't set one
              */
             monthly_budget: number | null;
             /**
-             * Money Saved
-             * @description An estimate. Null when usual_meal_price isn't set. Hide the card
+             * Days Left
+             * @description In this month, counting today. Null for a past month
              */
-            money_saved: number | null;
+            days_left: number | null;
+            /**
+             * Warning
+             * @description Near is from 80%. Never for a past month
+             */
+            warning: ("near" | "over") | null;
         };
         /** CategorySpend */
         CategorySpend: {
@@ -686,16 +713,6 @@ export interface components {
              * @default []
              */
             bought: components["schemas"]["BoughtItem"][];
-        };
-        /** DaySpend */
-        DaySpend: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** Spent */
-            spent: number;
         };
         /** Dish */
         Dish: {
@@ -1175,8 +1192,10 @@ export interface components {
         MonthSpend: {
             /** Month */
             month: string;
-            /** Spent */
-            spent: number;
+            /** Groceries */
+            groceries: number;
+            /** Outside */
+            outside: number;
         };
         /**
          * Nutrition
@@ -1318,7 +1337,7 @@ export interface components {
             taste_limit: number;
             /**
              * Usual Meal Price
-             * @description Optional. Turns on 'money saved'
+             * @description Not used. Money saved was dropped
              */
             usual_meal_price?: number | null;
             /**
@@ -1406,7 +1425,7 @@ export interface components {
             taste_limit: number;
             /**
              * Usual Meal Price
-             * @description Optional. Turns on 'money saved'
+             * @description Not used. Money saved was dropped
              */
             usual_meal_price?: number | null;
             /**

@@ -94,11 +94,6 @@ def test_errors_share_one_shape(method, path, args, status, code):
     assert c.ErrorResponse.model_validate(r.json()).error.code == code
 
 
-def test_sample_numbers_add_up():
-    b = client.get("/v1/budget").json()
-    assert sum(d["spent"] for d in b["days"]) == sum(x["spent"] for x in b["categories"]) == b["spent"]
-
-
 def test_openapi_shows_our_error_shape():
     for path, ops in app.openapi()["paths"].items():
         for op in ops.values():

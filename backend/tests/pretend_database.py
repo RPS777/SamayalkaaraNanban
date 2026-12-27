@@ -70,3 +70,27 @@ def undo_meal(user: str, items: dict, meals: dict, meal_id: str) -> bool:
         item.update(quantity_left=min(item["quantity_bought"], round(item["quantity_left"] + quantity, 2)), status="in_stock", closed_on=None)
     del meals[meal_id]
     return True
+
+
+# ---------- The views that add up each month ----------
+def _add_up(user: str, rows: list[tuple[tuple, float, bool]], keys: tuple[str, ...], total: str, unknown: str | None) -> list[dict]:
+    found: dict[tuple, dict] = {}
+    for key, amount, has_price in rows:
+        row = found.setdefault(key, {"user_id": user, **dict(zip(keys, key)), total: 0, **({unknown: 0} if unknown else {})})
+        row[total] += amount
+        if unknown and not has_price:
+            row[unknown] += 1
+    return list(found.values())
+
+
+def monthly(view: str, user: str, items: dict, meals: dict) -> list[dict]:
+    """monthly_spending, monthly_outside_spending or monthly_waste."""
+    items = [i for i in items.values() if i["user_id"] == user]
+    if view == "monthly_spending":
+        rows = [((i["purchased_on"][:8] + "01", i["category"]), i.get("price") or 0, i.get("price") is not None) for i in items]
+        return _add_up(user, rows, ("month", "category"), "spent", "items_without_price")
+    if view == "monthly_waste":
+        rows = [((i["closed_on"][:8] + "01",), round((i.get("price") or 0) * i["quantity_left"] / i["quantity_bought"], 2), True) for i in items if i["status"] == "thrown"]
+        return _add_up(user, rows, ("month",), "wasted", None)
+    rows = [((m["eaten_on"][:8] + "01",), m["price"] or 0, m["price"] is not None) for m in meals.values() if m["user_id"] == user and m["source"] == "outside"]
+    return _add_up(user, rows, ("month",), "spent", "meals_without_price")

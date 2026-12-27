@@ -67,7 +67,7 @@ function SignedIn({ email }: { email: string }) {
           <Route path="cook" element={<Cook cooking={cooking} onCooking={setCooking} />} />
           <Route path="cook/:id" element={<Dish onCooked={() => setCooking({ wish: '', found: null, seen: [] })} />} />
           <Route path="cook/:id/steps" element={<CookWithMe />} />
-          <Route path="budget" element={<Budget />} />
+          <Route path="budget" element={<Budget profile={profile} onProfile={setProfile} />} />
           <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />
           <Route path="add" element={<AddGroceries list={groceryList} onList={setGroceryList} />} />
           <Route path="*" element={<NotFound />} />

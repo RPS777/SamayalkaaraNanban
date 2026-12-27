@@ -1985,6 +1985,7 @@
           "Budget"
         ],
         "summary": "Get Budget",
+        "description": "All sums come from what was saved. 422 for a month that hasn't come yet.",
         "operationId": "getBudget",
         "security": [
           {
@@ -2375,23 +2376,26 @@
           },
           "spent": {
             "type": "number",
-            "title": "Spent"
+            "title": "Spent",
+            "description": "Groceries and outside food together"
           },
-          "items_without_price": {
+          "groceries": {
+            "type": "number",
+            "title": "Groceries"
+          },
+          "outside": {
+            "type": "number",
+            "title": "Outside"
+          },
+          "without_price": {
             "type": "integer",
-            "title": "Items Without Price"
+            "title": "Without Price",
+            "description": "Groceries and outside meals with no price, so the real total is higher"
           },
           "wasted": {
             "type": "number",
-            "title": "Wasted"
-          },
-          "days": {
-            "items": {
-              "$ref": "#/components/schemas/DaySpend"
-            },
-            "type": "array",
-            "title": "Days",
-            "description": "Only days with spending"
+            "title": "Wasted",
+            "description": "The part that was left of what was thrown away"
           },
           "months": {
             "items": {
@@ -2399,14 +2403,20 @@
             },
             "type": "array",
             "title": "Months",
-            "description": "This month and up to 5 before it, oldest first"
+            "description": "Up to 6, oldest first, ending with this month. Months before the first use are left out"
           },
           "categories": {
             "items": {
               "$ref": "#/components/schemas/CategorySpend"
             },
             "type": "array",
-            "title": "Categories"
+            "title": "Categories",
+            "description": "Groceries only, largest first"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "description": "Nothing was ever recorded"
           },
           "monthly_budget": {
             "anyOf": [
@@ -2418,19 +2428,35 @@
               }
             ],
             "title": "Monthly Budget",
-            "description": "Null when the user hasn't set one. Hide the warning"
+            "description": "For groceries and outside food together. Null when the user hasn't set one"
           },
-          "money_saved": {
+          "days_left": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Money Saved",
-            "description": "An estimate. Null when usual_meal_price isn't set. Hide the card"
+            "title": "Days Left",
+            "description": "In this month, counting today. Null for a past month"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near",
+                  "over"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning",
+            "description": "Near is from 80%. Never for a past month"
           }
         },
         "additionalProperties": false,
@@ -2438,15 +2464,19 @@
         "required": [
           "month",
           "spent",
-          "items_without_price",
+          "groceries",
+          "outside",
+          "without_price",
           "wasted",
-          "days",
           "months",
           "categories",
+          "is_new",
           "monthly_budget",
-          "money_saved"
+          "days_left",
+          "warning"
         ],
-        "title": "Budget"
+        "title": "Budget",
+        "description": "Groceries count in the month they were bought, outside food when it was eaten, and waste when it was thrown away."
       },
       "CategorySpend": {
         "properties": {
@@ -2526,26 +2556,6 @@
           "dish_id"
         ],
         "title": "CookRequest"
-      },
-      "DaySpend": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "spent": {
-            "type": "number",
-            "title": "Spent"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "day",
-          "spent"
-        ],
-        "title": "DaySpend"
       },
       "Dish": {
         "properties": {
@@ -3872,16 +3882,21 @@
             "pattern": "^\\d{4}-\\d{2}$",
             "title": "Month"
           },
-          "spent": {
+          "groceries": {
             "type": "number",
-            "title": "Spent"
+            "title": "Groceries"
+          },
+          "outside": {
+            "type": "number",
+            "title": "Outside"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "month",
-          "spent"
+          "groceries",
+          "outside"
         ],
         "title": "MonthSpend"
       },
@@ -4230,7 +4245,7 @@
               }
             ],
             "title": "Usual Meal Price",
-            "description": "Optional. Turns on 'money saved'"
+            "description": "Not used. Money saved was dropped"
           },
           "monthly_budget": {
             "anyOf": [
@@ -4421,7 +4436,7 @@
               }
             ],
             "title": "Usual Meal Price",
-            "description": "Optional. Turns on 'money saved'"
+            "description": "Not used. Money saved was dropped"
           },
           "monthly_budget": {
             "anyOf": [

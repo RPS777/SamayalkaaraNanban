@@ -1,9 +1,9 @@
 # Handoff: Samayalkaara Nanban
 
-Written on Dec 27, 2026, in the evening, after Cook with me was built.
+Written on Dec 27, 2026, in the evening, after the budget was built.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** nine features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, and Cook with me. The next is the budget (10). Its plan is approved, but no code is written. **The user wants to see a summary and say yes before any code.**
+**In one line:** ten features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, and the budget. The next is taste control (11). Its plan is approved, but no code is written. **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -41,12 +41,13 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 7 | Dishes and nutrition | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
 | 8 | "I cooked this", undo, outside food, today's line, kitchen basics | **Works** with the real Sarvam and the practice database. The user ran `0006` on Dec 27 |
 | 9 | Cook with me: spoken steps, commands, questions, timer | **Works** with the real Sarvam and the practice database. Not yet tried in the real app or on a phone. The user still has to choose the voices |
-| 10 to 12, 14 | Budget (**next**), taste, photo, home | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
+| 10 | Budget: this month, months, kinds, waste, monthly budget | **Works** in the practice setup. Not yet tried in the real app |
+| 11, 12, 14 | Taste (**next**), photo, home | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
 | 2 | Go online | **Planned, not built.** Last, on purpose |
 
 **Partial**
 - With Tamil chosen, grocery names are in Tamil and everything else is in English. Profile says "Tamil screens are coming. You'll see English for now." The user chose this.
-- Home shows only a status card ("Nanban's kitchen is open."). Budget says "Coming soon."
+- Home shows only a status card ("Nanban's kitchen is open.").
 - The timer only beeps while Nanban is open. One timer at a time.
 - Outside food has no protein or fibre. Only today's meals can be added or undone.
 - A packet with an unknown amount is named on the Cook screen as "Left out". Edit can't change its unit, so it must be deleted and added again.
@@ -58,7 +59,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 **Broken:** nothing known. Weak spot: Sarvam often misses the date in Hindi "एक्सपायरी डेट 30 दिसंबर है". The app leaves it empty and highlights it.
 
-**Last checks, Dec 27:** pytest `709 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
+**Last checks, Dec 27:** pytest `730 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
 **Not tested**
 - A real phone, a real iPhone, and the live site.
@@ -177,6 +178,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/safety.py` | **What a person may eat.** Diet, allergies, foods to avoid, and food words in steps. The rules for dishes live only here |
 | `app/nutrition.py` | The Nutrition Checker: sums, impossible numbers, most grams on a plate |
 | `app/dishes.py` | Suggests, checks, saves, translates and shows dishes. `Cook` holds one person's rules and usable stock, `take()` picks which items to use |
+| `app/budget.py` | Puts the months together from the database's totals, and decides the budget warning |
 | `app/ask.py` | Cook with me: the command words, questions and their checks, and the hand-written safety sentences. Voices are in `sarvam.py`, `VOICES` |
 | `app/meals.py` | "I cooked this", undo, outside food and today's totals. The stock changes happen in the database functions of `0006` |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
@@ -203,6 +205,8 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `groceries/amounts.ts`, `dates.ts`, `useKnown.ts`, `keepList.ts` | kg to g, date wording, known groceries and their names, and keeping the list through a language change |
 | `groceries/Basics.tsx` | The kitchen basics list |
 | `cook/CookedCheck.tsx`, `cook/OutsideFood.tsx` | The check screen before saving a cooked dish, and food eaten outside |
+| `budget/BudgetBox.tsx`, `budget/MonthBars.tsx` | The monthly budget with its warning, and the bars, drawn without a chart library |
+| `profile/changeProfile.ts` | Saves a few profile answers and keeps the rest. Use it for any small profile change |
 | `screens/CookWithMe.tsx`, `cook/AskNanban.tsx`, `cook/Timer.tsx` | One step at a time, the mic and questions, and the timer |
 | `cook/sound.ts`, `cook/useStepSound.ts`, `cook/useAwake.ts` | The one sound player and the beep, fetching and playing steps, and keeping the screen on |
 | `components/TodayLine.tsx` | Calories eaten and left, and today's meals with Undo. Home can reuse it |
@@ -269,7 +273,7 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 `measure-voice-new-sentences.py x` does the same with 7 other sentences. Run both after changing `spoken.py`, and don't tune on the second set.
 
-**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `seed.py` fills the running practice kitchen. `measure-outside.py` tries calorie guesses for outside food. `measure-ask.py` and `measure-spoken-ask.py` try questions and spoken commands, and `make-voices.py` makes voice samples.
+**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `seed.py` fills the running practice kitchen, and `seed-budget.py` adds six months of spending. `measure-outside.py` tries calorie guesses for outside food. `measure-ask.py` and `measure-spoken-ask.py` try questions and spoken commands, and `make-voices.py` makes voice samples.
 
 **Database rules:** `.agents/artifacts/practice/db-rules.mjs` runs the real migration files in a local Postgres. Copy it to an empty temporary folder, run `npm install @electric-sql/pglite` there, then `node db-rules.mjs <path to supabase/migrations>`. Try every new migration this way before the user runs it. `check-0006.mjs` and `check-0004-0005.mjs`, in the same folder, show how to test one against data saved earlier.
 
@@ -316,9 +320,9 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 ## 8. Next steps, in order
 
 1. **The user chooses the voices** (`.agents/artifacts/cook-with-me/voices/listen.html`), and a Tamil reader checks the three sentences in `backend/app/ask.py`.
-2. **Ask the user to try dishes, "I cooked this", basics and Cook with me in the real app,** and to have a few Tamil recipes read.
-3. **The very next feature: prepare the summary for the budget (10), show it, and wait for a yes.** Use `.agents/artifacts/budget/03-design-and-structure-budget.md`.
-4. **Budget (10),** then **taste (11),** **photo (12),** and **home, privacy, delete account and sample kitchen (14).**
+2. **Ask the user to try dishes, "I cooked this", basics, Cook with me and the budget in the real app,** and to have a few Tamil recipes read.
+3. **The very next feature: prepare the summary for taste control (11), show it, and wait for a yes.** Use `.agents/artifacts/taste/03-design-and-structure-taste.md`.
+4. **Taste (11),** then **photo (12),** and **home, privacy, delete account and sample kitchen (14).**
 5. **Tamil screens,** checked by the team. Then Hindi, hidden until checked.
 6. **Go online (2),** then fix what real phones show. The mic and camera can't be tried on a phone before this, because they need https.
 7. **Dec 29:** try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
@@ -326,4 +330,4 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
-**Time is the biggest risk.** Five features are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+**Time is the biggest risk.** Four features are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.

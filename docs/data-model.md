@@ -41,7 +41,8 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 | "I cooked this" | `meals`, `meal_items` and `items` together, through `cook_meal`. Things bought for the dish are added too |
 | Undo a meal | The food goes back to its items and the meal is deleted, through `undo_meal` |
 | Add outside food | New row in `meals`, with no dish |
-| See the budget | Reads `monthly_spending` and `monthly_waste` |
+| See the budget | Reads `monthly_spending`, `monthly_outside_spending` and `monthly_waste` |
+| Set the monthly budget | `profiles` |
 | Change language, theme or taste mode | `profiles`. The theme stays in the browser |
 | Delete account | Everything belonging to the user, through `delete_my_account` |
 
@@ -66,7 +67,6 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 
 Not built yet, though file `0004` already adds the columns. Move each into the sections above when its feature is built.
 
-- **Budget (10):** `monthly_outside_spending` (file `0006`) is ready to use. Money saved is dropped, so `usual_meal_price` stays empty.
 - **Taste (11):** the profile says which tastes are counted.
 - **Photo (12):** items keep a "may contain" list, for a warning.
 - **Sample kitchen (14):** items and meals can be marked as samples, and cleared together.
@@ -90,5 +90,5 @@ File `0006`: 28 more checks on a local Postgres, on Dec 27.
 
 - **Kitchen basics:** 9 are assumed to be at home until marked finished (changed Dec 27), marked with `is_staple`: salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder and pepper. The hanging board on the Cook screen says "kitchen basics" instead of naming them.
 - **AI limits:** none for the hackathon. Sarvam's 1,000 credits are enough.
-- **Optional fields:** `usual_meal_price` and `monthly_budget` stay, and are empty until the user sets them.
+- **Optional fields:** `monthly_budget` is empty until the user sets it. `usual_meal_price` is not used, and stays empty.
 - **Outside food:** `meals.kcal_is_estimate` marks calories the AI estimated. For cooked dishes, use the dish's `nutrition_tag`.

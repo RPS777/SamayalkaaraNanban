@@ -103,6 +103,9 @@ export function voiceToText(clip: Blob) {
   return ask<Schemas['Transcript']>('POST', '/v1/voice/text', form)
 }
 
+/** Such as "2026-12". Without a month, this month. */
+export const getBudget = (month: string | null) => ask<Schemas['Budget']>('GET', `/v1/budget${month ? `?month=${month}` : ''}`)
+
 /** The saved profile, or null for a new person. */
 export async function getProfile(): Promise<Schemas['Profile'] | null> {
   try {

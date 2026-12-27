@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { saveProfile, type Schemas } from '../api/client'
+import type { Schemas } from '../api/client'
 import { signOut, useAuth } from '../auth/auth'
 import { Screen } from '../components/Screen'
 import { AnswerBox, Pill } from '../profile/AnswerBox'
 import { AnswerList } from '../profile/AnswerList'
+import { changeProfile } from '../profile/changeProfile'
 import { caloriesQuestion, questions, type AnswerValue, type Question } from '../profile/questions'
 import { languages, screenLanguage, words as en } from '../text'
 
@@ -22,11 +23,8 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
 
   async function save(id: Question['id'] | 'language', value: AnswerValue | null) {
     setSaving('busy')
-    const { estimated_kcal, ...answers } = profile
-    // Someone using the estimate gets a new one when their details change. Their own number stays.
-    const calories = answers.maintenance_kcal === estimated_kcal ? null : answers.maintenance_kcal
     try {
-      onChange(await saveProfile({ ...answers, maintenance_kcal: calories, [id]: value }))
+      onChange(await changeProfile(profile, { [id]: value }))
       edit(null)
     } catch {
       setSaving('failed')

@@ -29,5 +29,6 @@ export function amountInWords(quantity: number, unit: StoredUnit, label: string 
   return `${typed.amount.toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit === 'piece' && label ? label : en.groceries.units[typed.unit]}`
 }
 
-export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+/** ₹60, or ₹60.50 */
+export const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: Math.round(amount * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 })}`
 

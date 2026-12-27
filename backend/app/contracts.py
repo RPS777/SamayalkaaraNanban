@@ -87,7 +87,7 @@ class ProfileInput(Model):
     language: Language = "en-IN"
     taste_mode: Literal["nudge", "block"] = "nudge"
     taste_limit: int = Field(3, ge=1, le=10, description="3 means Nanban acts on the third dish")
-    usual_meal_price: NotNegative | None = Field(None, description="Optional. Turns on 'money saved'")
+    usual_meal_price: NotNegative | None = Field(None, description="Not used. Money saved was dropped")
     monthly_budget: Positive | None = Field(None, description="Optional. Turns on the budget warning")
     analytics_opt_out: bool = False
 
@@ -367,14 +367,10 @@ class MealSaved(Model):
 
 
 # ---------- Budget ----------
-class DaySpend(Model):
-    day: date
-    spent: float
-
-
 class MonthSpend(Model):
     month: Annotated[str, Field(pattern=r"^\d{4}-\d{2}$")]
-    spent: float
+    groceries: float
+    outside: float
 
 
 class CategorySpend(Model):
@@ -383,12 +379,16 @@ class CategorySpend(Model):
 
 
 class Budget(Model):
+    """Groceries count in the month they were bought, outside food when it was eaten, and waste when it was thrown away."""
     month: str
-    spent: float
-    items_without_price: int
-    wasted: float
-    days: list[DaySpend] = Field(description="Only days with spending")
-    months: list[MonthSpend] = Field(description="This month and up to 5 before it, oldest first")
-    categories: list[CategorySpend]
-    monthly_budget: float | None = Field(description="Null when the user hasn't set one. Hide the warning")
-    money_saved: float | None = Field(description="An estimate. Null when usual_meal_price isn't set. Hide the card")
+    spent: float = Field(description="Groceries and outside food together")
+    groceries: float
+    outside: float
+    without_price: int = Field(description="Groceries and outside meals with no price, so the real total is higher")
+    wasted: float = Field(description="The part that was left of what was thrown away")
+    months: list[MonthSpend] = Field(description="Up to 6, oldest first, ending with this month. Months before the first use are left out")
+    categories: list[CategorySpend] = Field(description="Groceries only, largest first")
+    is_new: bool = Field(description="Nothing was ever recorded")
+    monthly_budget: float | None = Field(description="For groceries and outside food together. Null when the user hasn't set one")
+    days_left: int | None = Field(description="In this month, counting today. Null for a past month")
+    warning: Literal["near", "over"] | None = Field(description="Near is from 80%. Never for a past month")

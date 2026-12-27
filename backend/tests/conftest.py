@@ -128,6 +128,8 @@ class KeyServer(BaseHTTPRequestHandler):
             assert self.signed_in_user()
             KeyServer.ingredient_reads += 1
             return self.ingredients
+        if (view := urlparse(self.path).path.removeprefix("/rest/v1/")).startswith("monthly_"):
+            return pretend_database.monthly(view, self.signed_in_user(), self.items, self.meals)
         table = self.table()[0]
         if table is self.daily_food and not table:
             table = dict(enumerate(pretend_database.daily_food(self.meals, self.signed_in_user())))

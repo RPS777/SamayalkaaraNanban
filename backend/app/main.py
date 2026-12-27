@@ -19,7 +19,7 @@ from postgrest import APIError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import ask, dishes, ingredients, kitchen, meals, samples as s, sarvam, spoken
+from . import ask, budget, dishes, ingredients, kitchen, meals, samples as s, sarvam, spoken
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
@@ -288,8 +288,9 @@ def get_today(database: Database) -> Today:
 
 # ---------- Budget ----------
 @api.get("/budget", tags=["Budget"], operation_id="getBudget")
-def get_budget(month: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="Such as 2026-12. Empty means this month")] = None) -> Budget:
-    return s.BUDGET.model_copy(update={"month": month or s.BUDGET.month})
+def get_budget(database: Database, month: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="Such as 2026-12. Empty means this month")] = None) -> Budget:
+    """All sums come from what was saved. 422 for a month that hasn't come yet."""
+    return budget.load(database, month)
 
 
 app.include_router(api)
