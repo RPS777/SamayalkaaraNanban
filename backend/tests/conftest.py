@@ -36,6 +36,8 @@ class KeyServer(BaseHTTPRequestHandler):
     items: dict[str, dict] = {}  # item ID -> row
     used_in_meals: set[str] = set()  # item IDs
     ingredients: list[dict] = INGREDIENT_ROWS
+    dishes: dict[str, dict] = {}  # recipe_key -> row. One person's recipe is saved once
+    daily_food: dict[str, dict] = {}  # user ID -> today's row
     ingredient_reads = 0
 
     def do_GET(self):
@@ -63,7 +65,7 @@ class KeyServer(BaseHTTPRequestHandler):
                 continue
             if row[key] in table and "merge-duplicates" not in self.headers["Prefer"]:
                 return self.reply(409, {"code": "23505", "message": "duplicate key"})
-            table[row[key]] = {"created_at": "2026-12-27T00:00:00Z", **({"closed_on": None} if key == "id" else {}), **row}
+            table[row[key]] = {"created_at": "2026-12-27T00:00:00Z", **({"closed_on": None, "grams_per_unit": None} if key == "id" else {}), **row}
             saved.append(table[row[key]])
         self.reply(201, saved)
 
@@ -73,6 +75,9 @@ class KeyServer(BaseHTTPRequestHandler):
             return self.down()
         rows = self.matching_rows()
         for row in rows:
+            if "recipe_key" in row:
+                row.update(changes)
+                continue
             new = {**row, **changes}
             fits = 0 <= new["quantity_left"] <= new["quantity_bought"]
             if not fits or (new["status"] == "in_stock") != (new["closed_on"] is None) or (new["status"] == "used") != (new["quantity_left"] == 0):
@@ -90,7 +95,7 @@ class KeyServer(BaseHTTPRequestHandler):
         self.reply(200, rows)
 
     def table(self) -> tuple[dict, str]:
-        return {"profiles": (self.profiles, "user_id"), "items": (self.items, "id")}[urlparse(self.path).path.removeprefix("/rest/v1/")]
+        return {"profiles": (self.profiles, "user_id"), "items": (self.items, "id"), "dishes": (self.dishes, "recipe_key"), "daily_food": (self.daily_food, "user_id")}[urlparse(self.path).path.removeprefix("/rest/v1/")]
 
     def matching_rows(self) -> list[dict]:
         if urlparse(self.path).path == "/rest/v1/ingredients":  # shared by everyone who is signed in
@@ -150,10 +155,13 @@ class PretendSarvam:
     def __init__(self):
         self.speech = [(200, {"transcript": "1 kilo rice 60 rupees", "language_code": "en-IN"})]
         self.chat = [(200, spoken_answer(spoken_item("Rice", amount=1, unit="kg", price=60)))]
+        self.translate = None  # a function from English text to the answer
         self.requests: list[httpx.Request] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if request.url.path == "/translate" and self.translate:
+            return httpx.Response(200, json={"translated_text": self.translate(json.loads(request.content)["input"])})
         answers = self.speech if request.url.path == "/speech-to-text" else self.chat
         status, body = answers.pop(0) if len(answers) > 1 else answers[0]
         if isinstance(status, Exception):
@@ -167,6 +175,10 @@ def spoken_item(name="Rice", **said) -> dict:
 
 def spoken_answer(*items, expiries=()) -> dict:
     return {"choices": [{"message": {"content": json.dumps({"items": items, "expiries": expiries})}}]}
+
+
+def chat_answer(answer: dict) -> dict:
+    return {"choices": [{"message": {"content": json.dumps(answer)}}]}
 
 
 @pytest.fixture(autouse=True)
@@ -186,6 +198,8 @@ def key_server():
 def empty_database():
     KeyServer.profiles.clear()
     KeyServer.items.clear()
+    KeyServer.dishes.clear()
+    KeyServer.daily_food.clear()
     KeyServer.used_in_meals.clear()
     KeyServer.ingredients = INGREDIENT_ROWS
     ingredients.forget()

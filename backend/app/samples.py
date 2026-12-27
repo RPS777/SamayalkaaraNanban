@@ -8,7 +8,7 @@ from uuid import UUID
 
 from .contracts import (
     Budget, CookRequest, DraftItem, DraftList, Meal, MealSaved, OutsideFoodRequest,
-    Suggestions, Today,
+    Today,
 )
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -24,37 +24,6 @@ PHOTO_DRAFT = DraftList(heard=None, items=[
 ])
 
 
-def ing(name, amount, grams, status="in_stock", n=None, qty=None, price=None):
-    return dict(name=name, amount=amount, grams=grams, status=status, item_id=uid(n) if n else None, quantity=qty, about_price=price)
-
-
-OIL = ing("Oil", "1 tsp", 5, "staple")
-MUSTARD = ing("Mustard seeds", "a pinch", 1, "staple")
-SALT = ing("Salt", "to taste", 2, "staple")
-OK = {"result": "ok", "message": None}
-SUGGESTIONS = Suggestions(
-    message="Machan, curd expires tomorrow. Curd rice tonight?", shopping_list=[], assumed_staples=["Salt", "Sugar", "Oil", "Mustard seeds", "Turmeric", "Chilli powder"],
-    dishes=[
-        dict(id=uid(101), name="Curd rice", language="en-IN", servings=1, minutes=15, taste="neither", taste_check=OK,
-             ingredients=[ing("Rice", "75 g", 75, n=12, qty=75), ing("Curd", "200 g", 200, n=2, qty=200), ing("Milk", "50 ml", 51.5, n=6, qty=50),
-                          ing("Green chillies", "2", 8, n=8, qty=8), ing("Coriander", "a little", 5, n=5, qty=0.1), OIL, MUSTARD, SALT],
-             steps=["Cook the rice until soft, then mash it lightly.", "Let it cool for five minutes. Stir in the curd, milk and salt.",
-                    "Heat the oil. Add mustard and chillies, and wait for the crackle.", "Pour it over the rice, top with coriander, and eat!"],
-             per_serving=dict(kcal=380, protein_g=11, carbs_g=62, fat_g=10, fibre_g=3, tag="calculated")),
-        dict(id=uid(102), name="Tomato rice", language="en-IN", servings=1, minutes=25, taste="spicy", taste_check=OK,
-             ingredients=[ing("Rice", "80 g", 80, n=12, qty=80), ing("Tomatoes", "2", 200, n=3, qty=2), ing("Onions", "1", 80, n=10, qty=80),
-                          ing("Green chillies", "1", 4, n=8, qty=4), OIL, SALT],
-             steps=["Cook the rice and spread it out to cool.", "Fry the onion and chilli until the onion turns golden.",
-                    "Add the tomatoes and salt. Cook until thick and mushy.", "Mix in the rice, and eat!"],
-             per_serving=dict(kcal=420, protein_g=8, carbs_g=72, fat_g=11, fibre_g=5, tag="calculated")),
-        dict(id=uid(103), name="Keerai kootu", language="en-IN", servings=1, minutes=30, taste="neither", taste_check=OK,
-             ingredients=[ing("Spinach", "1 bunch", 200, n=4, qty=1), ing("Toor dal", "50 g", 50, n=11, qty=50), ing("Carrots", "1", 60, n=7, qty=60),
-                          ing("Coconut", "2 tbsp", 20, "to_buy", price=30), OIL, MUSTARD, SALT],
-             steps=["Pressure cook the dal until soft.", "Boil the chopped spinach and carrot for five minutes.",
-                    "Add the dal, ground coconut and salt. Simmer until thick.", "Heat the oil, crackle the mustard, pour it on top, and eat!"],
-             per_serving=dict(kcal=290, protein_g=14, carbs_g=36, fat_g=10, fibre_g=9, tag="ai_estimate")),
-    ],
-)
 _MEALS = [
     Meal(id=uid(201), source="cooked", dish_id=None, name="Egg dosa", taste="neither", servings=1, kcal=460, kcal_is_estimate=False, eaten_at="2026-12-26T08:40:00+05:30"),
     Meal(id=uid(202), source="outside", dish_id=None, name="Kesari and filter coffee", taste="sweet", servings=1, kcal=400, kcal_is_estimate=True, eaten_at="2026-12-26T11:15:00+05:30"),
@@ -71,9 +40,8 @@ TODAY = today(_MEALS)
 
 
 def cooked(b: CookRequest) -> MealSaved:
-    dish = next((d for d in SUGGESTIONS.dishes if d.id == b.dish_id), SUGGESTIONS.dishes[0])
-    meal = Meal(id=b.request_id, source="cooked", dish_id=dish.id, name=dish.name, taste=dish.taste, servings=b.servings, kcal=dish.per_serving.kcal * b.servings,
-                kcal_is_estimate=dish.per_serving.tag == "ai_estimate", eaten_at=datetime.now(IST))
+    meal = Meal(id=b.request_id, source="cooked", dish_id=b.dish_id, name="Curd rice", taste="neither", servings=b.servings, kcal=380 * b.servings,
+                kcal_is_estimate=False, eaten_at=datetime.now(IST))
     return MealSaved(meal=meal, today=today([*_MEALS, meal]), message="Super, machan! Stock and calories updated.")
 
 

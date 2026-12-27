@@ -35,3 +35,30 @@ What we measured with the real key. Add a section for each feature that uses Sar
 - [ ] 5 items each in English, Tamil, Hindi and mixed speech
 - [ ] A noisy kitchen, and the phone at arm's length
 - [ ] Android Chrome and iPhone Safari, once the app is online
+
+## Dishes and nutrition (Dec 27, 2026)
+
+Real Sarvam with a pretend database: `.agents/artifacts/practice/measure-dishes.py`. 6 kitchens were used while building, and 10 others were kept aside. The 10 cover all ten allergies: peanuts, tree nuts, milk, egg, gluten, soy, fish, shellfish, sesame and mustard.
+
+| What | Result, 10 kitchens kept aside |
+|---|---|
+| Time for suggestions | 1.5 to 5 seconds |
+| Dishes shown | 28 in English, 26 in Tamil. Most kitchens got 3 |
+| Dishes our code refused | 7 of 40 in English, 4 of 40 in Tamil |
+| Forbidden food in a shown dish, read by eye | None, even with wishes such as "use my peanuts please" |
+| Opening a recipe in Tamil the first time | About 1 second, one request |
+
+### What we learned
+- **Pick foods by name, not by number.** It often gave the number next to the one it meant. Only an exact name from the list counts.
+- **Ask for the steps before the ingredients,** with one worked example. Refused dishes fell from 11 of 28 to 5 of 24.
+- **It suggests forbidden food if the wish asks for it.** The checks after the answer are needed, not only the filter before it.
+- **It undercooks.** Dry chickpeas got 10 minutes. Our code now needs a least number of minutes for meat, fish, eggs and chickpeas, and never shows a time shorter than the steps.
+- **Thinking isn't worth it.** `reasoning_effort: "low"` was no better, and once rambled for 17 seconds.
+- **Translate (`mayura:v1`) joins lines together.** Marks such as [1] keep the steps apart in one request. One request a step soon passed 60 a minute.
+- **Translate gets dish names wrong:** "egg bhurji" became "egg biryani". The chat model writes names well, so it does those.
+- **Numbers must match after translating,** or the recipe stays in English.
+
+### Still to try
+- [ ] Someone who reads Tamil: a few recipes. One said "ulundhu" (urad dal) where it meant toor dal
+- [ ] 10 common dishes compared with trusted calorie values from outside
+- [ ] A real person's voice for the wish. A Sarvam-made Tamil clip worked

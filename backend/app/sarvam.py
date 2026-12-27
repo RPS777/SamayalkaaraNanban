@@ -67,6 +67,15 @@ def speech_to_text(audio: bytes, content_type: str) -> str:
     return words
 
 
+def translate(text: str, language: str) -> str:
+    """English text of up to 1,000 characters, in everyday words of another language."""
+    request = {"input": text, "source_language_code": "en-IN", "target_language_code": language, "model": "mayura:v1", "mode": "modern-colloquial"}
+    try:
+        return str(post("/translate", json=request).get("translated_text") or "").strip()
+    except Refused:
+        raise failed() from None
+
+
 def ask(instructions: str, data: str, shape: type[Answer], max_tokens: int) -> Answer:
     """An answer in exactly this shape. One more try if it isn't, then ai_failed."""
     request = {

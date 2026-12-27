@@ -1,6 +1,6 @@
 """Checks every endpoint against its contract. Run: python -m pytest"""
 import pytest
-from conftest import make_token
+from conftest import USER_ID, make_token
 from fastapi.testclient import TestClient
 
 from app import contracts as c
@@ -12,6 +12,21 @@ DISH = "00000000-0000-4000-8000-000000000101"
 AUDIO = {"audio": ("a.webm", b"x", "audio/webm")}
 NEW = {"id": U + "99", "name": "Rice", "unit": "g", "quantity": 1000, "added_by": "voice"}
 PROFILE = {"name": "K", "birth_year": 2002, "sex": "male", "height_cm": 172, "weight_kg": 68, "activity": "light", "diet": "egg"}
+
+SAVED_DISH = {
+    "id": DISH, "user_id": USER_ID, "recipe_key": "k", "name": "Tomato rice", "language": "en-IN", "servings": 1, "minutes": 20, "taste": "neither", "translations": {},
+    "ingredients": [{"ingredient_id": 48, "name": "Rice", "grams": 75, "from": "stock", "category": "grains_dal", "allergens": []}], "steps": ["Boil the rice.", "Eat."],
+    "kcal": 274, "protein_g": 5, "carbs_g": 60, "fat_g": 1, "fibre_g": 1, "nutrition_tag": "calculated",
+}
+
+
+@pytest.fixture(autouse=True)
+def someone_with_a_dish(request, key_server):
+    """The dish addresses need a person and a saved dish. test_dishes.py covers the rest."""
+    if "/dishes" in request.node.name:
+        key_server.dishes["k"] = {**SAVED_DISH}
+        key_server.profiles[USER_ID] = {**c.ProfileInput(**PROFILE).model_dump(), "user_id": USER_ID, "maintenance_kcal": 2000}
+
 
 CASES = [
     ("GET", "/profile", {}, 404, c.ErrorResponse),  # a new person. test_profile.py covers the rest
@@ -74,17 +89,9 @@ def test_errors_share_one_shape(method, path, args, status, code):
     assert c.ErrorResponse.model_validate(r.json()).error.code == code
 
 
-def test_no_means_only_stock():
-    r = client.post("/v1/dishes/suggest", json={"only_in_stock": True}).json()
-    assert len(r["dishes"]) == 2 and all(i["status"] != "to_buy" for d in r["dishes"] for i in d["ingredients"])
-
-
 def test_sample_numbers_add_up():
     b = client.get("/v1/budget").json()
     assert sum(d["spent"] for d in b["days"]) == sum(x["spent"] for x in b["categories"]) == b["spent"]
-    for d in client.post("/v1/dishes/suggest", json={}).json()["dishes"]:
-        n = d["per_serving"]
-        assert abs(4 * n["protein_g"] + 4 * n["carbs_g"] + 9 * n["fat_g"] - n["kcal"]) <= 0.2 * n["kcal"]
 
 
 def test_openapi_shows_our_error_shape():

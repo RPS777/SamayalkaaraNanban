@@ -1024,7 +1024,7 @@
           "Cook"
         ],
         "summary": "Get Dish",
-        "description": "A saved dish, with stock and taste checked again for now.",
+        "description": "A saved dish, with stock, diet and allergies checked again for now. Its steps are translated the first time.",
         "operationId": "getDish",
         "security": [
           {
@@ -2074,6 +2074,14 @@
           },
           "taste_check": {
             "$ref": "#/components/schemas/TasteCheck"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/DishNote"
+            },
+            "type": "array",
+            "title": "Notes",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -2096,18 +2104,51 @@
         "properties": {
           "name": {
             "type": "string",
-            "title": "Name"
-          },
-          "amount": {
-            "type": "string",
-            "title": "Amount",
-            "description": "Ready to show, such as '2 tomatoes' or '200 g'"
+            "title": "Name",
+            "description": "In the user's language, if it is a known grocery"
           },
           "grams": {
             "type": "number",
             "maximum": 999999.0,
             "minimum": 0.01,
-            "title": "Grams"
+            "title": "Grams",
+            "description": "Raw or dry"
+          },
+          "pieces": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pieces",
+            "description": "About how many, such as 2 tomatoes. Null when it isn't counted"
+          },
+          "ml": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ml",
+            "description": "About how much, for something that is poured"
+          },
+          "teaspoons": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teaspoons",
+            "description": "About how many, for spices and oils. 0 means a pinch"
           },
           "status": {
             "type": "string",
@@ -2155,20 +2196,48 @@
               }
             ],
             "title": "About Price",
-            "description": "Rough price in rupees, only for to_buy"
+            "description": "Rough price in rupees, only for to_buy. From what the user paid last time, or null"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "name",
-          "amount",
           "grams",
-          "status",
-          "item_id",
-          "quantity"
+          "status"
         ],
         "title": "DishIngredient"
+      },
+      "DishNote": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "check_first",
+              "over_calories",
+              "oil_allergy",
+              "unchecked_allergy",
+              "check_labels"
+            ],
+            "title": "Kind"
+          },
+          "about": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "About",
+            "description": "The foods or allergies it is about",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "DishNote",
+        "description": "Something to say with a dish. The app has the words for each kind."
       },
       "DraftItem": {
         "properties": {
@@ -3043,6 +3112,31 @@
         ],
         "title": "LabelNutrition"
       },
+      "LeftOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "add_as": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml"
+            ],
+            "title": "Add As",
+            "description": "The unit to add it again in"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "add_as"
+        ],
+        "title": "LeftOut",
+        "description": "Something in the kitchen that can't be weighed, such as a packet of milk."
+      },
       "Meal": {
         "properties": {
           "id": {
@@ -3763,10 +3857,15 @@
       },
       "Suggestions": {
         "properties": {
-          "message": {
+          "outcome": {
             "type": "string",
-            "title": "Message",
-            "description": "Nanban's line, in the user's language"
+            "enum": [
+              "dishes",
+              "empty_kitchen",
+              "nothing_possible"
+            ],
+            "title": "Outcome",
+            "description": "The app has the words for each"
           },
           "dishes": {
             "items": {
@@ -3792,12 +3891,21 @@
             "type": "array",
             "title": "Assumed Staples",
             "description": "The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "Not used, because we don't know how much there is",
+            "default": []
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "message",
+          "outcome",
           "dishes",
           "shopping_list",
           "assumed_staples"

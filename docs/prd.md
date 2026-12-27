@@ -111,7 +111,7 @@ The app suggests about three dishes, looking at:
 
 | Rule | What it catches |
 |---|---|
-| Calories should roughly equal 4 × protein + 4 × carbs + 9 × fat (allow about 20%, and a small gap for foods with very few calories) | Numbers that don't add up |
+| Calories should roughly equal 4 × protein + 4 × carbs + 9 × fat, with fibre counted as 2 instead of 4 (allow about 20%, and a small gap for foods with very few calories) | Numbers that don't add up |
 | Protein, carbs and fat can't total more than 100 g per 100 g of food, and fibre, which is part of carbs, can't be more than carbs | Impossible values |
 | Each ingredient stays within a sensible amount per serving | 200 g of oil in one plate |
 | Cooking oil, ghee and sugar must be listed | Hidden calories |

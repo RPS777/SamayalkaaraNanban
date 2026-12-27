@@ -53,7 +53,7 @@ Check that AI output has the expected shape. Retry once if it doesn't, then show
 ## Nutrition Checker
 - AI lists ingredients in grams. The app calculates totals.
 - Values come first from a user-confirmed packet label, then the starter list, then an AI estimate.
-- Reject results where calories differ by more than about 20% from 4 × protein + 4 × carbs + 9 × fat. Allow a small gap for foods with very few calories, such as mushrooms.
+- Reject results where calories differ by more than about 20% from 4 × protein + 4 × carbs + 9 × fat, counting the fibre part of carbs as 2 instead of 4. Allow a small gap for foods with very few calories, such as mushrooms.
 - Fibre is part of carbs. Reject results where protein, carbs and fat total more than 100 g per 100 g, or fibre is more than carbs.
 - Never mix raw and cooked weights.
 - Tag every result: **From label**, **Calculated** or **AI estimate**.

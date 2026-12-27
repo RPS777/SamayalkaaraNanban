@@ -18,6 +18,9 @@ class Refused extends Error {
 
 const isUpload = (body: unknown) => body instanceof FormData
 
+/** AI answers need longer. */
+const isSlow = (path: string, body: unknown) => isUpload(body) || path.startsWith('/v1/dishes')
+
 function send(method: string, path: string, body: unknown, token: string | null) {
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
@@ -26,7 +29,7 @@ function send(method: string, path: string, body: unknown, token: string | null)
     method,
     headers,
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : null,
-    signal: AbortSignal.timeout(isUpload(body) ? 60_000 : 10_000), // AI needs longer
+    signal: AbortSignal.timeout(isSlow(path, body) ? 60_000 : 10_000),
   })
 }
 
@@ -64,6 +67,16 @@ export const editItem = (id: string, changes: Partial<Schemas['ItemChanges']>) =
 export const finishItem = (id: string) => ask<Schemas['Item']>('POST', `/v1/items/${id}/finish`)
 export const throwItem = (id: string) => ask<Schemas['ThrownItem']>('POST', `/v1/items/${id}/throw`)
 export const deleteItem = (id: string) => ask<undefined>('DELETE', `/v1/items/${id}`)
+
+/** Up to three dishes. Nothing in the kitchen changes. */
+export const suggestDishes = (request: Partial<Schemas['SuggestRequest']>) => ask<Schemas['Suggestions']>('POST', '/v1/dishes/suggest', request)
+export const getDish = (id: string) => ask<Schemas['Dish']>('GET', `/v1/dishes/${id}`)
+/** Only the words of a recording. Nothing is saved. */
+export function voiceToText(clip: Blob) {
+  const form = new FormData()
+  form.append('audio', clip, 'recording')
+  return ask<Schemas['Transcript']>('POST', '/v1/voice/text', form)
+}
 
 /** The saved profile, or null for a new person. */
 export async function getProfile(): Promise<Schemas['Profile'] | null> {

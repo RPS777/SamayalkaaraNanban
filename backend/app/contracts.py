@@ -209,18 +209,26 @@ class SuggestRequest(Model):
 
 
 class DishIngredient(Model):
-    name: str
-    amount: str = Field(description="Ready to show, such as '2 tomatoes' or '200 g'")
-    grams: Positive
+    name: str = Field(description="In the user's language, if it is a known grocery")
+    grams: Positive = Field(description="Raw or dry")
+    pieces: float | None = Field(None, description="About how many, such as 2 tomatoes. Null when it isn't counted")
+    ml: float | None = Field(None, description="About how much, for something that is poured")
+    teaspoons: float | None = Field(None, description="About how many, for spices and oils. 0 means a pinch")
     status: Literal["in_stock", "staple", "to_buy"]
-    item_id: UUID | None = Field(description="The stock item to use. Null for staples and things to buy")
-    quantity: Positive | None = Field(description="How much to take from that item, in the item's own unit")
-    about_price: float | None = Field(None, description="Rough price in rupees, only for to_buy")
+    item_id: UUID | None = Field(None, description="The stock item to use. Null for staples and things to buy")
+    quantity: Positive | None = Field(None, description="How much to take from that item, in the item's own unit")
+    about_price: float | None = Field(None, description="Rough price in rupees, only for to_buy. From what the user paid last time, or null")
 
 
 class TasteCheck(Model):
     result: Literal["ok", "nudge", "block"]
     message: str | None
+
+
+class DishNote(Model):
+    """Something to say with a dish. The app has the words for each kind."""
+    kind: Literal["check_first", "over_calories", "oil_allergy", "unchecked_allergy", "check_labels"]
+    about: list[str] = Field([], description="The foods or allergies it is about")
 
 
 class Dish(Model):
@@ -234,13 +242,21 @@ class Dish(Model):
     steps: list[str]
     per_serving: Nutrition
     taste_check: TasteCheck
+    notes: list[DishNote] = []
+
+
+class LeftOut(Model):
+    """Something in the kitchen that can't be weighed, such as a packet of milk."""
+    name: str
+    add_as: Literal["g", "ml"] = Field(description="The unit to add it again in")
 
 
 class Suggestions(Model):
-    message: str = Field(description="Nanban's line, in the user's language")
+    outcome: Literal["dishes", "empty_kitchen", "nothing_possible"] = Field(description="The app has the words for each")
     dishes: list[Dish] = Field(max_length=3, description="Empty when nothing is possible")
     shopping_list: list[str] = Field(description="A very short list, only when dishes is empty")
     assumed_staples: list[str] = Field(description="The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list")
+    left_out: list[LeftOut] = Field([], description="Not used, because we don't know how much there is")
 
 
 class Answer(Model):

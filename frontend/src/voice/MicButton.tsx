@@ -6,8 +6,16 @@ import { useRecorder } from './useRecorder'
 const text = en.voice
 type Problem = keyof typeof text.problems
 
+type Props = {
+  onClip: (clip: Blob) => Promise<void>
+  /** What to say, when it isn't groceries. */
+  asks?: { title: string; start: string; example: string; nothingHeard: string }
+  /** Outlined, for a screen whose main button is another one. */
+  quiet?: boolean
+}
+
 /** Tap to talk, tap to stop. `onClip` sends the recording and does something with the answer. */
-export function MicButton({ onClip }: { onClip: (clip: Blob) => Promise<void> }) {
+export function MicButton({ onClip, asks, quiet }: Props) {
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const mic = useRecorder(send, setProblem)
@@ -25,7 +33,7 @@ export function MicButton({ onClip }: { onClip: (clip: Blob) => Promise<void> })
   }
 
   return (
-    <section aria-label={text.title} className="grid justify-items-start gap-3 rounded-xl border border-line bg-panel px-5 py-5">
+    <section aria-label={asks?.title ?? text.title} className="grid justify-items-start gap-3 rounded-xl border border-line bg-panel px-5 py-5">
       <button
         type="button"
         disabled={sending || mic.state === 'asking'}
@@ -34,23 +42,23 @@ export function MicButton({ onClip }: { onClip: (clip: Blob) => Promise<void> })
           setProblem(null)
           mic.start()
         }}
-        className={`flex min-h-18 w-full items-center justify-center gap-3 rounded-full px-6 text-xl font-medium disabled:opacity-60 ${recording ? 'bg-ink text-page' : 'bg-accent text-on-accent'}`}
+        className={`flex min-h-18 w-full items-center justify-center gap-3 rounded-full px-6 text-xl font-medium disabled:opacity-60 ${recording ? 'bg-ink text-page' : quiet ? 'border border-sub text-ink' : 'bg-accent text-on-accent'}`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {recording ? <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /> : <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" />}
         </svg>
-        {sending ? text.sending : mic.state === 'asking' ? text.asking : recording ? text.stop : text.start}
+        {sending ? text.sending : mic.state === 'asking' ? text.asking : recording ? text.stop : (asks?.start ?? text.start)}
       </button>
       {recording ? (
         <p className="font-medium text-ink">
           <span role="status">{text.listening}</span> <span aria-hidden="true">{text.time(mic.seconds, mic.longest)}</span>
         </p>
       ) : (
-        <p>{text.example}</p>
+        <p>{asks?.example ?? text.example}</p>
       )}
       {problem && (
         <p role="alert" className="text-alert">
-          {text.problems[problem]}
+          {asks && problem === 'nothing_heard' ? asks.nothingHeard : text.problems[problem]}
         </p>
       )}
       <p className="text-[17px]">{text.privacy}</p>

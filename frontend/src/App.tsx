@@ -6,7 +6,8 @@ import { Layout } from './components/Layout'
 import { forgetKeptList, keepList, keptList } from './groceries/keepList'
 import { AddGroceries, type Draft } from './screens/AddGroceries'
 import { Budget } from './screens/Budget'
-import { Cook } from './screens/Cook'
+import { Cook, type Cooking } from './screens/Cook'
+import { Dish } from './screens/Dish'
 import { Home } from './screens/Home'
 import { Kitchen } from './screens/Kitchen'
 import { NotFound } from './screens/NotFound'
@@ -27,6 +28,9 @@ export default function App() {
 function SignedIn({ email }: { email: string }) {
   const [profile, setProfile] = useState<Schemas['Profile'] | 'loading' | 'failed' | 'new'>('loading')
   const [groceryList, setGroceryList] = useState<Draft[]>(() => keptList(email))
+
+  // Kept here, so that looking at one dish doesn't lose the others
+  const [cooking, setCooking] = useState<Cooking>({ wish: '', found: null, seen: [], missing: [] })
 
   useEffect(forgetKeptList, [])
 
@@ -59,7 +63,8 @@ function SignedIn({ email }: { email: string }) {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="kitchen" element={<Kitchen />} />
-          <Route path="cook" element={<Cook />} />
+          <Route path="cook" element={<Cook cooking={cooking} onCooking={setCooking} />} />
+          <Route path="cook/:id" element={<Dish />} />
           <Route path="budget" element={<Budget />} />
           <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />
           <Route path="add" element={<AddGroceries list={groceryList} onList={setGroceryList} />} />

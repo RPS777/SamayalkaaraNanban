@@ -1,10 +1,177 @@
+import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
+import { Link } from 'react-router-dom'
+import { problemCode, suggestDishes, voiceToText, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
+import { kcalOf, noteInWords, priceOf, toBuy } from '../cook/inWords'
+import { rupees } from '../groceries/amounts'
 import { words as en } from '../text'
+import { MicButton } from '../voice/MicButton'
 
-export function Cook() {
+const text = en.cook
+const pill = 'min-h-12 rounded-full border border-sub px-5 font-medium text-ink disabled:opacity-60'
+
+/** What was asked and found. `seen` holds every dish shown, so "Something else" never repeats one. */
+export type Cooking = { wish: string; found: Schemas['Suggestions'] | null; seen: string[]; missing: string[] }
+type Props = { cooking: Cooking; onCooking: Dispatch<SetStateAction<Cooking>> }
+
+export function Cook({ cooking, onCooking }: Props) {
+  const { wish, found, seen, missing } = cooking
+  const [state, setState] = useState<'ready' | 'asking' | 'noMore' | keyof typeof text.problems>('ready')
+  const [timesAsked, setTimesAsked] = useState(0)
+  const results = useRef<HTMLElement>(null)
+  const asking = state === 'asking'
+
+  // After the dishes are drawn. On a phone they are below the form.
+  useEffect(() => {
+    if (timesAsked) results.current?.scrollIntoView({ block: 'start' })
+  }, [timesAsked])
+
+  async function ask(how: { somethingElse?: boolean; onlyStock?: boolean } = {}) {
+    setState('asking')
+    try {
+      const answer = await suggestDishes({
+        wish: wish.trim() || null,
+        only_in_stock: Boolean(how.onlyStock),
+        skip_dish_ids: how.somethingElse ? seen.slice(-30) : [],
+        missing_staples: missing,
+      })
+      // Nothing new: keep the dishes that are already here
+      if (how.somethingElse && answer.outcome !== 'dishes') return setState('noMore')
+      const shown = answer.dishes.map(({ id }) => id)
+      onCooking((now) => ({ ...now, found: answer, seen: how.somethingElse ? [...now.seen, ...shown] : shown }))
+      setState('ready')
+      setTimesAsked((times) => times + 1)
+    } catch (error) {
+      const code = problemCode(error)
+      setState(code === 'app_busy' || code === 'ai_failed' ? code : 'offline')
+    }
+  }
+
+  async function addSpoken(clip: Blob) {
+    const { text: said } = await voiceToText(clip)
+    onCooking((now) => ({ ...now, wish: said.slice(0, 300) }))
+  }
+
+  const setMissing = (name: string, gone: boolean) =>
+    onCooking((now) => ({ ...now, missing: gone ? [...now.missing, name] : now.missing.filter((other) => other !== name) }))
+
   return (
     <Screen heading="cook">
-      <p>{en.comingSoon}</p>
+      <form
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault()
+          ask()
+        }}
+        className="grid max-w-2xl gap-5"
+      >
+        <label className="grid gap-1.5 text-ink">
+          {text.wish}
+          <input
+            value={wish}
+            onChange={(event) => onCooking((now) => ({ ...now, wish: event.target.value }))}
+            placeholder={text.wishExample}
+            maxLength={300}
+            autoComplete="off"
+            className="h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4"
+          />
+        </label>
+        <button type="submit" disabled={asking} className="h-15 w-full rounded-full bg-accent text-xl font-medium text-on-accent disabled:opacity-60">
+          {asking ? text.asking : text.ask}
+        </button>
+        <MicButton onClip={addSpoken} asks={text.mic} quiet />
+      </form>
+
+      <p role="status" className="sr-only">
+        {asking ? text.asking : ''}
+      </p>
+      {state !== 'ready' && state !== 'asking' && (
+        <p role="alert" className="mt-5 text-alert">
+          {state === 'noMore' ? text.noMore : text.problems[state]}
+        </p>
+      )}
+
+      {found && (
+        <section ref={results} aria-labelledby="ideas" className={`mt-9 scroll-mt-6 ${asking ? 'opacity-60' : ''}`}>
+          {found.outcome === 'dishes' ? (
+            <>
+              <h2 id="ideas" className="mb-3 text-2xl font-medium text-ink">
+                {text.found(found.dishes.length)}
+              </h2>
+              <ul className="grid items-start gap-4 lg:grid-cols-3">
+                {found.dishes.map((dish) => (
+                  <DishCard key={dish.id} dish={dish} asking={asking} onOnlyStock={() => ask({ onlyStock: true })} />
+                ))}
+              </ul>
+              <button type="button" disabled={asking} onClick={() => ask({ somethingElse: true })} className={`mt-5 ${pill}`}>
+                {text.somethingElse}
+              </button>
+            </>
+          ) : (
+            <div id="ideas" className="max-w-2xl text-ink">
+              <p>{found.outcome === 'empty_kitchen' ? text.empty : text.nothing}</p>
+              {found.outcome === 'nothing_possible' && found.shopping_list.length > 0 && <p className="mt-2">{text.pickUp(found.shopping_list.join(', '))}</p>}
+              <Link to="/add" className="mt-5 inline-flex h-13 items-center rounded-full border border-alert px-6 font-medium text-alert">
+                {en.addGroceries}
+              </Link>
+            </div>
+          )}
+
+          {(found.left_out ?? []).map(({ name, add_as }, i) => (
+            <p key={i} className="mt-4 max-w-2xl text-[17px]">
+              {text.leftOut(name, en.groceries.units[add_as])}
+            </p>
+          ))}
+
+          {found.outcome !== 'empty_kitchen' && (
+            <details className="mt-6 max-w-2xl rounded-xl border border-line bg-panel px-5 py-2 text-ink">
+              <summary className="min-h-12 cursor-pointer py-2.5 font-medium">{text.missing}</summary>
+              <p className="text-[17px] text-sub">{text.missingHint}</p>
+              <ul className="grid grid-cols-2 gap-x-4 py-2">
+                {found.assumed_staples.map((name) => (
+                  <li key={name}>
+                    <label className="flex min-h-12 items-center gap-3">
+                      <input type="checkbox" checked={missing.includes(name)} onChange={(event) => setMissing(name, event.target.checked)} className="size-6 shrink-0 accent-accent" />
+                      {name}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
     </Screen>
+  )
+}
+
+function DishCard({ dish, asking, onOnlyStock }: { dish: Schemas['Dish']; asking: boolean; onOnlyStock: () => void }) {
+  const buy = toBuy(dish)
+  const price = priceOf(buy)
+  const facts = [text.minutes(dish.minutes), kcalOf(dish), text.tastes[dish.taste]].filter(Boolean).join(' · ')
+  return (
+    <li className="grid gap-2.5 rounded-xl border border-line bg-panel px-5 py-5 text-ink">
+      <h3 className="text-2xl font-medium break-words">{dish.name}</h3>
+      <p>{facts}</p>
+      <p className="font-mono text-sm text-sub">{text.tags[dish.per_serving.tag].name}</p>
+      {/* The same for every dish, so these are on the recipe itself, not on every card */}
+      {(dish.notes ?? [])
+        .filter(({ kind }) => kind !== 'check_labels' && kind !== 'oil_allergy')
+        .map((note) => (
+          <p key={note.kind} className="text-[17px] text-sub">
+            {noteInWords(note)}
+          </p>
+        ))}
+      {buy.length > 0 && <p className="text-alert">{text.needs(buy.map(({ name }) => name).join(', '), price === null ? null : rupees(price))}</p>}
+      <div className="flex flex-wrap gap-2.5">
+        <Link to={`/cook/${dish.id}`} aria-label={`${text.open}: ${dish.name}`} className="inline-flex min-h-12 items-center rounded-full bg-accent px-6 font-medium text-on-accent">
+          {text.open}
+        </Link>
+        {buy.length > 0 && (
+          <button type="button" disabled={asking} onClick={onOnlyStock} className={pill}>
+            {text.onlyStock}
+          </button>
+        )}
+      </div>
+    </li>
   )
 }

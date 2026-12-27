@@ -54,12 +54,13 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 9. **JSON columns** (`ingredients`, `steps`, `label_per_100g`) are checked with Pydantic before saving.
 10. **A grocery's ID never changes.** Saving or renaming an item finds its grocery by full name, in any language, and fills `ingredient_id` and allergens. An item never has fewer allergens than its grocery.
 11. **Nutrition in `ingredients`** is all there or all empty. Empty means we have no number we trust.
+12. **A dish is one English recipe** with its `translations`, such as `{"ta-IN": {"name": "...", "steps": [...]}}`. `recipe_key` is made from the name, ingredients, grams and servings, not the language, so the same recipe keeps its numbers.
+13. **Each dish ingredient** is saved as `ingredient_id`, `name`, `grams`, `from` (stock, staple or to_buy), `category` and `allergens`. Which item to use is worked out again each time the dish opens.
 
 ## Planned changes, approved Dec 27
 
 Not built yet, though file `0004` already adds the columns. Move each into the sections above when its feature is built.
 
-- **Dishes (7):** one English recipe with its saved translations. `recipe_key` no longer includes the language.
 - **"I cooked this" (8):** also saves things bought for the dish, works out calories from the amounts really used, and can be undone the same day.
 - **Budget (10):** outside food can have a price. Money saved is dropped, so `usual_meal_price` stays empty.
 - **Taste (11):** the profile says which tastes are counted.

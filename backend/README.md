@@ -22,7 +22,7 @@ Every `/v1` address needs a genuine Supabase login. `app/auth.py` checks it with
 
 ## Saving data
 
-Add `database: Database` from `app/database.py` to an endpoint. It works as the signed-in person, so Supabase's row rules apply. It needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `backend/.env`. `app/kitchen.py` shows how to use it. Profile and kitchen are real. The other endpoints still return sample data.
+Add `database: Database` from `app/database.py` to an endpoint. It works as the signed-in person, so Supabase's row rules apply. It needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `backend/.env`. `app/kitchen.py` shows how to use it. Profile, kitchen, voice and dishes are real. The other endpoints still return sample data.
 
 Common groceries and how long they keep are in `app/groceries.py`. Lines marked `# ours` are our own estimates, not from a published guide.
 

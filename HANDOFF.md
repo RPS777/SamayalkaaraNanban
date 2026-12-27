@@ -1,9 +1,9 @@
 # Handoff: Samayalkaara Nanban
 
-Written on Dec 27, 2026, in the evening, after the language picker, ingredient list and voice groceries were built.
+Written on Dec 27, 2026, in the evening, after dishes and nutrition were built.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** six features work: login, profile, kitchen, language picker, ingredient list and voice groceries. The next is dishes and nutrition (7). Its plan is approved, but no code is written. **The user wants to see a summary and say yes before any code.**
+**In one line:** seven features work: login, profile, kitchen, language picker, ingredient list, voice groceries, and dishes with nutrition. The next is "I cooked this" and outside food (8). Its plan is approved, but no code is written. **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -38,13 +38,16 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 13 | Languages | **Part 1 works:** a picker in Profile with English and Tamil. **Part 2, not built:** the Tamil screen words, `text/ta.ts`, near the end |
 | 6 | Ingredient list | **Works.** 83 groceries in the real database. The user ran `0004` and `0005`, and saw a suggestion for "thakkali" |
 | 5 | Voice groceries | **Works** with the real Sarvam. The user tried it in Tamil, found a bug, and it is fixed |
-| 7 | Dishes and nutrition | **Planned, not built. This is next** |
-| 8 to 12, 14 | "I cooked this", cook with me, budget, taste, photo, home | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
+| 7 | Dishes and nutrition | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
+| 8 to 12, 14 | "I cooked this" (**next**), cook with me, budget, taste, photo, home | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
 | 2 | Go online | **Planned, not built.** Last, on purpose |
 
 **Partial**
 - With Tamil chosen, grocery names are in Tamil and everything else is in English. Profile says "Tamil screens are coming. You'll see English for now." The user chose this.
-- Home shows only a status card ("Nanban's kitchen is open."). Cook and Budget say "Coming soon."
+- Home shows only a status card ("Nanban's kitchen is open."). Budget says "Coming soon."
+- A recipe has no "I cooked this" button yet, so stock and "calories left" don't change. Its step sound, questions and cooking endpoints are still samples.
+- A packet with an unknown amount is named on the Cook screen as "Left out". Edit can't change its unit, so it must be deleted and added again.
+- Recipes don't yet give the minutes of each step for a timer. Feature 9 can use `minutes_in()` in `dishes.py`
 - `DELETE /v1/account` answers 204 but **deletes nothing yet**.
 - A spoken packet of something that is weighed, such as "1 packet milk", is highlighted but can be saved, because we don't know how much is in it.
 - "Spoiled" removes everything left of an item. A part can't be thrown away.
@@ -53,7 +56,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 **Broken:** nothing known. Weak spot: Sarvam often misses the date in Hindi "एक्सपायरी डेट 30 दिसंबर है". The app leaves it empty and highlights it.
 
-**Last checks, Dec 27:** pytest `377 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
+**Last checks, Dec 27:** pytest `586 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
 **Not tested**
 - A real phone, a real iPhone, and the live site.
@@ -118,7 +121,9 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 **Nutrition rules:** fibre is part of carbs. Protein + carbs + fat is at most 100 g, and fibre no more than carbs. The 20% calorie rule allows a small gap for foods with very few calories. Numbers come from USDA FoodData Central (public domain), not the Indian Food Composition Tables 2017, whose copyright notice forbids it.
 
-**Not decided yet, ask the user in the dishes summary:** dry spices fail the 20% rule because they are mostly fibre. `backend/tests/test_ingredient_rows.py` counts fibre as 2 kcal a gram instead of 4. I suggested the same for dishes. `AGENTS.md` still says 4 × carbs.
+**Decided by the user on Dec 27:** fibre counts as 2 kcal a gram, not 4, in the 20% rule. And the Cook screen says what was left out because its weight is unknown.
+
+**Changed while building 7, because of what we measured:** Sarvam picks foods by exact name, not by number. Dish names are translated by the chat model, and steps by Translate. See `docs/sarvam-tests.md`.
 
 ## 4. Sarvam facts, checked in its docs on Dec 27
 
@@ -165,7 +170,10 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/kitchen.py` | Save, sort, edit, finish, throw and delete groceries. Copy this pattern |
 | `app/sarvam.py` | **The only file that calls Sarvam.** `speech_to_text()`, and `ask(instructions, data, shape, max_tokens)`, which gives a checked Pydantic answer and retries once. Dishes should use `ask()` |
 | `app/spoken.py` | Turns speech into a list to check: units, prices, dates, and `match_to_words()`, which ties each price and date to its grocery |
-| `app/ingredients.py` | Reads the ingredient list from the database, remembers it for 10 minutes, and finds a grocery by its full name in any language. `ALLERGY_WORDS` is ready for feature 7 and not used yet |
+| `app/ingredients.py` | Reads the ingredient list from the database, remembers it for 10 minutes, and finds a grocery by its full name in any language. `ALLERGY_WORDS` says which allergen a typed word means |
+| `app/safety.py` | **What a person may eat.** Diet, allergies, foods to avoid, and food words in steps. The rules for dishes live only here |
+| `app/nutrition.py` | The Nutrition Checker: sums, impossible numbers, most grams on a plate |
+| `app/dishes.py` | Suggests, checks, saves, translates and shows dishes. `Cook` holds one person's rules and usable stock, `take()` picks which items to use |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
 | `app/samples.py` | Made-up answers. Remove each part as it becomes real |
 | `tests/conftest.py` | Stand-ins for Supabase and Sarvam. Tests never use the internet or the real key |
@@ -187,6 +195,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `profile/` | Chat questions, answer boxes and the answer list |
 | `groceries/GroceryForm.tsx`, `KitchenItem.tsx` | One grocery's details, and one kitchen item with its buttons |
 | `groceries/amounts.ts`, `dates.ts`, `useKnown.ts`, `keepList.ts` | kg to g, date wording, known groceries and their names, and keeping the list through a language change |
+| `cook/inWords.ts` | A dish's amounts, prices and notes in words |
 | `readNumber.ts` | Reads "1,000" as a thousand and "1,5" as one and a half |
 
 **Database, `supabase/migrations/`,** all five run in the real project. Never edit them. The next is `0006`.
@@ -237,7 +246,7 @@ After changing `contracts.py`, refresh `openapi.json` and `types.ts` with the tw
 bash .agents/artifacts/practice/run.sh
 ```
 
-It handles only profiles, groceries and the ingredient list, and it allows some things real Postgres wouldn't. Its Sarvam key is empty.
+It handles only profiles, groceries, the ingredient list and dishes, and it allows some things real Postgres wouldn't. Its Sarvam key is empty.
 To use the real Sarvam with the pretend database, run `run-real-sarvam.sh` from the same folder. That costs a little credit.
 
 **Measuring voice** with the real Sarvam, from the project folder. It costs a little credit, and two runs within a minute hit the 60 a minute limit:
@@ -247,6 +256,8 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 ```
 
 `measure-voice-new-sentences.py x` does the same with 7 other sentences. Run both after changing `spoken.py`, and don't tune on the second set.
+
+**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `seed.py` fills the running practice kitchen.
 
 **Database rules:** `.agents/artifacts/practice/db-rules.mjs` runs the real migration files in a local Postgres. Copy it to an empty temporary folder, run `npm install @electric-sql/pglite` there, then `node db-rules.mjs <path to supabase/migrations>`. Try every new migration this way before the user runs it. `check-0004-0005.mjs`, in the same folder, shows how to test one against data saved earlier.
 
@@ -292,12 +303,8 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 ## 8. Next steps, in order
 
-1. **The very next action: prepare the summary for dishes and nutrition (7), show it, and wait for a yes.** Write no app code before that. Use `.agents/artifacts/dishes/03-design-and-structure-dishes.md`. Include the steps, the files, and these points:
-   - The calorie rule for spices, see section 3. It needs a decision.
-   - The oil reminder for allergies.
-   - An item whose `unit_label` differs from its grocery's, such as a packet of milk, has unknown grams and can't be used.
-   - What voice taught us: check every ingredient, amount and step in code, and measure on sentences or kitchens that weren't used for tuning.
-2. **Build dishes and nutrition.** New: `backend/app/safety.py` (tests first, the most important file to test), `nutrition.py`, `dishes.py`, and translation in `sarvam.py`. `POST /voice/text` becomes real, for a spoken wish. Screens: `Cook.tsx` and a new `Dish.tsx`. The database is ready, so no new file is needed.
+1. **Ask the user to try dishes in the real app,** and to have a few Tamil recipes read.
+2. **The very next feature: prepare the summary for "I cooked this" and outside food (8), show it, and wait for a yes.** Use `.agents/artifacts/cooked/03-design-and-structure-cooked.md`.
 3. **"I cooked this" and outside food (8).** The user runs a new migration `0006` before testing.
 4. **Cook with me (9),** then **budget (10),** **taste (11),** **photo (12),** and **home, privacy, delete account and sample kitchen (14).**
 5. **Tamil screens,** checked by the team. Then Hindi, hidden until checked.
@@ -307,4 +314,4 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
-**Time is the biggest risk.** Eight features are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first, then free questions while cooking. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+**Time is the biggest risk.** Seven features are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first, then free questions while cooking. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.

@@ -19,7 +19,7 @@ from postgrest import APIError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import ingredients, kitchen, samples as s, spoken
+from . import dishes, ingredients, kitchen, samples as s, sarvam, spoken
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
@@ -201,28 +201,23 @@ def delete_item(item_id: ItemId, database: Database) -> None:
 
 # ---------- Dishes ----------
 @api.post("/dishes/suggest", tags=["Cook"], operation_id="suggestDishes", responses=errors(404, *AI))
-def suggest_dishes(body: SuggestRequest) -> Suggestions:
+def suggest_dishes(body: SuggestRequest, database: Database, user: SignedIn) -> Suggestions:
     """Up to three dishes that pass the expiry, allergy, diet and stock checks."""
-    if body.only_in_stock:
-        return s.SUGGESTIONS.model_copy(update={"dishes": [d for d in s.SUGGESTIONS.dishes if all(i.status != "to_buy" for i in d.ingredients)]})
-    return s.SUGGESTIONS
+    return dishes.suggest(database, user.id, body)
 
 
 @api.get("/dishes/{dish_id}", tags=["Cook"], operation_id="getDish", responses=errors(404))
-def get_dish(dish_id: DishId) -> Dish:
-    """A saved dish, with stock and taste checked again for now."""
-    for d in s.SUGGESTIONS.dishes:
-        if d.id == dish_id:
-            return d
-    raise ApiError(404, "not_found", "We couldn't find that dish.")
+def get_dish(dish_id: DishId, database: Database) -> Dish:
+    """A saved dish, with stock, diet and allergies checked again for now. Its steps are translated the first time."""
+    return dishes.get(database, dish_id)
 
 
 @api.get("/dishes/{dish_id}/steps/{step}/audio", tags=["Cook"], operation_id="getStepAudio", response_class=Response,
          responses={200: {"content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}, "description": "The step, spoken"},
                     **errors(404, *AI)})
-def get_step_audio(dish_id: DishId, step: Annotated[int, Path(ge=1, le=30)]):
+def get_step_audio(dish_id: DishId, step: Annotated[int, Path(ge=1, le=30)], database: Database):
     """One step read aloud in the dish's language. Keep it on the phone, so Repeat is free."""
-    if step > len(get_dish(dish_id).steps):
+    if step > len(dishes.get(database, dish_id).steps):
         raise ApiError(404, "not_found", "That step doesn't exist.")
     return Response(s.beep(), media_type="audio/wav", headers={"Cache-Control": "private, max-age=86400"})
 
@@ -244,8 +239,8 @@ async def ask_while_cooking(
 @api.post("/voice/text", tags=["App"], operation_id="voiceToText", responses=errors(413, *AI))
 async def voice_to_text(audio: Audio) -> Transcript:
     """Speech to plain text, for a dish wish or outside food. Stores nothing."""
-    await read_upload(audio, MAX_AUDIO, "audio")
-    return Transcript(text="Something spicy and quick")
+    sound = await read_upload(audio, MAX_AUDIO, "audio")
+    return Transcript(text=await run_in_threadpool(sarvam.speech_to_text, sound, audio.content_type or "audio/webm"))
 
 
 # ---------- Meals ----------

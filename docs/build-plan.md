@@ -120,7 +120,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 4 | Kitchen, with typed groceries | Dec 27 | Done. Real groceries have been saved. Please check the shelf life numbers marked "ours" in `docs/ingredient-check.md` |
 | 5 | Add by voice | Dec 27 | Built on Dec 27, and works with the real Sarvam key. Results are in `docs/sarvam-tests.md`. **Still to try:** more real voices, and phones once online |
 | 6 | Starter ingredient list | Dec 27 | Built on Dec 27 with 83 groceries, tested on a local Postgres and the practice setup. Files `0004` and `0005` were run in Supabase on Dec 27. **Waiting for:** the team's check of the Tamil names |
-| 7 | Dish suggestions and nutrition | Dec 27 | Must match allergy words people typed themselves ("prawns" = shellfish, "cashew" = tree nuts). If unsure, don't suggest the dish |
+| 7 | Dish suggestions and nutrition | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. Results are in `docs/sarvam-tests.md`. **Still to try:** the real app, a phone, a real voice for the wish, and comparing 10 dishes with trusted calorie values |
 | 8 | "I cooked this" and outside food | Dec 28 | |
 | 9 | Cook with me | Dec 28 | |
 | 10 | Budget | Dec 28 | |

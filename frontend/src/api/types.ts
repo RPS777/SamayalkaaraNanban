@@ -242,7 +242,7 @@ export interface paths {
         };
         /**
          * Get Dish
-         * @description A saved dish, with stock and taste checked again for now.
+         * @description A saved dish, with stock, diet and allergies checked again for now. Its steps are translated the first time.
          */
         get: operations["getDish"];
         put?: never;
@@ -555,18 +555,39 @@ export interface components {
             steps: string[];
             per_serving: components["schemas"]["Nutrition"];
             taste_check: components["schemas"]["TasteCheck"];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["DishNote"][];
         };
         /** DishIngredient */
         DishIngredient: {
-            /** Name */
+            /**
+             * Name
+             * @description In the user's language, if it is a known grocery
+             */
             name: string;
             /**
-             * Amount
-             * @description Ready to show, such as '2 tomatoes' or '200 g'
+             * Grams
+             * @description Raw or dry
              */
-            amount: string;
-            /** Grams */
             grams: number;
+            /**
+             * Pieces
+             * @description About how many, such as 2 tomatoes. Null when it isn't counted
+             */
+            pieces?: number | null;
+            /**
+             * Ml
+             * @description About how much, for something that is poured
+             */
+            ml?: number | null;
+            /**
+             * Teaspoons
+             * @description About how many, for spices and oils. 0 means a pinch
+             */
+            teaspoons?: number | null;
             /**
              * Status
              * @enum {string}
@@ -576,17 +597,34 @@ export interface components {
              * Item Id
              * @description The stock item to use. Null for staples and things to buy
              */
-            item_id: string | null;
+            item_id?: string | null;
             /**
              * Quantity
              * @description How much to take from that item, in the item's own unit
              */
-            quantity: number | null;
+            quantity?: number | null;
             /**
              * About Price
-             * @description Rough price in rupees, only for to_buy
+             * @description Rough price in rupees, only for to_buy. From what the user paid last time, or null
              */
             about_price?: number | null;
+        };
+        /**
+         * DishNote
+         * @description Something to say with a dish. The app has the words for each kind.
+         */
+        DishNote: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "check_first" | "over_calories" | "oil_allergy" | "unchecked_allergy" | "check_labels";
+            /**
+             * About
+             * @description The foods or allergies it is about
+             * @default []
+             */
+            about: string[];
         };
         /**
          * DraftItem
@@ -871,6 +909,20 @@ export interface components {
             fat_g: number;
             /** Fibre G */
             fibre_g?: number | null;
+        };
+        /**
+         * LeftOut
+         * @description Something in the kitchen that can't be weighed, such as a packet of milk.
+         */
+        LeftOut: {
+            /** Name */
+            name: string;
+            /**
+             * Add As
+             * @description The unit to add it again in
+             * @enum {string}
+             */
+            add_as: "g" | "ml";
         };
         /** Meal */
         Meal: {
@@ -1176,10 +1228,11 @@ export interface components {
         /** Suggestions */
         Suggestions: {
             /**
-             * Message
-             * @description Nanban's line, in the user's language
+             * Outcome
+             * @description The app has the words for each
+             * @enum {string}
              */
-            message: string;
+            outcome: "dishes" | "empty_kitchen" | "nothing_possible";
             /**
              * Dishes
              * @description Empty when nothing is possible
@@ -1195,6 +1248,12 @@ export interface components {
              * @description The kitchen basics Nanban assumes are at home. The hanging board only says 'kitchen basics'; 'Missing something?' opens this list
              */
             assumed_staples: string[];
+            /**
+             * Left Out
+             * @description Not used, because we don't know how much there is
+             * @default []
+             */
+            left_out: components["schemas"]["LeftOut"][];
         };
         /** TasteCheck */
         TasteCheck: {
