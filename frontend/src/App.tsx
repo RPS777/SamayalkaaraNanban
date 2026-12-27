@@ -1,14 +1,48 @@
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { getProfile, type Schemas } from './api/client'
+import { useAuth } from './auth/auth'
 import { Layout } from './components/Layout'
-import { AddGroceries } from './screens/AddGroceries'
+import { AddGroceries, type Draft } from './screens/AddGroceries'
 import { Budget } from './screens/Budget'
 import { Cook } from './screens/Cook'
 import { Home } from './screens/Home'
 import { Kitchen } from './screens/Kitchen'
 import { NotFound } from './screens/NotFound'
 import { Profile } from './screens/Profile'
+import { ProfileChat } from './screens/ProfileChat'
+import { Welcome } from './screens/Welcome'
+import { en } from './text/en'
 
 export default function App() {
+  const auth = useAuth()
+  if (auth.status === 'loading') return <Opening />
+  if (auth.status === 'out') return <Welcome problem={auth.problem} />
+  // The key makes a different person start fresh, never with the last person's profile
+  return <SignedIn key={auth.email} />
+}
+
+/** New people meet Nanban first, because safe dishes depend on their diet and allergies. */
+function SignedIn() {
+  const [profile, setProfile] = useState<Schemas['Profile'] | 'loading' | 'failed' | 'new'>('loading')
+  const [groceryList, setGroceryList] = useState<Draft[]>([])
+
+  useEffect(() => {
+    if (profile !== 'loading') return
+    let left = false
+    getProfile().then(
+      (found) => left || setProfile(found ?? 'new'),
+      () => left || setProfile('failed'),
+    )
+    return () => {
+      left = true
+    }
+  }, [profile])
+
+  if (profile === 'loading') return <Opening />
+  if (profile === 'failed') return <CannotOpen onRetry={() => setProfile('loading')} />
+  if (profile === 'new') return <ProfileChat onDone={setProfile} />
+
   return (
     <BrowserRouter>
       <Routes>
@@ -17,11 +51,30 @@ export default function App() {
           <Route path="kitchen" element={<Kitchen />} />
           <Route path="cook" element={<Cook />} />
           <Route path="budget" element={<Budget />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="add" element={<AddGroceries />} />
+          <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />
+          <Route path="add" element={<AddGroceries list={groceryList} onList={setGroceryList} />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>
+  )
+}
+
+function Opening() {
+  return (
+    <p role="status" className="p-8 text-sub">
+      {en.opening}
+    </p>
+  )
+}
+
+function CannotOpen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <main className="mx-auto max-w-xl p-8">
+      <p role="alert">{en.server.closed}</p>
+      <button type="button" onClick={onRetry} className="mt-4 h-12 rounded-full bg-accent px-6 font-medium text-on-accent">
+        {en.server.retry}
+      </button>
+    </main>
   )
 }

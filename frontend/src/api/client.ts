@@ -1,14 +1,66 @@
 // The only file that talks to FastAPI. Screens call the functions below.
-import type { paths } from './types'
+import { getToken, signOut } from '../auth/auth'
+import type { components } from './types'
+
+export type Schemas = components['schemas']
+type ErrorCode = Schemas['ErrorDetail']['code']
 
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 
-type Health = paths['/health']['get']['responses'][200]['content']['application/json']
-
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(API_URL + path, { signal: AbortSignal.timeout(8000) })
-  if (!response.ok) throw new Error(`${path} failed with ${response.status}`)
-  return (await response.json()) as T
+/** FastAPI answered, but said no. `code` says why. */
+class Refused extends Error {
+  code: ErrorCode | undefined
+  constructor(code: ErrorCode | undefined) {
+    super(`FastAPI said no: ${code}`)
+    this.code = code
+  }
 }
 
-export const getHealth = () => get<Health>('/health')
+function send(method: string, path: string, body: unknown, token: string | null) {
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (body) headers['Content-Type'] = 'application/json'
+  return fetch(API_URL + path, { method, headers, body: body ? JSON.stringify(body) : null, signal: AbortSignal.timeout(10_000) })
+}
+
+async function ask<T>(method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  let response = await send(method, path, body, await getToken())
+  if (response.status === 401) {
+    // The login may have just expired. Renew it once before giving up.
+    const renewed = await getToken({ renew: true })
+    if (renewed) {
+      response = await send(method, path, body, renewed)
+      if (response.status === 401) await signOut('expired')
+    }
+  }
+  if (!response.ok) {
+    const answer = (await response.json().catch(() => null)) as Schemas['ErrorResponse'] | null
+    throw new Refused(answer?.error.code)
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+/** Why FastAPI said no. Undefined if it couldn't be reached. */
+export const problemCode = (error: unknown) => (error instanceof Refused ? error.code : undefined)
+
+export const getKitchen = () => ask<Schemas['Kitchen']>('GET', '/v1/items')
+export const getKnownGroceries = () => ask<Schemas['KnownGroceries']>('GET', '/v1/ingredients')
+export const saveItems = (items: Schemas['SaveItems']['items']) => ask<Schemas['ItemList']>('POST', '/v1/items', { items })
+/** Send only what changed. */
+export const editItem = (id: string, changes: Partial<Schemas['ItemChanges']>) => ask<Schemas['Item']>('PATCH', `/v1/items/${id}`, changes)
+export const finishItem = (id: string) => ask<Schemas['Item']>('POST', `/v1/items/${id}/finish`)
+export const throwItem = (id: string) => ask<Schemas['ThrownItem']>('POST', `/v1/items/${id}/throw`)
+export const deleteItem = (id: string) => ask<undefined>('DELETE', `/v1/items/${id}`)
+
+/** The saved profile, or null for a new person. */
+export async function getProfile(): Promise<Schemas['Profile'] | null> {
+  try {
+    return await ask<Schemas['Profile']>('GET', '/v1/profile')
+  } catch (error) {
+    if (problemCode(error) === 'profile_missing') return null
+    throw error
+  }
+}
+
+/** Replaces the whole profile. Anything left out goes back to its default. */
+export const saveProfile = (profile: Partial<Schemas['ProfileInput']>) => ask<Schemas['Profile']>('PUT', '/v1/profile', profile)

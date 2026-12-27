@@ -1,11 +1,12 @@
 """Checks every endpoint against its contract. Run: python -m pytest"""
 import pytest
+from conftest import make_token
 from fastapi.testclient import TestClient
 
 from app import contracts as c
 from app.main import app
 
-client = TestClient(app, headers={"Authorization": "Bearer sample"})
+client = TestClient(app, headers={"Authorization": f"Bearer {make_token()}"})
 U = "00000000-0000-4000-8000-0000000000"
 DISH = "00000000-0000-4000-8000-000000000101"
 AUDIO = {"audio": ("a.webm", b"x", "audio/webm")}
@@ -13,16 +14,19 @@ NEW = {"id": U + "99", "name": "Rice", "unit": "g", "quantity": 1000, "added_by"
 PROFILE = {"name": "K", "birth_year": 2002, "sex": "male", "height_cm": 172, "weight_kg": 68, "activity": "light", "diet": "egg"}
 
 CASES = [
-    ("GET", "/profile", {}, 200, c.Profile),
+    ("GET", "/profile", {}, 404, c.ErrorResponse),  # a new person. test_profile.py covers the rest
     ("PUT", "/profile", {"json": PROFILE}, 200, c.Profile),
     ("DELETE", "/account", {}, 204, None),
     ("POST", "/groceries/voice", {"files": AUDIO}, 200, c.DraftList),
     ("POST", "/groceries/photo", {"files": {"front": ("f.jpg", b"x", "image/jpeg")}}, 200, c.DraftList),
     ("GET", "/items", {}, 200, c.Kitchen),
     ("POST", "/items", {"json": {"items": [NEW]}}, 201, c.ItemList),
-    ("PATCH", f"/items/{U}02", {"json": {"expires_on": "2026-12-30"}}, 200, c.Item),
-    ("POST", f"/items/{U}01/throw", {}, 200, c.ThrownItem),
-    ("DELETE", f"/items/{U}01", {}, 204, None),
+    # Nothing is in the kitchen here. test_kitchen.py covers the rest
+    ("PATCH", f"/items/{U}02", {"json": {"expires_on": "2026-12-30"}}, 404, c.ErrorResponse),
+    ("POST", f"/items/{U}01/finish", {}, 404, c.ErrorResponse),
+    ("POST", f"/items/{U}01/throw", {}, 404, c.ErrorResponse),
+    ("DELETE", f"/items/{U}01", {}, 404, c.ErrorResponse),
+    ("GET", "/ingredients", {}, 200, c.KnownGroceries),
     ("POST", "/dishes/suggest", {"json": {"wish": "something quick"}}, 200, c.Suggestions),
     ("GET", f"/dishes/{DISH}", {}, 200, c.Dish),
     ("GET", f"/dishes/{DISH}/steps/1/audio", {}, 200, None),

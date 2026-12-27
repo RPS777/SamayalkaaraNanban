@@ -30,6 +30,7 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 | Speak, snap or type groceries | Nothing yet. Returns a list to check |
 | Save groceries | New rows in `items` |
 | Edit an item or fix its date | `items` |
+| Finish an item without cooking | `items`: status `used`, nothing left, with today as `closed_on`. Not waste |
 | Throw an item away | `items`: status `thrown`, with today as `closed_on`. Quantity left is kept, to work out the waste |
 | Ask for dishes | Reads stock, profile and today's meals. Saves each dish that passes the checks in `dishes` |
 | Say no to buying something | Asks for dishes again, using only what is in stock |
@@ -38,7 +39,7 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 | Add outside food | New row in `meals`, with no dish |
 | See the budget | Reads `monthly_spending` and `monthly_waste` |
 | Change language, theme or taste mode | `profiles`. The theme stays in the browser |
-| Delete account | Everything belonging to the user |
+| Delete account | Everything belonging to the user, through `delete_my_account` |
 
 ## 3. Rules to remember
 

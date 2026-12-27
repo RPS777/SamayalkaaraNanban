@@ -3,9 +3,9 @@
 Every endpoint returns sample data, so the screens can be built before the real logic exists.
 Replace one function body at a time. Keep the request and response models as they are.
 
-This version only checks that a token was sent. It does NOT check who the user is.
-Do not put real user data behind it until current_user verifies the Supabase token.
+Every /v1 address needs a genuine Supabase login. See auth.py.
 """
+import logging
 import os
 from typing import Annotated
 from uuid import UUID
@@ -14,35 +14,30 @@ from fastapi import APIRouter, Depends, FastAPI, File, Form, Path, Query, Reques
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from httpx import TransportError
+from postgrest import APIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import samples as s
+from . import kitchen, samples as s
+from .auth import current_user
+from .calories import estimate_kcal
 from .contracts import (
-    Answer, Budget, CookRequest, Dish, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen, MealSaved,
-    OutsideFoodRequest, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem, Today, Transcript,
+    Answer, Budget, CookRequest, Dish, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
+    KnownGroceries, MealSaved, OutsideFoodRequest, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem,
+    Today, Transcript,
 )
+from .database import Database, SignedIn
+from .errors import ApiError
+from .groceries import GROCERIES
+
+log = logging.getLogger("uvicorn.error")
 
 MAX_AUDIO = 2_000_000   # bytes. About 25 seconds of phone audio is far smaller
 MAX_PHOTO = 2_000_000   # bytes per photo. Two photos stay under Vercel's 4.5 MB request limit
 
 
-class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str, field: str | None = None):
-        self.status, self.code, self.message, self.field = status, code, message, field
-
-
 def error_body(code: str, message: str, field: str | None = None) -> dict:
     return {"error": {"code": code, "message": message, "field": field}}
-
-
-bearer = HTTPBearer(auto_error=False, description="The Supabase login token")
-
-
-def current_user(token: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> str:
-    if token is None:
-        raise ApiError(401, "not_signed_in", "Please sign in again.")
-    return token.credentials  # TODO: verify with Supabase, then use this same token for database calls
 
 
 async def read_upload(file: UploadFile, limit: int, field: str) -> bytes:
@@ -56,7 +51,7 @@ async def read_upload(file: UploadFile, limit: int, field: str) -> bytes:
 
 def errors(*codes: int) -> dict:
     text = {404: "Not found", 409: "Not possible right now", 413: "File too large",
-            502: "The AI failed after one retry", 503: "Sarvam is busy or out of credits"}
+            502: "The AI failed after one retry", 503: "Sarvam is busy or out of credits, or the sign-in can't be checked"}
     return {c: {"model": ErrorResponse, "description": text[c]} for c in codes}
 
 
@@ -76,6 +71,7 @@ app.add_middleware(
 api = APIRouter(prefix="/v1", dependencies=[Depends(current_user)], responses={
     401: {"model": ErrorResponse, "description": "Not signed in"},
     422: {"model": ErrorResponse, "description": "Something in the request is wrong"},
+    503: {"model": ErrorResponse, "description": "The sign-in can't be checked right now"},
 })
 
 
@@ -96,6 +92,14 @@ async def on_http_error(_: Request, e: StarletteHTTPException):
     return JSONResponse(error_body(code, "We couldn't find that." if e.status_code == 404 else "That didn't work."), e.status_code)
 
 
+@app.exception_handler(TransportError)
+@app.exception_handler(APIError)
+async def on_database_error(_: Request, e: TransportError | APIError):
+    # Only the code: the full message can hold a person's details
+    log.error("Database problem: %s %s", type(e).__name__, getattr(e, "code", ""))
+    return JSONResponse(error_body("app_busy", "Nanban can't reach the kitchen shelf right now. Please try again in a minute."), 503)
+
+
 @app.exception_handler(Exception)
 async def on_crash(_: Request, __: Exception):
     return JSONResponse(error_body("server_error", "Something went wrong on our side. Please try again."), 500)
@@ -109,15 +113,24 @@ def health() -> dict[str, str]:
 
 # ---------- Profile ----------
 @api.get("/profile", tags=["Profile"], operation_id="getProfile", responses=errors(404))
-def get_profile() -> Profile:
+def get_profile(database: Database) -> Profile:
     """404 with profile_missing means: show the sign-up questions."""
-    return s.PROFILE
+    rows = database.from_("profiles").select("*").execute().data
+    if not rows:
+        raise ApiError(404, "profile_missing", "Tell Nanban about yourself first.")
+    return profile_from_row(rows[0])
 
 
 @api.put("/profile", tags=["Profile"], operation_id="saveProfile")
-def save_profile(body: ProfileInput) -> Profile:
+def save_profile(body: ProfileInput, database: Database, user: SignedIn) -> Profile:
     """Create or replace the profile. An empty maintenance_kcal uses the app's estimate."""
-    return Profile(**{**body.model_dump(), "maintenance_kcal": body.maintenance_kcal or 2250, "estimated_kcal": 2250})
+    row = {**body.model_dump(), "user_id": str(user.id), "maintenance_kcal": body.maintenance_kcal or estimate_kcal(body)}
+    return profile_from_row(database.from_("profiles").upsert(row).execute().data[0])
+
+
+def profile_from_row(row: dict) -> Profile:
+    answers = ProfileInput(**{name: row[name] for name in ProfileInput.model_fields})
+    return Profile(**answers.model_dump(), estimated_kcal=estimate_kcal(answers))
 
 
 @api.delete("/account", tags=["Profile"], operation_id="deleteAccount", status_code=204)
@@ -145,32 +158,45 @@ async def read_grocery_photo(
     return s.PHOTO_DRAFT
 
 
+@api.get("/ingredients", tags=["Groceries"], operation_id="getKnownGroceries")
+def get_known_groceries() -> KnownGroceries:
+    """Common groceries with their category, unit and approximate shelf life."""
+    return KnownGroceries(groceries=GROCERIES)
+
+
 @api.get("/items", tags=["Kitchen"], operation_id="getKitchen")
-def get_kitchen() -> Kitchen:
+def get_kitchen(database: Database) -> Kitchen:
     """Everything in stock, in three groups."""
-    return s.KITCHEN
+    return kitchen.load_kitchen(database)
 
 
 @api.post("/items", tags=["Kitchen"], operation_id="saveItems", status_code=201)
-def save_items(body: SaveItems) -> ItemList:
+def save_items(body: SaveItems, database: Database, user: SignedIn) -> ItemList:
     """Save the checked list. Sending the same item id again changes nothing."""
-    return ItemList(items=[s.item_from_input(i) for i in body.items])
+    return ItemList(items=kitchen.save(database, user.id, body.items))
 
 
-@api.patch("/items/{item_id}", tags=["Kitchen"], operation_id="editItem", responses=errors(404))
-def edit_item(item_id: ItemId, body: ItemChanges) -> Item:
-    return s.CURD.model_copy(update={"id": item_id, **body.model_dump(exclude_unset=True)})
+@api.patch("/items/{item_id}", tags=["Kitchen"], operation_id="editItem", responses=errors(404, 409))
+def edit_item(item_id: ItemId, body: ItemChanges, database: Database) -> Item:
+    return kitchen.edit(database, item_id, body)
+
+
+@api.post("/items/{item_id}/finish", tags=["Kitchen"], operation_id="finishItem", responses=errors(404, 409))
+def finish_item(item_id: ItemId, database: Database) -> Item:
+    """Used up without cooking a dish in the app. It stays in the spending history and isn't waste."""
+    return kitchen.finish(database, item_id)
 
 
 @api.post("/items/{item_id}/throw", tags=["Kitchen"], operation_id="throwItem", responses=errors(404, 409))
-def throw_item(item_id: ItemId) -> ThrownItem:
+def throw_item(item_id: ItemId, database: Database) -> ThrownItem:
     """Mark what is left as thrown away. It stays in the spending history."""
-    return ThrownItem(item=s.BREAD.model_copy(update={"id": item_id, "status": "thrown", "group": None}), wasted=35)
+    return kitchen.throw(database, item_id)
 
 
 @api.delete("/items/{item_id}", tags=["Kitchen"], operation_id="deleteItem", status_code=204, responses=errors(404, 409))
-def delete_item(item_id: ItemId) -> None:
+def delete_item(item_id: ItemId, database: Database) -> None:
     """Only for items added by mistake. 409 item_in_use if a meal has used it."""
+    kitchen.delete(database, item_id)
 
 
 # ---------- Dishes ----------

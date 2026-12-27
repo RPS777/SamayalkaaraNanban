@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getHealth } from '../api/client'
+import { getKitchen } from '../api/client'
 import { en } from '../text/en'
 
-/** Shows whether React can reach FastAPI. Remove it once Home has real data. */
+/** Shows whether FastAPI answers and accepts the login. Remove it once Home has real data. */
 export function ServerStatus() {
   const [status, setStatus] = useState<'checking' | 'open' | 'closed'>('checking')
 
   const check = useCallback(() => {
-    getHealth().then(
+    getKitchen().then(
       () => setStatus('open'),
       () => setStatus('closed'),
     )

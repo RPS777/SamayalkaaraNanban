@@ -1,0 +1,131 @@
+"""A stand-in for Supabase's login keys and database, so tests need no internet and no real accounts."""
+import json
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qsl, urlparse
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+
+USER_ID = "7d1c1a52-3b0e-4a55-9d0c-0c6b6f6f0a01"
+KEY = ec.generate_private_key(ec.SECP256R1())
+
+
+class KeyServer(BaseHTTPRequestHandler):
+    up = True
+    database_up = True
+    profiles: dict[str, dict] = {}  # user ID -> row
+    items: dict[str, dict] = {}  # item ID -> row
+    used_in_meals: set[str] = set()  # item IDs
+
+    def do_GET(self):
+        if self.path.startswith("/rest/v1/"):
+            return self.reply(200, self.matching_rows()) if self.database_up else self.down()
+        jwk = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(KEY.public_key()))
+        body = json.dumps({"keys": [{**jwk, "kid": "test-key", "alg": "ES256", "use": "sig"}]}).encode()
+        found = self.path == "/auth/v1/.well-known/jwks.json"
+        self.send_response(200 if self.up and found else 500)
+        self.end_headers()
+        self.wfile.write(body)
+
+    # Below, the database acts like Supabase: only with our key, only the signed-in user's rows, and with its checks.
+    def do_POST(self):
+        sent, user = self.body(), self.signed_in_user()
+        if not self.database_up:
+            return self.down()
+        rows = sent if isinstance(sent, list) else [sent]
+        if any(row["user_id"] != user for row in rows):
+            return self.reply(403, {"code": "42501", "message": "new row violates row-level security policy"})
+        table, key = self.table()
+        saved = []
+        for row in rows:
+            if row[key] in table and "ignore-duplicates" in self.headers["Prefer"]:
+                continue
+            if row[key] in table and "merge-duplicates" not in self.headers["Prefer"]:
+                return self.reply(409, {"code": "23505", "message": "duplicate key"})
+            table[row[key]] = {"created_at": "2026-12-27T00:00:00Z", **({"closed_on": None} if key == "id" else {}), **row}
+            saved.append(table[row[key]])
+        self.reply(201, saved)
+
+    def do_PATCH(self):
+        changes = self.body()
+        if not self.database_up:
+            return self.down()
+        rows = self.matching_rows()
+        for row in rows:
+            new = {**row, **changes}
+            fits = 0 <= new["quantity_left"] <= new["quantity_bought"]
+            if not fits or (new["status"] == "in_stock") != (new["closed_on"] is None) or (new["status"] == "used") != (new["quantity_left"] == 0):
+                return self.reply(400, {"code": "23514", "message": "violates check constraint"})
+            row.update(changes)
+        self.reply(200, rows)
+
+    def do_DELETE(self):
+        rows = self.matching_rows()
+        if any(row["id"] in self.used_in_meals for row in rows):
+            return self.reply(409, {"code": "23503", "message": "violates foreign key constraint"})
+        for row in rows:
+            del self.items[row["id"]]
+        self.reply(200, rows)
+
+    def table(self) -> tuple[dict, str]:
+        return {"profiles": (self.profiles, "user_id"), "items": (self.items, "id")}[urlparse(self.path).path.removeprefix("/rest/v1/")]
+
+    def matching_rows(self) -> list[dict]:
+        rows = [row for row in self.table()[0].values() if row["user_id"] == self.signed_in_user()]
+        for column, rule in parse_qsl(urlparse(self.path).query):
+            if column == "select":
+                continue
+            how, value = rule.split(".", 1)
+            allowed = {"eq": lambda: [value], "in": lambda: value.strip("()").replace('"', "").split(",")}[how]()
+            rows = [row for row in rows if str(row[column]) in allowed]
+        return rows
+
+    def body(self):
+        return json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+
+    def down(self):
+        self.reply(500, {"code": "XX000", "message": "database is down"})
+
+    def signed_in_user(self) -> str:
+        assert self.headers["apikey"] == "sb_publishable_test"
+        return jwt.decode(self.headers["Authorization"].removeprefix("Bearer "), KEY.public_key(), ["ES256"], audience="authenticated")["sub"]
+
+    def reply(self, status, body):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(body).encode())
+
+    def log_message(self, *_):
+        pass
+
+
+_server = HTTPServer(("127.0.0.1", 0), KeyServer)
+threading.Thread(target=_server.serve_forever, daemon=True).start()
+PROJECT = f"http://127.0.0.1:{_server.server_port}"
+os.environ["SUPABASE_PUBLISHABLE_KEY"] = "sb_publishable_test"
+os.environ["SUPABASE_URL"] = PROJECT  # set before the app starts, so tests never use the real project
+
+
+def make_token(key=KEY, algorithm="ES256", kid="test-key", remove=(), **changes) -> str:
+    """A genuine login, unless something is changed."""
+    claims = {"sub": USER_ID, "iss": f"{PROJECT}/auth/v1", "aud": "authenticated", "role": "authenticated",
+              "iat": int(time.time()), "exp": int(time.time()) + 3600, **changes}
+    return jwt.encode({k: v for k, v in claims.items() if k not in remove}, key, algorithm, headers={"kid": kid})
+
+
+@pytest.fixture
+def key_server():
+    yield KeyServer
+    KeyServer.up = KeyServer.database_up = True
+
+
+@pytest.fixture(autouse=True)
+def empty_database():
+    KeyServer.profiles.clear()
+    KeyServer.items.clear()
+    KeyServer.used_in_meals.clear()

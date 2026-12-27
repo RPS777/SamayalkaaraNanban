@@ -1,1 +1,3 @@
 fastapi[standard]>=0.115
+pyjwt[crypto]>=2.10
+postgrest>=2.0

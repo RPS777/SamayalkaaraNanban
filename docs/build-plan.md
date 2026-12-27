@@ -66,7 +66,7 @@ Reconsider after the hackathon if the tables or queries become much more complex
 - Mention it in the privacy note and let users opt out.
 
 **How the parts connect**
-1. The user logs in through Supabase Auth in the React app and gets a token.
+1. The user logs in with Google through Supabase Auth in the React app and gets a token. The judges' sample account uses email and password.
 2. React sends that token with every FastAPI request. React never reads tables or calls Sarvam directly.
 3. FastAPI checks the token, then uses the same user token when talking to Supabase, so the database's own row rules still apply. An admin (service role) key would skip those rules.
 4. React and FastAPI are on different addresses, so FastAPI must allow the React site's address (CORS).
@@ -109,6 +109,31 @@ This is a summary. `data-model.md` and `0001_initial_schema.sql` have the full v
 
 ---
 
+## Feature list and progress (agreed Dec 26)
+
+This order replaces the feature order in section 6. The details in section 6 still apply.
+
+| # | Feature | When | Status |
+|---|---|---|---|
+| 1 | Login | Dec 27 | Done. Google sign-in works; judges' account still to be tried |
+| 3 | Profile | Dec 27 | Done, as a chat. A real profile has been saved |
+| 4 | Kitchen, with typed groceries | Dec 27 | Done. Real groceries have been saved. Please check the shelf life numbers marked "ours" in `backend/app/groceries.py` |
+| 5 | Add by voice | Dec 27 | Fills the same check-and-save list. Also ask Sarvam for the shelf life of groceries that aren't in our list |
+| 6 | Starter ingredient list | Dec 27 | Move `groceries.py` into the `ingredients` table, and link saved items to it. Until then their allergens are unknown |
+| 7 | Dish suggestions and nutrition | Dec 27 | Must match allergy words people typed themselves ("prawns" = shellfish, "cashew" = tree nuts). If unsure, don't suggest the dish |
+| 8 | "I cooked this" and outside food | Dec 28 | |
+| 9 | Cook with me | Dec 28 | |
+| 10 | Budget | Dec 28 | |
+| 11 | Taste control | Dec 28 | |
+| 12 | Add by photo | Dec 28 | |
+| 13 | Tamil and Hindi | Dec 28 | |
+| 14 | Home, privacy page, delete account, sample data | Dec 28 and 29 | |
+| 2 | Go online | Dec 28, after the features | Moved to the end on Dec 27. Features are built and tested on localhost first |
+
+**Before going live:** the mic and camera must be tried on a real phone, and the Google login must be published. Both need the live link, so leave time for them on Dec 28.
+
+---
+
 ## 6. Step by step
 
 ### Today, Dec 26
@@ -137,17 +162,18 @@ This is a summary. `data-model.md` and `0001_initial_schema.sql` have the full v
 - [x] Kitchen basics, no AI limits for the hackathon, and optional budget fields decided: see `api-contracts.md`
 - [ ] Both review the schema and contracts together
 - [x] First draft of the API contracts, as OpenAPI from FastAPI: `api-contracts.md` and `contracts.py`. A sample backend returns made-up data for every endpoint
-- [ ] Run `0001_initial_schema.sql`, then `0002_outside_food_estimate.sql`, in Supabase. Both are in `supabase/migrations/`
+- [x] Set up Supabase, step by step: `docs/supabase-setup.md`
 
 This lets P2 build screens with sample data while P1 builds the real thing.
 
 **Step 4. Set up and go online (P2, about 2 hours; start before step 3, add tables after it)**
-- [ ] Public GitHub repo, with `.gitignore` in the **first** commit
+- [x] GitHub repo, with `.gitignore` in the **first** commit
 - [x] Add the files from section 2, plus `frontend/` and `backend/` (still to come: `docs/sarvam-tests.md`)
 - [x] Five empty screens with navigation
 - [ ] FastAPI online, and the live React page gets a reply from it
 - [ ] Database tables and login
 - [ ] Live link opens on both phones
+- [ ] Privacy policy page online, then publish the Google login: end of step 6 in `docs/supabase-setup.md`
 - [ ] Sarvam key saved in the hosting service's private settings
 
 **Tonight**

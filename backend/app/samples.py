@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from .contracts import (
-    Budget, CookRequest, DraftItem, DraftList, Item, ItemInput, Kitchen, Meal, MealSaved, OutsideFoodRequest, Profile,
+    Budget, CookRequest, DraftItem, DraftList, Meal, MealSaved, OutsideFoodRequest,
     Suggestions, Today,
 )
 
@@ -16,44 +16,6 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 def uid(n: int) -> UUID:
     return UUID(f"00000000-0000-4000-8000-{n:012d}")
-
-
-PROFILE = Profile(
-    name="Karthik", birth_year=2002, sex="male", height_cm=172, weight_kg=68, activity="light", maintenance_kcal=2250,
-    estimated_kcal=2250, diet="egg", allergies=["peanuts"], favourite_tastes=["spicy"],
-)
-
-
-def item(n, name, cat, unit, bought, left, price, expires, group, approx=False, label=None, allergens=()) -> Item:
-    return Item(id=uid(n), name=name, category=cat, unit=unit, unit_label=label, quantity_bought=bought, quantity_left=left, price=price,
-                purchased_on="2026-12-22", expires_on=expires, expiry_is_approx=approx, allergens=list(allergens), status="in_stock", group=group)
-
-
-BREAD = item(1, "Bread", "snacks", "piece", 1, 0.5, 70, "2026-12-24", "expired", label="loaf", allergens=["gluten"])
-CURD = item(2, "Curd", "dairy_eggs", "g", 400, 400, 40, "2026-12-27", "use_soon", allergens=["milk"])
-KITCHEN = Kitchen(
-    expired=[BREAD],
-    use_soon=[
-        CURD,
-        item(3, "Tomatoes", "vegetables", "piece", 4, 2, 20, "2026-12-28", "use_soon", True),
-        item(4, "Spinach", "vegetables", "piece", 1, 1, 25, "2026-12-28", "use_soon", True, "bunch"),
-        item(5, "Coriander", "vegetables", "piece", 1, 1, 10, "2026-12-28", "use_soon", True, "bunch"),
-        item(6, "Milk", "dairy_eggs", "ml", 500, 500, 30, "2026-12-29", "use_soon", allergens=["milk"]),
-    ],
-    fresh=[
-        item(7, "Carrots", "vegetables", "g", 250, 250, 20, "2026-12-30", "fresh", True),
-        item(8, "Green chillies", "vegetables", "g", 50, 50, 10, "2026-12-30", "fresh", True),
-        item(9, "Eggs", "dairy_eggs", "piece", 6, 6, 45, "2027-01-05", "fresh", allergens=["egg"]),
-        item(10, "Onions", "vegetables", "g", 1000, 1000, None, "2027-01-10", "fresh", True),
-        item(11, "Toor dal", "grains_dal", "g", 1000, 1000, 160, "2027-06-14", "fresh"),
-        item(12, "Rice", "grains_dal", "g", 5000, 4000, 300, "2027-09-30", "fresh", True),
-    ],
-)
-
-
-def item_from_input(i: ItemInput) -> Item:
-    return Item(**i.model_dump(exclude={"quantity", "label_per_100g", "added_by", "purchased_on"}), quantity_bought=i.quantity, quantity_left=i.quantity,
-                purchased_on=i.purchased_on or "2026-12-26", status="in_stock", group="fresh")
 
 
 VOICE_DRAFT = DraftList(

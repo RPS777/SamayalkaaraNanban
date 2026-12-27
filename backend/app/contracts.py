@@ -8,7 +8,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 Unit = Literal["g", "ml", "piece"]
 Category = Literal["vegetables", "fruits", "dairy_eggs", "grains_dal", "meat_fish", "snacks", "spices_oils", "other"]
@@ -18,9 +18,18 @@ AddedBy = Literal["voice", "photo", "typed"]
 NutritionTag = Literal["from_label", "calculated", "ai_estimate", "not_available"]
 # The 11 languages Sarvam can both understand and speak
 Language = Literal["en-IN", "ta-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "te-IN"]
-Name = Annotated[str, Field(min_length=1, max_length=80)]
-Positive = Annotated[float, Field(gt=0)]
-NotNegative = Annotated[float, Field(ge=0)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
+def tidy(words: list[str]) -> list[str]:
+    """Small letters and no repeats, so 'Peanuts' and 'peanuts' always match."""
+    return list(dict.fromkeys(w.lower() for w in words))
+
+
+Words = Annotated[list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]], Field(max_length=30), AfterValidator(tidy)]
+# The limits match what the database can hold
+Positive = Annotated[float, Field(ge=0.01, le=999_999)]
+NotNegative = Annotated[float, Field(ge=0, le=999_999)]
 
 
 class Model(BaseModel):
@@ -64,17 +73,17 @@ class LabelNutrition(Model):
 
 # ---------- Profile ----------
 class ProfileInput(Model):
-    name: Annotated[str, Field(min_length=1, max_length=60)]
-    birth_year: int = Field(ge=1920, le=2008, description="Adults only. The server checks the exact age")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    birth_year: int = Field(ge=1920, le=2008, description="The app is for adults, 18 and over")
     sex: Literal["male", "female"] = Field(description="Used only by the calorie formula")
     height_cm: float = Field(ge=100, le=250)
     weight_kg: float = Field(ge=30, le=300)
     activity: Literal["low", "light", "moderate", "high"]
     maintenance_kcal: int | None = Field(None, ge=1000, le=6000, description="Leave empty to use the app's estimate")
     diet: Diet
-    allergies: list[Name] = []
-    avoid_foods: list[Name] = []
-    favourite_tastes: list[Name] = []
+    allergies: Words = []
+    avoid_foods: Words = []
+    favourite_tastes: Words = []
     language: Language = "en-IN"
     taste_mode: Literal["nudge", "block"] = "nudge"
     taste_limit: int = Field(3, ge=1, le=10, description="3 means Nanban acts on the third dish")
@@ -166,6 +175,20 @@ class Kitchen(Model):
 
 class ItemList(Model):
     items: list[Item]
+
+
+class KnownGrocery(Model):
+    """A common grocery, so the app can fill in its details."""
+    name: str
+    other_names: list[str] = Field(description="Tamil, Hindi and other names, in English letters")
+    category: Category
+    unit: Unit
+    unit_label: str | None = Field(None, description="Such as bunch or loaf")
+    shelf_life_days: int = Field(description="About how long it keeps. Always shown as approximate")
+
+
+class KnownGroceries(Model):
+    groceries: list[KnownGrocery]
 
 
 class ThrownItem(Model):

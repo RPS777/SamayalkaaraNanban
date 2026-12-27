@@ -22,6 +22,8 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Save the checked list | `POST /items` | Saved items | |
 | See the kitchen | `GET /items` | Expired, use soon, fresh | |
 | Edit an item | `PATCH /items/{id}` | Item | |
+| Finished without cooking | `POST /items/{id}/finish` | Item. Stays in spending, not waste | |
+| Common groceries | `GET /ingredients` | Names, category, unit and approximate shelf life | |
 | Throw away | `POST /items/{id}/throw` | Item and value wasted | |
 | Delete a mistake | `DELETE /items/{id}` | Nothing | |
 | Suggest dishes | `POST /dishes/suggest` | Up to 3 dishes, or a short shopping list | yes |
@@ -65,6 +67,5 @@ If the app goes to real users later, add daily limits then.
 ## Before real users
 
 - Add daily AI limits per user.
-- Verify the Supabase token in `current_user`. The sample version does not.
 - Measure how long packet reading takes. If it is slow, change `/groceries/photo` to start a job and check back.
 - Check that recordings are at most 25 seconds on the server too, not only by file size.

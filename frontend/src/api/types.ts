@@ -108,6 +108,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ingredients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Known Groceries
+         * @description Common groceries with their category, unit and approximate shelf life.
+         */
+        get: operations["getKnownGroceries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items": {
         parameters: {
             query?: never;
@@ -151,6 +171,26 @@ export interface paths {
         head?: never;
         /** Edit Item */
         patch: operations["editItem"];
+        trace?: never;
+    };
+    "/v1/items/{item_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Item
+         * @description Used up without cooking a dish in the app. It stays in the spending history and isn't waste.
+         */
+        post: operations["finishItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/items/{item_id}/throw": {
@@ -758,6 +798,44 @@ export interface components {
             /** Fresh */
             fresh: components["schemas"]["Item"][];
         };
+        /** KnownGroceries */
+        KnownGroceries: {
+            /** Groceries */
+            groceries: components["schemas"]["KnownGrocery"][];
+        };
+        /**
+         * KnownGrocery
+         * @description A common grocery, so the app can fill in its details.
+         */
+        KnownGrocery: {
+            /** Name */
+            name: string;
+            /**
+             * Other Names
+             * @description Tamil, Hindi and other names, in English letters
+             */
+            other_names: string[];
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "vegetables" | "fruits" | "dairy_eggs" | "grains_dal" | "meat_fish" | "snacks" | "spices_oils" | "other";
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "g" | "ml" | "piece";
+            /**
+             * Unit Label
+             * @description Such as bunch or loaf
+             */
+            unit_label?: string | null;
+            /**
+             * Shelf Life Days
+             * @description About how long it keeps. Always shown as approximate
+             */
+            shelf_life_days: number;
+        };
         /** LabelNutrition */
         LabelNutrition: {
             /** Kcal */
@@ -873,7 +951,7 @@ export interface components {
             name: string;
             /**
              * Birth Year
-             * @description Adults only. The server checks the exact age
+             * @description The app is for adults, 18 and over
              */
             birth_year: number;
             /**
@@ -958,7 +1036,7 @@ export interface components {
             name: string;
             /**
              * Birth Year
-             * @description Adults only. The server checks the exact age
+             * @description The app is for adults, 18 and over
              */
             birth_year: number;
             /**
@@ -1239,6 +1317,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     saveProfile: {
@@ -1281,6 +1368,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteAccount: {
@@ -1310,6 +1406,15 @@ export interface operations {
             };
             /** @description Something in the request is wrong */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1377,7 +1482,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits */
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1446,7 +1551,54 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits */
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getKnownGroceries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownGroceries"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1493,6 +1645,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     saveItems: {
@@ -1528,6 +1689,15 @@ export interface operations {
             };
             /** @description Something in the request is wrong */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1592,6 +1762,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     editItem: {
@@ -1637,8 +1816,94 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Not possible right now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Something in the request is wrong */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finishItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The item's ID */
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible right now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1698,6 +1963,15 @@ export interface operations {
             };
             /** @description Something in the request is wrong */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1765,7 +2039,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits */
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1817,6 +2091,15 @@ export interface operations {
             };
             /** @description Something in the request is wrong */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1884,7 +2167,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits */
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1965,7 +2248,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits */
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2034,7 +2317,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits */
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2103,6 +2386,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     addOutsideFood: {
@@ -2154,7 +2446,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Sarvam is busy or out of credits */
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2210,6 +2502,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getBudget: {
@@ -2244,6 +2545,15 @@ export interface operations {
             };
             /** @description Something in the request is wrong */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

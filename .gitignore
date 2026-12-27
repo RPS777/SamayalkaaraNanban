@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.env.local
 
 # Installed and generated files
 node_modules/
@@ -19,3 +20,6 @@ __pycache__/
 .claude/
 .DS_Store
 Thumbs.db
+
+# Working notes for each feature (QRSPI). Decisions that last go in docs/
+.agents/artifacts/
