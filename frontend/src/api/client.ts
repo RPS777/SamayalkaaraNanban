@@ -16,11 +16,18 @@ class Refused extends Error {
   }
 }
 
+const isUpload = (body: unknown) => body instanceof FormData
+
 function send(method: string, path: string, body: unknown, token: string | null) {
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body) headers['Content-Type'] = 'application/json'
-  return fetch(API_URL + path, { method, headers, body: body ? JSON.stringify(body) : null, signal: AbortSignal.timeout(10_000) })
+  if (body && !isUpload(body)) headers['Content-Type'] = 'application/json'
+  return fetch(API_URL + path, {
+    method,
+    headers,
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : null,
+    signal: AbortSignal.timeout(isUpload(body) ? 60_000 : 10_000), // AI needs longer
+  })
 }
 
 async function ask<T>(method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
@@ -46,6 +53,12 @@ export const problemCode = (error: unknown) => (error instanceof Refused ? error
 export const getKitchen = () => ask<Schemas['Kitchen']>('GET', '/v1/items')
 export const getKnownGroceries = () => ask<Schemas['KnownGroceries']>('GET', '/v1/ingredients')
 export const saveItems = (items: Schemas['SaveItems']['items']) => ask<Schemas['ItemList']>('POST', '/v1/items', { items })
+/** Turns a recording into a list to check. Nothing is saved. */
+export function readSpokenGroceries(clip: Blob) {
+  const form = new FormData()
+  form.append('audio', clip, 'recording')
+  return ask<Schemas['DraftList']>('POST', '/v1/groceries/voice', form)
+}
 /** Send only what changed. */
 export const editItem = (id: string, changes: Partial<Schemas['ItemChanges']>) => ask<Schemas['Item']>('PATCH', `/v1/items/${id}`, changes)
 export const finishItem = (id: string) => ask<Schemas['Item']>('POST', `/v1/items/${id}/finish`)

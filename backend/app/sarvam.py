@@ -1,0 +1,84 @@
+"""The only file that talks to Sarvam AI. The key, and what people say, never go in the log."""
+import logging
+import os
+from typing import TypeVar
+
+import httpx
+from pydantic import BaseModel, ValidationError
+
+from .errors import ApiError
+
+log = logging.getLogger("uvicorn.error")
+connection = httpx.Client(base_url="https://api.sarvam.ai", timeout=httpx.Timeout(20, connect=5))
+Answer = TypeVar("Answer", bound=BaseModel)
+
+NOTHING_HEARD = ApiError(422, "nothing_heard", "I couldn't make that out. Try again, a little closer to the phone. Or type it.")
+
+
+def busy() -> ApiError:
+    return ApiError(503, "app_busy", "Nanban's ears are busy right now. Please try again in a minute, or type it.")
+
+
+def failed() -> ApiError:
+    return ApiError(502, "ai_failed", "Nanban got confused by that. Please try again, or type it.")
+
+
+class Refused(Exception):
+    """Sarvam says the request itself is wrong, such as a sound it can't read."""
+
+
+def post(path: str, **request) -> dict:
+    """One request. A hiccup on Sarvam's side gets one more try. Being slow, busy or out of credits doesn't."""
+    key = os.getenv("SARVAM_API_KEY", "").strip()
+    if not key:
+        log.error("SARVAM_API_KEY is missing. Add it to backend/.env")
+        raise busy()
+    for last_try in (False, True):
+        try:
+            r = connection.post(path, headers={"api-subscription-key": key}, **request)
+        except httpx.TransportError as e:
+            log.error("Sarvam %s: %s", path, type(e).__name__)
+            raise busy() from None
+        if r.is_success:
+            try:
+                return r.json()
+            except ValueError:
+                raise failed() from None
+        log.error("Sarvam %s: %s", path, r.status_code)  # not the message, which can repeat what was said
+        if r.status_code in (400, 422):
+            raise Refused
+        if r.status_code not in (500, 502):
+            raise busy()  # 402 no credits, 403 bad key, 429 too many, 503 overloaded
+        if last_try:
+            raise failed()
+    raise failed()
+
+
+def speech_to_text(audio: bytes, content_type: str) -> str:
+    """The words in a recording of up to 30 seconds, in whatever language was spoken."""
+    kind = content_type.split(";")[0]  # browsers add codec details, such as audio/webm;codecs=opus
+    try:
+        answer = post("/speech-to-text", files={"file": ("recording", audio, kind)}, data={"model": "saaras:v4", "mode": "transcribe", "language_code": "unknown"})
+    except Refused:
+        raise NOTHING_HEARD from None
+    words = str(answer.get("transcript") or "").strip()
+    if not any(letter.isalnum() for letter in words):
+        raise NOTHING_HEARD
+    return words
+
+
+def ask(instructions: str, data: str, shape: type[Answer], max_tokens: int) -> Answer:
+    """An answer in exactly this shape. One more try if it isn't, then ai_failed."""
+    request = {
+        "model": "sarvam-105b", "temperature": 0, "max_tokens": max_tokens, "reasoning_effort": "none",  # null can ramble until it is cut off
+        "messages": [{"role": "system", "content": instructions}, {"role": "user", "content": data}],
+        "response_format": {"type": "json_schema", "json_schema": {"name": shape.__name__, "strict": True, "schema": shape.model_json_schema()}},
+    }
+    for _ in range(2):
+        try:
+            return shape.model_validate_json(post("/v2/chat/completions", json=request)["choices"][0]["message"]["content"])
+        except Refused:
+            break
+        except (ValidationError, LookupError, TypeError):
+            log.error("Sarvam answered in the wrong shape")
+    raise failed()

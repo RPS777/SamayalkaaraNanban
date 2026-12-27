@@ -41,7 +41,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 **Partial**
 - Home shows only a status card ("Nanban's kitchen is open."). Cook and Budget say "Coming soon."
 - `DELETE /v1/account` answers 204 but **deletes nothing yet**.
-- The Add groceries heading says "Say it, check it, save it.", but only typing works.
+- **Voice groceries (5) are built.** A spoken packet of something weighed, such as milk, is highlighted but can be saved. In feature 7, treat an item whose `unit_label` differs from its grocery's as having unknown grams.
 - **The ingredient list (6) is built.** The user ran `0004` and `0005` on Dec 27, and suggestions work in the real app. The Tamil names in `docs/ingredient-check.md` still need the team's check.
 - "Spoiled" removes everything left of an item. A part can't be thrown away.
 - The unsaved grocery list survives changing screens, but not a page refresh. The profile chat restarts if left halfway.
@@ -51,10 +51,11 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 **Last checks, Dec 27:** pytest `105 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
-**Not tested:** a real phone, the live site, any Sarvam call, Tamil and Hindi screens. A few Kitchen messages were reworded after the last browser test.
+**Not tested:** a real phone, the live site, real voices with Sarvam, Tamil and Hindi screens. A few Kitchen messages were reworded after the last browser test.
 
 **Waiting on the user or team**
-- `SARVAM_API_KEY` was filled in on Dec 27, but no Sarvam call has been tried yet.
+- **Sarvam's dashboard, before recording real people:** the account owner should set Settings > Workspace > Data policy to no retention, and turn off Settings > Organisation > General > Model training. Until a period is set, Sarvam keeps the data indefinitely. Not confirmed yet.
+- More real voices for voice groceries. One person tried it in Tamil on Dec 27. The mistakes found are fixed.
 - The team's check of the Tamil names in `docs/ingredient-check.md`. `0005` has been run, so corrections go in a new numbered file.
 - The shelf life numbers marked "ours" in `docs/ingredient-check.md` are our own guesses and need a check.
 - Someone to check Tamil names and screens (the team can), and someone who reads Hindi (nobody yet).
@@ -115,7 +116,7 @@ The base address is `https://api.sarvam.ai`. The key goes in the header `api-sub
 | Job | Call | Notes |
 |---|---|---|
 | Speech to text | `POST /speech-to-text`, `saaras:v4` | Up to 30 s. WebM and MP4 accepted. `language_code=unknown` detects the language. `keyterms` takes up to 50 words. ₹0.49 a minute |
-| Chat | `POST /v2/chat/completions`, `sarvam-105b` | `response_format` with `json_schema` and `strict: true`. Thinking is **on** by default: send `reasoning_effort: null` for speed. Always set `max_tokens` |
+| Chat | `POST /v2/chat/completions`, `sarvam-105b` | `response_format` with `json_schema` and `strict: true`. Send `reasoning_effort: "none"`. With `null` it once rambled until it was cut off. Always set `max_tokens` |
 | Translate | `POST /translate`, `mayura:v1` | `modern-colloquial` mode, 1,000 characters a request, ₹2 per 1,000 |
 | Text to speech | `POST /text-to-speech`, `bulbul:v4-flash` | Name the model, or v3 is used. Returns base64. Voices belong to one language. ₹2 per 1,000 characters |
 | Decisions | `POST /v2/systemone`, `sarvam-prism` | Probabilities, no text |
@@ -149,6 +150,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/auth.py` | Checks logins, loads `backend/.env`, gives `User(id, token)` |
 | `app/database.py` | `Database` and `SignedIn`, for use in endpoints |
 | `app/kitchen.py` | Save, sort, edit, finish, throw and delete groceries. Copy this pattern |
+| `app/sarvam.py`, `app/spoken.py` | The only file that calls Sarvam, and the rules that turn speech into a list to check |
 | `app/ingredients.py` | Reads the ingredient list from the database, finds a grocery by name in any language, and holds the allergy word list for feature 7 |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
 | `app/samples.py` | Made-up answers. Remove each part as it becomes real |
@@ -161,7 +163,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 |---|---|
 | `App.tsx` | Welcome, then the profile chat, then the app. Holds the profile and the unsaved grocery list |
 | `auth/auth.ts` | The only file that uses Supabase |
-| `api/client.ts` | The only file that calls FastAPI. Renews the login once after a 401. Gives up after 10 seconds, too short for Sarvam calls |
+| `api/client.ts` | The only file that calls FastAPI. Renews the login once after a 401. Gives up after 10 seconds, or 60 for uploads |
 | `api/types.ts` | Generated. Never edit by hand |
 | `text/en.ts` | Every visible word |
 | `screens/` | One file per screen |
@@ -251,8 +253,8 @@ It handles only profiles and groceries, and it allows some things real Postgres 
 1. Done on Dec 27: the user said yes to building. Still ask before starting each feature.
 2. **Language picker: built.** Choosing Tamil is saved now, with a note that Tamil screens are coming (the user's choice). Next is step 3.
 3. **Ingredient list (6): built,** and in the real database. Corrections to names or numbers go in a new numbered file.
-4. **Ask the user to add `SARVAM_API_KEY`** to `backend/.env`, then restart the backend.
-5. **Voice (5).** It also creates `backend/app/sarvam.py`, which every later Sarvam feature uses. Measure reply times and note them in a new `docs/sarvam-tests.md`.
+4. `SARVAM_API_KEY`: added, and it works.
+5. **Voice (5): built.** Every later Sarvam feature uses `backend/app/sarvam.py`. Results are in `docs/sarvam-tests.md`. Our code finds every price and date in the words itself, because the AI makes some up or gives them to the wrong item. Expect the same in dishes. Chat allows 60 requests a minute for the whole app.
 6. **Dishes and nutrition (7).** `backend/app/safety.py` is the most important file to test.
 7. **"I cooked this" and outside food (8).** The user runs migration `0006` before testing.
 8. **Cook with me (9),** then **budget (10),** **taste (11),** **photo (12),** and **home, privacy, delete account and sample kitchen (14).**

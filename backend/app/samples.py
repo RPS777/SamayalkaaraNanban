@@ -18,14 +18,6 @@ def uid(n: int) -> UUID:
     return UUID(f"00000000-0000-4000-8000-{n:012d}")
 
 
-VOICE_DRAFT = DraftList(
-    heard="1 kg rice for 60 rupees, half a litre of milk for 30 expiring Tuesday, and 1 kg onions.",
-    items=[
-        DraftItem(name="Rice", category="grains_dal", unit="g", quantity=1000, price=60, expires_on="2027-09-30", expiry_is_approx=True, allergens=[]),
-        DraftItem(name="Milk", category="dairy_eggs", unit="ml", quantity=500, price=30, expires_on="2026-12-29", allergens=["milk"]),
-        DraftItem(name="Onions", category="vegetables", unit="g", quantity=1000, price=None, expires_on="2027-01-10", expiry_is_approx=True, allergens=[], check_fields=["price"]),
-    ],
-)
 PHOTO_DRAFT = DraftList(heard=None, items=[
     DraftItem(name="Curd", category="dairy_eggs", unit="g", quantity=400, price=40, expires_on="2026-12-27", allergens=["milk"], check_fields=["expires_on"],
               label_per_100g={"kcal": 62, "protein_g": 3.1, "carbs_g": 4.7, "fat_g": 3.4, "fibre_g": 0}),

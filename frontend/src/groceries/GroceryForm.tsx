@@ -13,9 +13,15 @@ const SHELF_LIVES = [2, 7, 30, 180] as const
 export type Known = Schemas['KnownGrocery']
 export type Details = Pick<Schemas['Item'], 'name' | 'category' | 'unit' | 'unit_label' | 'price' | 'expires_on' | 'expiry_is_approx'> & { quantity: number }
 
+/** Spoken groceries can miss their amount or unit until someone fixes them. */
+export type Start = Omit<Details, 'quantity' | 'unit'> & { quantity: number | null; unit: Details['unit'] | null }
+export type CheckField = Schemas['DraftItem']['check_fields'][number]
+
 type Props = {
   known: Known[]
-  start?: Details
+  start?: Start
+  /** Details to point at, because they are missing or unclear. */
+  check?: CheckField[]
   /** For an item already in the kitchen: its unit can't change, and it can't have more left than was bought. */
   bought?: number
   busy?: boolean
@@ -26,17 +32,17 @@ type Props = {
 }
 
 /** The details of one grocery. Used to add one, to fix one in the list, and to change one in the kitchen. */
-export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit, onCancel, onName }: Props) {
-  const typedStart = start && toTyped(start.quantity, start.unit)
+export function GroceryForm({ known, start, check = [], bought, busy, submitLabel, onSubmit, onCancel, onName }: Props) {
+  const typedStart = start?.quantity != null && start.unit ? toTyped(start.quantity, start.unit) : null
   const [name, setName] = useState(start?.name ?? '')
-  const [amount, setAmount] = useState(typedStart ? String(typedStart.amount) : '')
-  const [unit, setUnit] = useState<TypedUnit>(typedStart?.unit ?? 'g')
+  const [amount, setAmount] = useState(String(typedStart?.amount ?? start?.quantity ?? ''))
+  const [unit, setUnit] = useState<TypedUnit | ''>(typedStart?.unit ?? (start ? (start.unit ?? '') : 'g'))
   const [price, setPrice] = useState(start?.price == null ? '' : String(start.price))
   const [date, setDate] = useState(start?.expires_on ?? '')
   const [isApprox, setIsApprox] = useState(start?.expiry_is_approx ?? false)
   const [category, setCategory] = useState(start?.category ?? 'other')
   // What the person chose themselves is never replaced by a suggestion
-  const [chosen, setChosen] = useState({ unit: Boolean(start), date: Boolean(start?.expires_on), category: Boolean(start) })
+  const [chosen, setChosen] = useState({ unit: Boolean(start?.unit), date: Boolean(start?.expires_on), category: Boolean(start) })
   const [problem, setProblem] = useState<keyof typeof text.problems | null>(null)
   const listId = useId()
   const problemId = useId()
@@ -64,18 +70,20 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
     event.preventDefault()
     const typedAmount = readNumber(amount)
     const typedPrice = price.trim() ? readNumber(price) : null
-    const quantity = typedAmount === null ? 0 : toStored(typedAmount, unit)
+    const quantity = typedAmount === null ? 0 : unit ? toStored(typedAmount, unit) : typedAmount
     const found: typeof problem = !name.trim()
       ? 'name'
       : quantity < 0.01 || quantity > 999_999
         ? 'amount'
-        : bought !== undefined && quantity > bought
+        : !unit
+          ? 'unit'
+          : bought !== undefined && quantity > bought
           ? 'tooMuch'
           : price.trim() && (typedPrice === null || typedPrice > 999_999)
             ? 'price'
             : null
     setProblem(found)
-    if (found) return
+    if (found || !unit) return
     const stored = typedUnits[unit].stored
     onSubmit({
       name: name.trim(),
@@ -96,7 +104,7 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-5 text-ink">
-      <Field label={text.name}>
+      <Field label={text.name} check={check.includes('name')}>
         <input value={name} onChange={(e) => changeName(e.target.value)} list={listId} maxLength={80} autoComplete="off" className={box} {...bad('name')} />
         <datalist id={listId}>
           {known.map((grocery) => (
@@ -108,10 +116,13 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label={bought === undefined ? text.amount : text.amountLeft(amountInWords(bought, typedUnits[unit].stored, start?.unit_label))}>
+        <Field
+          label={bought === undefined || !unit ? text.amount : text.amountLeft(amountInWords(bought, typedUnits[unit].stored, start?.unit_label))}
+          check={check.includes('quantity')}
+        >
           <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={box} {...bad(problem === 'tooMuch' ? 'tooMuch' : 'amount')} />
         </Field>
-        <Field label={text.unit}>
+        <Field label={text.unit} check={check.includes('unit')}>
           <select
             value={unit}
             onChange={(e) => {
@@ -119,7 +130,9 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
               setChosen({ ...chosen, unit: true })
             }}
             className={box}
+            {...bad('unit')}
           >
+            {!unit && <option value="">{text.chooseUnit}</option>}
             {(Object.keys(typedUnits) as TypedUnit[])
               .filter((key) => bought === undefined || typedUnits[key].stored === start?.unit)
               .map((key) => (
@@ -131,7 +144,7 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
         </Field>
       </div>
 
-      <Field label={text.price}>
+      <Field label={text.price} check={check.includes('price')}>
         <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" autoComplete="off" className={box} {...bad('price')} />
       </Field>
 
@@ -158,7 +171,7 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
             )
           })}
         </div>
-        <Field label={text.exactDate}>
+        <Field label={text.exactDate} check={check.includes('expires_on')}>
           <input type="date" value={isApprox ? '' : date} onChange={(e) => chooseDate(e.target.value, false)} className={box} />
         </Field>
       </fieldset>
@@ -199,10 +212,12 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
   )
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, check, children }: { label: string; check?: boolean; children: ReactNode }) {
   return (
     <label className="grid content-start gap-1.5 text-[17px] text-sub">
-      {label}
+      <span>
+        {label} {check && <span className="font-medium text-alert">{text.checkThis}</span>}
+      </span>
       <span className="text-lg text-ink">{children}</span>
     </label>
   )

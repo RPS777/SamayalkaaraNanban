@@ -79,7 +79,7 @@ export interface paths {
         put?: never;
         /**
          * Read Grocery Voice
-         * @description Turn speech into a list to check. Stores nothing.
+         * @description Turn speech into a list to check. Stores nothing. 422 with nothing_heard means: ask them to say it again.
          */
         post: operations["readGroceryVoice"];
         delete?: never;

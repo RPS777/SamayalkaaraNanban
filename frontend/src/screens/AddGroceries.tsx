@@ -1,17 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { saveItems } from '../api/client'
+import { readSpokenGroceries, saveItems } from '../api/client'
 import { Screen } from '../components/Screen'
 import { amountInWords, rupees } from '../groceries/amounts'
 import { lastDayInWords } from '../groceries/dates'
-import { GroceryForm, type Details } from '../groceries/GroceryForm'
+import { GroceryForm, type CheckField, type Details, type Start } from '../groceries/GroceryForm'
 import { useKnown } from '../groceries/useKnown'
 import { words as en } from '../text'
+import { MicButton } from '../voice/MicButton'
 
 const text = en.groceries
-export type Draft = Details & { id: string }
+export type Draft = Start & { id: string; added_by: 'typed' | 'voice'; check: CheckField[] }
+type Complete = Draft & Pick<Details, 'quantity' | 'unit'>
 
-type Props = { list: Draft[]; onList: (list: Draft[]) => void }
+const isComplete = (draft: Draft): draft is Complete => Boolean(draft.name) && draft.quantity !== null && draft.unit !== null
+
+type Props = { list: Draft[]; onList: Dispatch<SetStateAction<Draft[]>> }
+
+/** Orange when a detail is missing or unclear. */
+const alertIf = (draft: Draft, ...fields: CheckField[]) =>
+  fields.some((field) => draft.check.includes(field)) || (fields.includes('price') && draft.price == null) ? 'text-alert' : ''
 
 /** Build a list, check it, then save it all at once. The list is kept in App, so changing screens doesn't lose it. */
 export function AddGroceries({ list, onList }: Props) {
@@ -19,21 +27,50 @@ export function AddGroceries({ list, onList }: Props) {
   const known = useKnown()
   const [editing, setEditing] = useState<string | null>(null)
   const [halfTyped, setHalfTyped] = useState('')
-  const [saving, setSaving] = useState<'no' | 'busy' | 'failed' | 'notAdded'>('no')
+  const [saving, setSaving] = useState<'no' | 'busy' | 'failed' | 'notAdded' | 'incomplete'>('no')
+  const [heard, setHeard] = useState('')
+  const [timesSpoken, setTimesSpoken] = useState(0)
+  const listTop = useRef<HTMLElement>(null)
+
+  // After the new items are drawn. On a phone the list is below the form, so people wouldn't see them.
+  useEffect(() => {
+    if (timesSpoken) listTop.current?.scrollIntoView({ block: 'start' })
+  }, [timesSpoken])
 
   function add(details: Details) {
     // The ID is made once, so saving again after a lost connection never stores an item twice
-    onList([...list, { ...details, id: crypto.randomUUID() }])
+    onList((now) => [...now, { ...details, id: crypto.randomUUID(), added_by: 'typed', check: [] }])
     setHalfTyped('')
     setSaving('no')
   }
 
+  async function addSpoken(clip: Blob) {
+    const { heard, items } = await readSpokenGroceries(clip)
+    const spoken = items.map(({ name, category, quantity, unit, unit_label, price, expires_on, expiry_is_approx, check_fields }) => ({
+      ...{ category, quantity, unit, price, expires_on, expiry_is_approx, check: check_fields },
+      name: name ?? '',
+      unit_label: unit_label ?? null,
+      id: crypto.randomUUID(),
+      added_by: 'voice' as const,
+    }))
+    onList((now) => [...now, ...spoken])
+    setHeard(heard ?? '')
+    setSaving('no')
+    setTimesSpoken((times) => times + 1)
+  }
+
   async function save() {
     if (halfTyped.trim()) return setSaving('notAdded')
+    if (!list.every(isComplete)) return setSaving('incomplete')
     setSaving('busy')
     try {
-      await saveItems(list.map((draft) => ({ ...draft, added_by: 'typed' as const })))
-      onList([])
+      await saveItems(
+        list.map(({ id, name, category, quantity, unit, unit_label, price, expires_on, expiry_is_approx, added_by }) => ({
+          id, name, category, quantity, unit, unit_label, price, expires_on, expiry_is_approx, added_by,
+        })),
+      )
+      // Only what was saved leaves the list, in case something spoken arrived meanwhile
+      onList((now) => now.filter(({ id }) => !list.some((saved) => saved.id === id)))
       navigate('/kitchen', { state: { saved: list.length } })
     } catch {
       setSaving('failed')
@@ -42,14 +79,22 @@ export function AddGroceries({ list, onList }: Props) {
 
   return (
     <Screen heading="add">
+      <div className="mb-8 max-w-2xl">
+        <MicButton onClip={addSpoken} />
+      </div>
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
         {/* A new key after each item gives an empty form */}
         <GroceryForm key={list.length} known={known} submitLabel={text.add} onSubmit={add} onName={setHalfTyped} />
 
-        <section aria-labelledby="your-list">
+        <section ref={listTop} aria-labelledby="your-list" className="scroll-mt-24">
           <h2 id="your-list" className="mb-3 text-2xl font-medium text-ink">
             {text.yourList(list.length)}
           </h2>
+          {heard && (
+            <p role="status" className="mb-3 text-[17px] break-words">
+              {text.heard} “{heard}”
+            </p>
+          )}
           {list.length === 0 ? (
             <p>{text.emptyList}</p>
           ) : (
@@ -62,9 +107,11 @@ export function AddGroceries({ list, onList }: Props) {
                         <GroceryForm
                           known={known}
                           start={draft}
+                          check={draft.check}
                           submitLabel={text.done}
                           onSubmit={(details) => {
-                            onList(list.map((other) => (other.id === draft.id ? { ...details, id: draft.id } : other)))
+                            onList((now) => now.map((other) => (other.id === draft.id ? { ...other, ...details, check: [] } : other)))
+                            setSaving('no')
                             setEditing(null)
                           }}
                           onCancel={() => setEditing(null)}
@@ -72,11 +119,14 @@ export function AddGroceries({ list, onList }: Props) {
                       </div>
                     ) : (
                       <>
-                        <p className="font-medium break-words">{draft.name}</p>
+                        <p className={`font-medium break-words ${alertIf(draft, 'name')}`}>{draft.name || text.noName}</p>
                         <p className="text-[17px] text-sub">
-                          {amountInWords(draft.quantity, draft.unit, draft.unit_label)} ·{' '}
-                          <span className={draft.price == null ? 'text-alert' : ''}>{draft.price == null ? text.noPrice : rupees(draft.price)}</span> ·{' '}
-                          <span className={draft.expires_on ? '' : 'text-alert'}>{lastDayInWords(draft.expires_on, draft.expiry_is_approx)}</span>
+                          <span className={alertIf(draft, 'quantity', 'unit')}>
+                            {draft.quantity === null || !draft.unit ? text.noAmount : amountInWords(draft.quantity, draft.unit, draft.unit_label)}
+                          </span>{' '}
+                          ·{' '}
+                          <span className={alertIf(draft, 'price')}>{draft.price == null ? text.noPrice : rupees(draft.price)}</span> ·{' '}
+                          <span className={draft.expires_on ? alertIf(draft, 'expires_on') : 'text-alert'}>{lastDayInWords(draft.expires_on, draft.expiry_is_approx)}</span>
                         </p>
                         <div className="flex gap-6">
                           <button type="button" onClick={() => setEditing(draft.id)} aria-label={`${text.change} ${draft.name}`} className="min-h-12 underline underline-offset-4">
@@ -84,7 +134,10 @@ export function AddGroceries({ list, onList }: Props) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => onList(list.filter((other) => other.id !== draft.id))}
+                            onClick={() => {
+                              onList((now) => now.filter((other) => other.id !== draft.id))
+                              setSaving('no')
+                            }}
                             aria-label={`${text.remove} ${draft.name}`}
                             className="min-h-12 underline underline-offset-4"
                           >
@@ -96,9 +149,9 @@ export function AddGroceries({ list, onList }: Props) {
                   </li>
                 ))}
               </ul>
-              {(saving === 'failed' || saving === 'notAdded') && (
+              {(saving === 'failed' || saving === 'notAdded' || saving === 'incomplete') && (
                 <p role="alert" className="mt-4 text-alert">
-                  {saving === 'failed' ? text.notSaved : text.notAdded(halfTyped.trim())}
+                  {saving === 'failed' ? text.notSaved : saving === 'incomplete' ? text.incomplete : text.notAdded(halfTyped.trim())}
                 </p>
               )}
               <button

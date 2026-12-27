@@ -16,9 +16,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from httpx import TransportError
 from postgrest import APIError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import ingredients, kitchen, samples as s
+from . import ingredients, kitchen, samples as s, spoken
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
@@ -139,10 +140,10 @@ def delete_account() -> None:
 
 # ---------- Groceries ----------
 @api.post("/groceries/voice", tags=["Groceries"], operation_id="readGroceryVoice", responses=errors(413, *AI))
-async def read_grocery_voice(audio: Audio) -> DraftList:
-    """Turn speech into a list to check. Stores nothing."""
-    await read_upload(audio, MAX_AUDIO, "audio")
-    return s.VOICE_DRAFT
+async def read_grocery_voice(audio: Audio, database: Database) -> DraftList:
+    """Turn speech into a list to check. Stores nothing. 422 with nothing_heard means: ask them to say it again."""
+    sound = await read_upload(audio, MAX_AUDIO, "audio")
+    return await run_in_threadpool(spoken.read_groceries, database, sound, audio.content_type or "audio/webm")
 
 
 @api.post("/groceries/photo", tags=["Groceries"], operation_id="readGroceryPhoto", responses=errors(413, *AI))

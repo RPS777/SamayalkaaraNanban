@@ -7,6 +7,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qsl, urlparse
 
+import httpx
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -129,6 +130,7 @@ _server = HTTPServer(("127.0.0.1", 0), KeyServer)
 threading.Thread(target=_server.serve_forever, daemon=True).start()
 PROJECT = f"http://127.0.0.1:{_server.server_port}"
 os.environ["SUPABASE_PUBLISHABLE_KEY"] = "sb_publishable_test"
+os.environ["SARVAM_API_KEY"] = "pretend-key"  # so tests can never use the real one
 os.environ["SUPABASE_URL"] = PROJECT  # set before the app starts, so tests never use the real project
 
 
@@ -139,7 +141,39 @@ def make_token(key=KEY, algorithm="ES256", kid="test-key", remove=(), **changes)
     return jwt.encode({k: v for k, v in claims.items() if k not in remove}, key, algorithm, headers={"kid": kid})
 
 
-from app import ingredients  # noqa: E402  needs the settings above
+from app import ingredients, sarvam  # noqa: E402  needs the settings above
+
+
+class PretendSarvam:
+    """Answers in order. The last answer repeats. Never touches the internet."""
+
+    def __init__(self):
+        self.speech = [(200, {"transcript": "1 kilo rice 60 rupees", "language_code": "en-IN"})]
+        self.chat = [(200, spoken_answer(spoken_item("Rice", amount=1, unit="kg", price=60)))]
+        self.requests: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        answers = self.speech if request.url.path == "/speech-to-text" else self.chat
+        status, body = answers.pop(0) if len(answers) > 1 else answers[0]
+        if isinstance(status, Exception):
+            raise status
+        return httpx.Response(status, json=body)
+
+
+def spoken_item(name="Rice", **said) -> dict:
+    return {"name_as_said": name, "english_name": name, "local_name": name, **said}
+
+
+def spoken_answer(*items, expiries=()) -> dict:
+    return {"choices": [{"message": {"content": json.dumps({"items": items, "expiries": expiries})}}]}
+
+
+@pytest.fixture(autouse=True)
+def pretend_sarvam(monkeypatch):
+    pretend = PretendSarvam()
+    monkeypatch.setattr(sarvam, "connection", httpx.Client(base_url="https://sarvam.test", transport=httpx.MockTransport(pretend)))
+    return pretend
 
 
 @pytest.fixture
