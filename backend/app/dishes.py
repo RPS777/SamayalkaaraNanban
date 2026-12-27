@@ -400,6 +400,26 @@ def minutes_in(steps: list[str]) -> int:
     return sum(int(m[2] or m[1]) * (60 if m[3].lower() == "hour" else 1) for step in steps for m in MINUTES.finditer(step))
 
 
+NUMBER_WORDS = {"a": 1, "an": 1, "half an": 0.5, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30}
+AMOUNT = rf"(?:\d+(?:\.\d+)?|{'|'.join(sorted(NUMBER_WORDS, key=len, reverse=True))})"
+TIMES = re.compile(rf"(?<![\w.])(every |each )?(?:{AMOUNT}\s*(?:-|–|to|or)\s*)?({AMOUNT})[\s-]*(min(?:ute)?s?|hours?)\b(?:\s*(?:and\s*)?({AMOUNT})\s*min(?:ute)?s?\b)?", re.IGNORECASE)
+LONGEST_TIMER = 180  # minutes. Nobody keeps the app open while chickpeas soak all night
+
+
+def timers_in(step: str) -> list[int]:
+    """The times one English step names, in minutes. For "5 to 7 minutes", 7. Not "stir every 2 minutes"."""
+    def number(text: str | None) -> float:
+        return NUMBER_WORDS.get(text.lower()) or float(text) if text else 0
+
+    found = []
+    for every, amount, unit, more in TIMES.findall(step):
+        minutes = number(amount) * 60 + number(more) if unit.lower().startswith("h") else number(amount)
+        if not every and 1 <= minutes <= LONGEST_TIMER:
+            found.append(round(minutes))
+    return list(dict.fromkeys(found))
+
+
 def whole_pieces(choice: Choice, grams: float) -> float:
     """Nobody can cook 1.1 eggs. Rounds to whole eggs, and to halves of other things when that hardly changes the dish."""
     row = choice.row
@@ -583,7 +603,7 @@ def show(cook: Cook, row: dict) -> Dish:
     return Dish(
         id=row["id"], name=local.get("name", row["name"]), language=cook.language if "steps" in local else "en-IN", servings=row["servings"], minutes=row["minutes"], taste=row["taste"],
         ingredients=lines, steps=local.get("steps", row["steps"]), per_serving={**{name: row[name] for name in FIELDS}, "tag": row["nutrition_tag"]},
-        taste_check=TasteCheck(result="ok", message=None), notes=notes,
+        taste_check=TasteCheck(result="ok", message=None), notes=notes, step_minutes=[timers_in(step) for step in row["steps"]],
     )
 
 

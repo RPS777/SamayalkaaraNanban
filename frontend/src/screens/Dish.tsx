@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getDish, problemCode, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { CookedCheck } from '../cook/CookedCheck'
 import { amountOf, gramsOf, kcalOf, noteInWords } from '../cook/inWords'
+import { unlockSound } from '../cook/sound'
 import { rupees } from '../groceries/amounts'
 import { words as en } from '../text'
 
@@ -18,7 +19,8 @@ export function Dish({ onCooked }: { onCooked: () => void }) {
 
 function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
   const [dish, setDish] = useState<Found>('loading')
-  const [checking, setChecking] = useState(false)
+  const finished = Boolean((useLocation().state as { finished?: boolean } | null)?.finished) // coming from the last step
+  const [checking, setChecking] = useState(finished)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -74,6 +76,12 @@ function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
         </ul>
       )}
 
+      {!checking && (
+        <Link to={`/cook/${id}/steps`} onClick={unlockSound} className="mt-6 flex h-15 w-full max-w-2xl items-center justify-center rounded-full bg-accent text-xl font-medium text-on-accent">
+          {en.cooking.start}
+        </Link>
+      )}
+
       <div className="mt-7 grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
         <section aria-labelledby="goes-in">
           <h2 id="goes-in" className="text-2xl font-medium text-ink">
@@ -122,7 +130,7 @@ function Recipe({ id, onCooked }: { id: string; onCooked: () => void }) {
           onCancel={() => setChecking(false)}
         />
       ) : (
-        <button type="button" onClick={() => setChecking(true)} className="mt-9 h-15 w-full max-w-2xl rounded-full bg-accent text-xl font-medium text-on-accent">
+        <button type="button" onClick={() => setChecking(true)} className="mt-9 h-15 w-full max-w-2xl rounded-full border border-sub text-xl font-medium text-ink">
           {text.cooked}
         </button>
       )}

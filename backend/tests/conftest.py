@@ -1,4 +1,5 @@
 """A stand-in for Supabase's login keys and database, so tests need no internet and no real accounts."""
+import base64
 import json
 import os
 import threading
@@ -183,6 +184,7 @@ class PretendSarvam:
     def __init__(self):
         self.speech = [(200, {"transcript": "1 kilo rice 60 rupees", "language_code": "en-IN"})]
         self.chat = [(200, spoken_answer(spoken_item("Rice", amount=1, unit="kg", price=60)))]
+        self.sound = [(200, {"audios": [base64.b64encode(b"mp3 sound").decode()]})]
         self.translate = None  # a function from English text to the answer
         self.requests: list[httpx.Request] = []
 
@@ -190,7 +192,7 @@ class PretendSarvam:
         self.requests.append(request)
         if request.url.path == "/translate" and self.translate:
             return httpx.Response(200, json={"translated_text": self.translate(json.loads(request.content)["input"])})
-        answers = self.speech if request.url.path == "/speech-to-text" else self.chat
+        answers = {"/speech-to-text": self.speech, "/text-to-speech": self.sound}.get(request.url.path, self.chat)
         status, body = answers.pop(0) if len(answers) > 1 else answers[0]
         if isinstance(status, Exception):
             raise status

@@ -122,7 +122,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 6 | Starter ingredient list | Dec 27 | Built on Dec 27 with 83 groceries, tested on a local Postgres and the practice setup. Files `0004` and `0005` were run in Supabase on Dec 27. **Waiting for:** the team's check of the Tamil names |
 | 7 | Dish suggestions and nutrition | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. Results are in `docs/sarvam-tests.md`. **Still to try:** the real app, a phone, a real voice for the wish, and comparing 10 dishes with trusted calorie values |
 | 8 | "I cooked this" and outside food, with a separate list of kitchen basics | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. **Waiting for:** file `0006` to be run in Supabase, then a try in the real app |
-| 9 | Cook with me | Dec 28 | |
+| 9 | Cook with me, with a timer and free questions | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. **Waiting for:** the team to choose the voices and check three Tamil safety sentences in `backend/app/ask.py`. **Still to try:** the real app, and a phone |
 | 10 | Budget | Dec 28 | |
 | 11 | Taste control | Dec 28 | |
 | 12 | Add by photo | Dec 28 | |
@@ -147,7 +147,7 @@ Every feature is now planned. They are built one at a time in this order, which 
 11. Tamil, then Hindi, hidden until checked (rest of 13)
 12. Go online (2), then a clear block of time for phone fixes, because the mic and camera can't be tried on a phone before that
 
-**If time runs short, drop photo first, then free questions while cooking.**
+**If time runs short, drop photo first.** Free questions while cooking are already built.
 
 **Database files.** Several features need changes, so they are grouped into two sittings for the person who runs them:
 

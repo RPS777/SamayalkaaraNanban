@@ -7,6 +7,7 @@ import { forgetKeptList, keepList, keptList } from './groceries/keepList'
 import { AddGroceries, type Draft } from './screens/AddGroceries'
 import { Budget } from './screens/Budget'
 import { Cook, type Cooking } from './screens/Cook'
+import { CookWithMe } from './screens/CookWithMe'
 import { Dish } from './screens/Dish'
 import { Home } from './screens/Home'
 import { Kitchen } from './screens/Kitchen'
@@ -65,6 +66,7 @@ function SignedIn({ email }: { email: string }) {
           <Route path="kitchen" element={<Kitchen />} />
           <Route path="cook" element={<Cook cooking={cooking} onCooking={setCooking} />} />
           <Route path="cook/:id" element={<Dish onCooked={() => setCooking({ wish: '', found: null, seen: [] })} />} />
+          <Route path="cook/:id/steps" element={<CookWithMe />} />
           <Route path="budget" element={<Budget />} />
           <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />
           <Route path="add" element={<AddGroceries list={groceryList} onList={setGroceryList} />} />

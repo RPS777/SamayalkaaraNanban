@@ -30,8 +30,8 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Delete a mistake | `DELETE /items/{id}` | Nothing | |
 | Suggest dishes | `POST /dishes/suggest` | Up to 3 dishes, or a short shopping list | yes |
 | Open a dish | `GET /dishes/{id}` | Dish | |
-| Hear a step | `GET /dishes/{id}/steps/{n}/audio` | Sound | yes |
-| Ask while cooking | `POST /dishes/{id}/ask` | Answer | yes |
+| Hear a step | `GET /dishes/{id}/steps/{n}/audio?language=ta-IN` | MP3, in the language the screen shows. Kept on the phone for a day | yes |
+| Talk while cooking | `POST /dishes/{id}/ask` | `kind`: next, repeat, stop or answer. An answer has its words and MP3 | yes, but not for typed commands |
 | Speak a wish | `POST /voice/text` | Text | yes |
 | "I cooked this" | `POST /meals/cook` | Meal and today's totals | |
 | Guess outside food | `POST /meals/outside/guess` | Calories and taste to check. Nothing saved | yes |
@@ -76,13 +76,14 @@ If the app goes to real users later, add daily limits then.
 - **Opening a dish** checks stock, diet and allergies again. If it no longer fits the profile, the answer is 404.
 - **Undo** works until midnight, India time. Codes: `meal_too_old`, and `item_thrown` if something from the meal was thrown away since. Things bought for the dish stay in the kitchen.
 - **Outside food** with no calories is counted in `meals_without_kcal`, never as zero. A guess of 0 or above 3,000 is refused.
+- **Questions while cooking** are answered in English, checked, then translated and spoken. Our rules refuse an answer that names a food the person can't have, that isn't at home, or that has expired. After two tries a fixed sentence is given. Doubtful food always gets "throw it away". Fixed sentences are translated by hand.
+- **`step_minutes`** has the times each step names, read by our code. The timer uses them. Nothing over 3 hours.
 - **`about_price`** comes from what the person paid last time, never from AI. Unknown is `null`.
 
 ## Planned changes, approved Dec 27
 
 Not built yet. `contracts.py` changes when each feature is built.
 
-- **Ask while cooking** also answers with next, repeat or stop. Step sound is MP3.
 - **A dish** gets a "may contain nuts" note (photo, 12), and its taste can be corrected (11).
 - **Budget** splits groceries and outside food. `money_saved` is removed.
 - **Profile** gets which tastes are counted.

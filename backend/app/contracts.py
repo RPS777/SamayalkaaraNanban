@@ -256,6 +256,7 @@ class Dish(Model):
     steps: list[str]
     per_serving: Nutrition
     taste_check: TasteCheck
+    step_minutes: list[list[int]] = Field([], description="For each step, the times it names, for the timer. Read by our code from the English text")
     notes: list[DishNote] = []
 
 
@@ -274,8 +275,11 @@ class Suggestions(Model):
 
 
 class Answer(Model):
-    heard: str | None = Field(description="What the user asked. Null if it was typed")
-    answer: str
+    heard: str | None = Field(None, description="What the user said. Null if it was typed")
+    kind: Literal["next", "repeat", "stop", "answer"] = Field(description="The first three are commands, with no answer. Stop means stop talking")
+    answer: str | None = None
+    language: Language = Field("en-IN", description="The answer's language")
+    sound: str | None = Field(None, description="The answer read aloud: MP3 as base64. Null if the voice failed")
 
 
 class Transcript(Model):

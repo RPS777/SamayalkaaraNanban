@@ -33,7 +33,7 @@ function send(method: string, path: string, body: unknown, token: string | null)
   })
 }
 
-async function ask<T>(method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+async function request(method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<Response> {
   let response = await send(method, path, body, await getToken())
   if (response.status === 401) {
     // The login may have just expired. Renew it once before giving up.
@@ -47,6 +47,11 @@ async function ask<T>(method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE', path:
     const answer = (await response.json().catch(() => null)) as Schemas['ErrorResponse'] | null
     throw new Refused(answer?.error.code)
   }
+  return response
+}
+
+async function ask<T>(...details: Parameters<typeof request>): Promise<T> {
+  const response = await request(...details)
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 
@@ -71,6 +76,17 @@ export const deleteItem = (id: string) => ask<undefined>('DELETE', `/v1/items/${
 /** Up to three dishes. Nothing in the kitchen changes. */
 export const suggestDishes = (request: Partial<Schemas['SuggestRequest']>) => ask<Schemas['Suggestions']>('POST', '/v1/dishes/suggest', request)
 export const getDish = (id: string) => ask<Schemas['Dish']>('GET', `/v1/dishes/${id}`)
+/** One step read aloud. `language` is the dish's own. */
+export const getStepSound = async (id: string, step: number, language: Schemas['Dish']['language']) =>
+  (await request('GET', `/v1/dishes/${id}/steps/${step}/audio?language=${language}`)).blob()
+/** A recording or typed words: "next", "repeat", "stop", or a question. Nothing is saved. */
+export function askWhileCooking(id: string, step: number, said: Blob | string) {
+  const form = new FormData()
+  form.append('step', String(step))
+  if (typeof said === 'string') form.append('text', said)
+  else form.append('audio', said, 'recording')
+  return ask<Schemas['Answer']>('POST', `/v1/dishes/${id}/ask`, form)
+}
 /** Send the same request_id again after a lost connection, and it is saved once. */
 export const cookDish = (meal: Schemas['CookRequest']) => ask<Schemas['MealSaved']>('POST', '/v1/meals/cook', meal)
 export const guessOutsideFood = (name: string) => ask<Schemas['OutsideGuess']>('POST', '/v1/meals/outside/guess', { name })

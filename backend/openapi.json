@@ -1261,7 +1261,7 @@
           "Cook"
         ],
         "summary": "Get Step Audio",
-        "description": "One step read aloud in the dish's language. Keep it on the phone, so Repeat is free.",
+        "description": "One step read aloud. Kept on the phone for a day, so Repeat is free.",
         "operationId": "getStepAudio",
         "security": [
           {
@@ -1291,13 +1291,38 @@
               "minimum": 1,
               "title": "Step"
             }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "en-IN",
+                "ta-IN",
+                "hi-IN",
+                "bn-IN",
+                "gu-IN",
+                "kn-IN",
+                "ml-IN",
+                "mr-IN",
+                "od-IN",
+                "pa-IN",
+                "te-IN"
+              ],
+              "type": "string",
+              "description": "The dish's language, as the screen shows it",
+              "default": "en-IN",
+              "title": "Language"
+            },
+            "description": "The dish's language, as the screen shows it"
           }
         ],
         "responses": {
           "200": {
             "description": "The step, spoken",
             "content": {
-              "audio/wav": {
+              "audio/mpeg": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -1364,7 +1389,7 @@
           "Cook"
         ],
         "summary": "Ask While Cooking",
-        "description": "A free question, such as 'I don't have curry leaves'. Send audio or text, not both.",
+        "description": "'Next', 'repeat', 'stop', or a free question, such as 'I don't have curry leaves'. Send audio or text, not both. Stores nothing.",
         "operationId": "askWhileCooking",
         "security": [
           {
@@ -2046,18 +2071,66 @@
               }
             ],
             "title": "Heard",
-            "description": "What the user asked. Null if it was typed"
+            "description": "What the user said. Null if it was typed"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "next",
+              "repeat",
+              "stop",
+              "answer"
+            ],
+            "title": "Kind",
+            "description": "The first three are commands, with no answer. Stop means stop talking"
           },
           "answer": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Answer"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en-IN",
+              "ta-IN",
+              "hi-IN",
+              "bn-IN",
+              "gu-IN",
+              "kn-IN",
+              "ml-IN",
+              "mr-IN",
+              "od-IN",
+              "pa-IN",
+              "te-IN"
+            ],
+            "title": "Language",
+            "description": "The answer's language",
+            "default": "en-IN"
+          },
+          "sound": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sound",
+            "description": "The answer read aloud: MP3 as base64. Null if the voice failed"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "heard",
-          "answer"
+          "kind"
         ],
         "title": "Answer"
       },
@@ -2126,7 +2199,7 @@
               }
             ],
             "title": "Audio",
-            "description": "A spoken question, up to 25 seconds"
+            "description": "A command or a question, up to 25 seconds"
           },
           "text": {
             "anyOf": [
@@ -2538,6 +2611,18 @@
           },
           "taste_check": {
             "$ref": "#/components/schemas/TasteCheck"
+          },
+          "step_minutes": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Step Minutes",
+            "description": "For each step, the times it names, for the timer. Read by our code from the English text",
+            "default": []
           },
           "notes": {
             "items": {

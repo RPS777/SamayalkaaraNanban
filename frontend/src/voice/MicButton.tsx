@@ -8,6 +8,8 @@ type Problem = keyof typeof text.problems
 
 type Props = {
   onClip: (clip: Blob) => Promise<void>
+  /** Before listening, such as to stop talking. */
+  onStart?: () => void
   /** What to say, when it isn't groceries. */
   asks?: { title: string; start: string; example: string; nothingHeard: string }
   /** Outlined, for a screen whose main button is another one. */
@@ -15,7 +17,7 @@ type Props = {
 }
 
 /** Tap to talk, tap to stop. `onClip` sends the recording and does something with the answer. */
-export function MicButton({ onClip, asks, quiet }: Props) {
+export function MicButton({ onClip, onStart, asks, quiet }: Props) {
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const mic = useRecorder(send, setProblem)
@@ -40,6 +42,7 @@ export function MicButton({ onClip, asks, quiet }: Props) {
         onClick={() => {
           if (recording) return mic.stop()
           setProblem(null)
+          onStart?.()
           mic.start()
         }}
         className={`flex min-h-18 w-full items-center justify-center gap-3 rounded-full px-6 text-xl font-medium disabled:opacity-60 ${recording ? 'bg-ink text-page' : quiet ? 'border border-sub text-ink' : 'bg-accent text-on-accent'}`}

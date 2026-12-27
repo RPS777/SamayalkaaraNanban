@@ -1,4 +1,6 @@
 """The only file that talks to Sarvam AI. The key, and what people say, never go in the log."""
+import base64
+import binascii
 import logging
 import os
 from typing import TypeVar
@@ -11,6 +13,9 @@ from .errors import ApiError
 log = logging.getLogger("uvicorn.error")
 connection = httpx.Client(base_url="https://api.sarvam.ai", timeout=httpx.Timeout(20, connect=5))
 Answer = TypeVar("Answer", bound=BaseModel)
+
+# Nanban's voice. Each v4 voice speaks one language. To change one, change it here
+VOICES = {"en-IN": "shubh_en_narration_gentle", "ta-IN": "vijay_ta_narration"}
 
 NOTHING_HEARD = ApiError(422, "nothing_heard", "I couldn't make that out. Try again, a little closer to the phone. Or type it.")
 
@@ -74,6 +79,18 @@ def translate(text: str, language: str) -> str:
         return str(post("/translate", json=request).get("translated_text") or "").strip()
     except Refused:
         raise failed() from None
+
+
+def text_to_speech(text: str, language: str) -> bytes:
+    """Text of up to 2,500 characters read aloud, as MP3."""
+    request = {"text": text, "language_code": language, "model": "bulbul:v4-flash", "speaker": VOICES[language], "output_audio_codec": "mp3"}
+    try:
+        sound = base64.b64decode(post("/text-to-speech", json=request)["audios"][0], validate=True)
+    except (Refused, LookupError, TypeError, binascii.Error):
+        raise failed() from None
+    if not sound:
+        raise failed()
+    return sound
 
 
 def ask(instructions: str, data: str, shape: type[Answer], max_tokens: int) -> Answer:

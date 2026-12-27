@@ -19,12 +19,12 @@ from postgrest import APIError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import dishes, ingredients, kitchen, meals, samples as s, sarvam, spoken
+from . import ask, dishes, ingredients, kitchen, meals, samples as s, sarvam, spoken
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
     Answer, Basic, Budget, CookRequest, Dish, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
-    KnownGroceries, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem,
+    KnownGroceries, Language, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem,
     Today, Transcript,
 )
 from .database import Database, SignedIn
@@ -225,27 +225,27 @@ def get_dish(dish_id: DishId, database: Database) -> Dish:
 
 
 @api.get("/dishes/{dish_id}/steps/{step}/audio", tags=["Cook"], operation_id="getStepAudio", response_class=Response,
-         responses={200: {"content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}, "description": "The step, spoken"},
+         responses={200: {"content": {"audio/mpeg": {"schema": {"type": "string", "format": "binary"}}}, "description": "The step, spoken"},
                     **errors(404, *AI)})
-def get_step_audio(dish_id: DishId, step: Annotated[int, Path(ge=1, le=30)], database: Database):
-    """One step read aloud in the dish's language. Keep it on the phone, so Repeat is free."""
-    if step > len(dishes.get(database, dish_id).steps):
-        raise ApiError(404, "not_found", "That step doesn't exist.")
-    return Response(s.beep(), media_type="audio/wav", headers={"Cache-Control": "private, max-age=86400"})
+def get_step_audio(
+    dish_id: DishId, step: Annotated[int, Path(ge=1, le=30)], database: Database,
+    language: Annotated[Language, Query(description="The dish's language, as the screen shows it")] = "en-IN",
+):
+    """One step read aloud. Kept on the phone for a day, so Repeat is free."""
+    return Response(ask.step_sound(database, dish_id, step, language), media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @api.post("/dishes/{dish_id}/ask", tags=["Cook"], operation_id="askWhileCooking", responses=errors(404, 413, *AI))
 async def ask_while_cooking(
-    dish_id: DishId, step: Annotated[int, Form(ge=1, le=30)],
-    audio: Annotated[UploadFile | None, File(description="A spoken question, up to 25 seconds")] = None,
+    dish_id: DishId, database: Database, step: Annotated[int, Form(ge=1, le=30)],
+    audio: Annotated[UploadFile | None, File(description="A command or a question, up to 25 seconds")] = None,
     text: Annotated[str | None, Form(max_length=300, description="Or a typed one")] = None,
 ) -> Answer:
-    """A free question, such as 'I don't have curry leaves'. Send audio or text, not both."""
+    """'Next', 'repeat', 'stop', or a free question, such as 'I don't have curry leaves'. Send audio or text, not both. Stores nothing."""
     if (audio is None) == (text is None):
         raise ApiError(422, "bad_request", "Send either a recording or a typed question.", "audio")
-    if audio:
-        await read_upload(audio, MAX_AUDIO, "audio")
-    return Answer(heard=None if text else "I don't have coriander. What now?", answer="No problem, machan. Skip it, or add a little chopped onion on top.")
+    sound = (await read_upload(audio, MAX_AUDIO, "audio"), audio.content_type or "audio/webm") if audio else None
+    return await run_in_threadpool(ask.ask, database, dish_id, step, sound, text)
 
 
 @api.post("/voice/text", tags=["App"], operation_id="voiceToText", responses=errors(413, *AI))

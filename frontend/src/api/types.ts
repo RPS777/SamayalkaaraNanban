@@ -302,7 +302,7 @@ export interface paths {
         };
         /**
          * Get Step Audio
-         * @description One step read aloud in the dish's language. Keep it on the phone, so Repeat is free.
+         * @description One step read aloud. Kept on the phone for a day, so Repeat is free.
          */
         get: operations["getStepAudio"];
         put?: never;
@@ -324,7 +324,7 @@ export interface paths {
         put?: never;
         /**
          * Ask While Cooking
-         * @description A free question, such as 'I don't have curry leaves'. Send audio or text, not both.
+         * @description 'Next', 'repeat', 'stop', or a free question, such as 'I don't have curry leaves'. Send audio or text, not both. Stores nothing.
          */
         post: operations["askWhileCooking"];
         delete?: never;
@@ -476,11 +476,29 @@ export interface components {
         Answer: {
             /**
              * Heard
-             * @description What the user asked. Null if it was typed
+             * @description What the user said. Null if it was typed
              */
-            heard: string | null;
+            heard?: string | null;
+            /**
+             * Kind
+             * @description The first three are commands, with no answer. Stop means stop talking
+             * @enum {string}
+             */
+            kind: "next" | "repeat" | "stop" | "answer";
             /** Answer */
-            answer: string;
+            answer?: string | null;
+            /**
+             * Language
+             * @description The answer's language
+             * @default en-IN
+             * @enum {string}
+             */
+            language: "en-IN" | "ta-IN" | "hi-IN" | "bn-IN" | "gu-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "te-IN";
+            /**
+             * Sound
+             * @description The answer read aloud: MP3 as base64. Null if the voice failed
+             */
+            sound?: string | null;
         };
         /**
          * Basic
@@ -513,7 +531,7 @@ export interface components {
             step: number;
             /**
              * Audio
-             * @description A spoken question, up to 25 seconds
+             * @description A command or a question, up to 25 seconds
              */
             audio?: string | null;
             /**
@@ -708,6 +726,12 @@ export interface components {
             steps: string[];
             per_serving: components["schemas"]["Nutrition"];
             taste_check: components["schemas"]["TasteCheck"];
+            /**
+             * Step Minutes
+             * @description For each step, the times it names, for the timer. Read by our code from the English text
+             * @default []
+             */
+            step_minutes: number[][];
             /**
              * Notes
              * @default []
@@ -2511,7 +2535,10 @@ export interface operations {
     };
     getStepAudio: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The dish's language, as the screen shows it */
+                language?: "en-IN" | "ta-IN" | "hi-IN" | "bn-IN" | "gu-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "te-IN";
+            };
             header?: never;
             path: {
                 /** @description The dish's ID */
@@ -2528,7 +2555,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "audio/wav": string;
+                    "audio/mpeg": string;
                 };
             };
             /** @description Not signed in */
