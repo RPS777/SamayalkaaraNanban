@@ -43,7 +43,7 @@ AI may: understand speech, read labels, suggest dishes, write recipes, estimate 
 
 Normal code, never AI, must handle:
 - Whether an item is expired. Expired items are never used in a dish.
-- Whether a dish contains something the user is allergic to or doesn't eat. If unsure, don't suggest it.
+- Whether a dish contains something the user is allergic to or doesn't eat. If unsure, don't suggest it. One exception, decided by the user: a packet that says "may contain" shows a clear warning instead.
 - Whether each ingredient is really in stock
 - All sums: budget, calories, protein, carbs, fat, fibre
 - Taste counts and limits
@@ -53,8 +53,8 @@ Check that AI output has the expected shape. Retry once if it doesn't, then show
 ## Nutrition Checker
 - AI lists ingredients in grams. The app calculates totals.
 - Values come first from a user-confirmed packet label, then the starter list, then an AI estimate.
-- Reject results where calories differ by more than about 20% from 4 × protein + 4 × carbs + 9 × fat.
-- Reject results where protein, carbs, fat and fibre total more than 100 g per 100 g.
+- Reject results where calories differ by more than about 20% from 4 × protein + 4 × carbs + 9 × fat. Allow a small gap for foods with very few calories, such as mushrooms.
+- Fibre is part of carbs. Reject results where protein, carbs and fat total more than 100 g per 100 g, or fibre is more than carbs.
 - Never mix raw and cooked weights.
 - Tag every result: **From label**, **Calculated** or **AI estimate**.
 - After two failed tries, show "Nutrition not available".
@@ -81,7 +81,7 @@ Check that AI output has the expected shape. Retry once if it doesn't, then show
 - Everything spoken is also shown as text.
 - Voice and photo results always go through the check-and-save list.
 - Always offer typing as a backup.
-- All visible text must be translatable. English is the default; Tamil and Hindi come next.
+- All visible text must be translatable. English is the default; Tamil comes next. Hindi stays hidden until someone who reads it has checked it.
 - Design the loading, empty and error states too.
 
 ## Tone of the app

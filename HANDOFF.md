@@ -191,20 +191,14 @@ It handles only profiles and groceries, and it allows some things real Postgres 
 
 ## 7. Next steps, in order
 
-1. **Start feature 5, add by voice, with questions and research.** Don't build yet. The user was last asked whether to start this, and asked for this handoff instead, so confirm first. While planning:
-   - Read https://docs.sarvam.ai for the current speech-to-text and chat APIs. `AGENTS.md` names `saaras:v4` (up to 30 seconds per request; stop recording at about 25) and `sarvam-105b`. Confirm both.
-   - Reuse what exists: `DraftList` and `DraftItem` in `contracts.py`, and the list in `AddGroceries.tsx`. That screen currently saves everything as `added_by: 'typed'`, so voice items need `'voice'`.
-   - Missing or unclear details must be highlighted through `check_fields`, never guessed silently.
-   - Ask Sarvam for the shelf life of groceries not in `groceries.py`, as agreed. Mark it approx.
-   - Check the audio length on the server too. Never store recordings. Retry bad AI output once, then show a clear message.
-   - Errors to use: `nothing_heard`, `ai_failed` (502), `app_busy` (503).
-2. **Ask the user to add `SARVAM_API_KEY`** to `backend/.env` before testing voice, then restart the backend.
-3. Build feature 5 after approval. Test English, Tamil and Hindi with a real voice.
-4. Offer to commit and push it. Check for keys first.
-5. Feature 6: move `groceries.py` into the `ingredients` table with nutrition and allergens, keep `GET /v1/ingredients` the same, and link saved items.
-6. Feature 7: dishes and nutrition. Match allergy words people typed ("prawns" is shellfish, "cashew" is tree nuts). If unsure, don't suggest the dish.
-7. Features 8 to 14, in the order in `docs/build-plan.md`.
-8. Feature 2, go online: Vercel for both parts, add the live address in Supabase and Google, publish the Google login, and test the mic and camera on a real phone.
-9. Dec 29: try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
+**Updated later on Dec 27.** All 11 remaining features are planned and approved. Nothing from these plans is built yet.
+
+1. **Wait for the user to say "start building".** They asked not to start yet.
+2. Build one feature at a time, in the order under "Build order and plans" in `docs/build-plan.md`. It starts with the language picker, then the ingredient list, then voice.
+3. For each feature, read its plan first: `.agents/artifacts/<feature>/03-design-and-structure-<feature>.md`. That folder is git-ignored, so it exists only on the computer where the plans were written.
+4. Before testing voice, the user adds `SARVAM_API_KEY` to `backend/.env` and restarts the backend.
+5. After each feature, say how to test it and what wasn't tested, then offer to commit and push. Check for keys first.
+
+**Decided since this file was first written:** 9 kitchen basics from the masala dabba, no "money saved", outside food can have a price, a sample kitchen for every new customer, "may contain" shows a warning, Hindi hidden until checked, and going online last with no daily AI limit.
 
 If time runs short, cut in the order given in `docs/build-plan.md` section 7. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.

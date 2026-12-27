@@ -109,7 +109,11 @@ Until you publish, only people on the test list should expect to sign in. Google
 2. **Branding:** fill in the homepage (the live address) and the privacy policy link (a page we will add to the app). Leave the logo empty, because a logo can start a Google review.
 3. **Audience:** click **Publish app**.
 
+For the full click-by-click steps, `docs/go-online.md` will be added with the going online feature.
+
 ## Step 7. Email login, for the judges' account only
+
+This account needs no data of its own. Judges can use the sample kitchen that every new customer gets.
 
 1. Open **Authentication → Sign In / Providers → Email**.
 2. Keep **Email** on, and keep **Confirm email** on. Turning confirmation off would let anyone sign up with someone else's email address.

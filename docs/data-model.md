@@ -17,7 +17,7 @@ Draft 1, Dec 26, 2026. Built from `prd.md` and the wireframes. The tables themse
 | AI usage | `ai_usage` | Not used in the hackathon version. Ready for daily limits later |
 
 ### Calculated, never saved
-Calories left, sweet and spicy counts, month's spending, money wasted, money saved, and the Expired, Use soon and Fresh groups.
+Calories left, sweet and spicy counts, month's spending, money wasted, and the Expired, Use soon and Fresh groups.
 
 ### Never saved
 Voice recordings, packet photos and transcripts. The check-and-save list stays on the screen until the user saves.
@@ -52,6 +52,19 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 7. **Taps are safe to repeat.** The app makes one `request_id` for each "I cooked this", so a double tap saves one meal.
 8. **An item used in a meal can't be deleted.** One added by mistake and never used can be.
 9. **JSON columns** (`ingredients`, `steps`, `label_per_100g`) are checked with Pydantic before saving.
+
+## Planned changes, approved Dec 27
+
+Not built yet. Move each into the sections above when its feature is built.
+
+- **Ingredients (6):** names per language, usual unit and label. Nutrition and allergens may be empty when we have no trusted number.
+- **Kitchen basics (6):** 9 in all: salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder and pepper.
+- **Dishes (7):** one English recipe with its saved translations. `recipe_key` no longer includes the language.
+- **"I cooked this" (8):** also saves things bought for the dish, works out calories from the amounts really used, and can be undone the same day.
+- **Budget (10):** outside food can have a price. Money saved is dropped, so `usual_meal_price` stays empty.
+- **Taste (11):** the profile says which tastes are counted.
+- **Photo (12):** items keep a "may contain" list, for a warning.
+- **Sample kitchen (14):** items and meals can be marked as samples, and cleared together.
 
 ## 4. What the database does by itself
 

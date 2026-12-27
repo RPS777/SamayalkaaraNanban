@@ -111,8 +111,8 @@ The app suggests about three dishes, looking at:
 
 | Rule | What it catches |
 |---|---|
-| Calories should roughly equal 4 × protein + 4 × carbs + 9 × fat (allow about 20%) | Numbers that don't add up |
-| Protein, carbs, fat and fibre can't total more than 100 g per 100 g of food | Impossible values |
+| Calories should roughly equal 4 × protein + 4 × carbs + 9 × fat (allow about 20%, and a small gap for foods with very few calories) | Numbers that don't add up |
+| Protein, carbs and fat can't total more than 100 g per 100 g of food, and fibre, which is part of carbs, can't be more than carbs | Impossible values |
 | Each ingredient stays within a sensible amount per serving | 200 g of oil in one plate |
 | Cooking oil, ghee and sugar must be listed | Hidden calories |
 | Raw and cooked weights are never mixed | Rice counted at about three times its real calories |
@@ -146,16 +146,16 @@ If a check fails, the AI tries once more. If it fails again, the app shows "Nutr
 > Nudge example: "Machan, that's your third sweet today! How about sundal instead?"
 
 ### 3.8 Budget tracker
-- Total grocery spending this month.
+- Total spending this month: groceries, and outside food when its price is added.
 - Month-by-month comparison.
 - Spending by category, such as vegetables, dairy and snacks.
 - **Money wasted:** the value of items thrown away.
-- **Money saved:** the user enters what they usually pay for a delivered meal, and each home-cooked dish shows the difference. Marked as an estimate. **(proposed)**
-- Optional monthly budget with a gentle warning. **(proposed)**
+- Optional monthly budget for groceries and outside food together, with a gentle line at 80% and when over.
+- Money saved was dropped on Dec 27.
 
 ### 3.9 Languages
 - Start with **the 11 languages that can be both understood and spoken** by Sarvam (English plus 10 Indian languages). Confirm the list in Sarvam's documentation.
-- Polish **English, Tamil and Hindi** first for the demo.
+- Polish **English and Tamil** first for the demo. **Hindi** is ready but hidden until someone who reads it has checked it.
 - Each Indian language that works earns 2 points, up to 10 languages.
 
 ---
@@ -217,12 +217,12 @@ Pick a third sweet → **Nudge:** friendly message with an alternative, and the 
 - "I cooked this" updates everything
 - Nudge or Block taste control
 - Monthly budget total, month-wise chart and money wasted
-- English, Tamil and Hindi
+- English and Tamil. Hindi once it has been checked
 
 ### Should have
 - Free questions while cooking
 - Vitamins and minerals
-- Money saved and category breakdown
+- Category breakdown
 - Sarvam Prism for taste labels
 - More languages
 
@@ -291,7 +291,7 @@ Health stays as the supporting benefit.
 6. He reaches for a third sweet, and Nanban teases him.
 7. End on the budget screen: what he spent this month, and how little he wasted.
 
-Prepare a sample account with several months of clearly labelled sample data, so the budget chart isn't empty.
+Every new customer can try a clearly labelled sample kitchen with several months of spending, so the budget chart isn't empty. Judges use the same one.
 
 ---
 
@@ -300,7 +300,7 @@ Prepare a sample account with several months of clearly labelled sample data, so
 - **Protect the Sarvam key.** The repo is public, so the key must never appear in it or in the web page.
 - **Collect only what is needed.** Body details, allergies and spending are personal.
 - **Keep accounts separate.** Each user sees only their own data.
-- **Be open about voice and photos.** Ask before using the mic or camera, explain they are sent to Sarvam, and don't keep recordings after processing.
+- **Be open about voice and photos.** Ask before using the mic or camera, explain they are sent to Sarvam, and don't keep recordings or photos ourselves after processing. Say plainly that Sarvam may keep photos for some days, with the real number.
 - **Allow deletion** of the account and its data.
 - **Allergies:** check every recipe against the user's list with a fixed rule as well as the AI. Remind users to read packet labels too.
 - **Food safety:** app dates are a guide. Remind users not to eat food that looks or smells bad, whatever the app says.
@@ -354,7 +354,7 @@ These are starting targets to adjust after the first tests.
 
 **Decided**
 - Track: Save More Money.
-- Demo languages: English, Tamil and Hindi.
+- Demo languages: English and Tamil, and Hindi if someone can check it in time.
 - Nutrition: the team's own Nanban Nutrition Checker replaces INDB.
 
 **Still open**

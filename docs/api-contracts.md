@@ -64,6 +64,19 @@ If the app goes to real users later, add daily limits then.
 - Kitchen basics (salt, sugar, oil, mustard and similar) are assumed to be at home. The hanging board on the Cook screen just says "kitchen basics". "Missing something?" opens the list from `assumed_staples` and sends what is missing as `missing_staples`. Dishes that need it are left out or marked as something to buy.
 - Money saved and the monthly budget are optional. Both are `null` until the user sets them, and their cards stay hidden.
 
+## Planned changes, approved Dec 27
+
+Not built yet. `contracts.py` changes when each feature is built.
+
+- **Kitchen basics** become 9: salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder and pepper.
+- **"I cooked this"** also takes things bought for the dish. New: undo a meal.
+- **Outside food** gets a step that guesses the calories before saving, and an optional price.
+- **Ask while cooking** also answers with next, repeat or stop. Step sound is MP3.
+- **A dish** also carries notes, such as "check it first" and "may contain nuts", and its taste can be corrected.
+- **Budget** splits groceries and outside food. `money_saved` is removed.
+- **Profile** gets which tastes are counted.
+- **Sample kitchen:** new, to add it and to clear it.
+
 ## Before real users
 
 - Add daily AI limits per user.

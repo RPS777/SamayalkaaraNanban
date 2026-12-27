@@ -130,6 +130,32 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 14 | Home, privacy page, delete account, sample data | Dec 28 and 29 | |
 | 2 | Go online | Dec 28, after the features | Moved to the end on Dec 27. Features are built and tested on localhost first |
 
+### Build order and plans (approved Dec 27)
+
+Every feature is now planned. They are built one at a time in this order, which replaces the order of the table above:
+
+1. Language picker in Profile (first part of 13)
+2. Ingredient list (6)
+3. Voice (5)
+4. Dishes and nutrition (7)
+5. "I cooked this" and outside food (8)
+6. Cook with me (9)
+7. Budget (10)
+8. Taste control (11)
+9. Photo (12)
+10. Home, privacy, delete account and sample kitchen (14)
+11. Tamil, then Hindi, hidden until checked (rest of 13)
+12. Go online (2), then a clear block of time for phone fixes, because the mic and camera can't be tried on a phone before that
+
+**If time runs short, drop photo first, then free questions while cooking.**
+
+**Database files.** Several features need changes, so they are grouped into two sittings for the person who runs them:
+
+| When | Files | What is inside |
+|---|---|---|
+| Before 6 | `0004`, `0005` | New columns for features 6, 7, 10, 11, 12 and 14, and the ingredient list |
+| Before 8 | `0006` | Cooking with bought items, undo, outside spending, clearing the sample kitchen |
+
 **Before going live:** the mic and camera must be tried on a real phone, and the Google login must be published. Both need the live link, so leave time for them on Dec 28.
 
 ---
@@ -228,7 +254,7 @@ This lets P2 build screens with sample data while P1 builds the real thing.
 ### Dec 29: polish and submit
 
 - [ ] **Morning:** 2 or 3 bachelors try it without help. Fix what confuses them.
-- [ ] **By 1 PM:** clearly labelled sample account for judges, and a final check on a fresh phone
+- [ ] **By 1 PM:** the sample kitchen works for a new customer and in the judges' account, and a final check on a fresh phone
 - [ ] **By 3 PM:** two-minute demo video
 - [ ] **By 4 PM:** README finished
 - [ ] **By 6 PM:** final submission sent, following the steps on Discord
@@ -240,10 +266,9 @@ This lets P2 build screens with sample data while P1 builds the real thing.
 
 1. PostHog analytics
 2. Vitamins and minerals
-3. Money saved compared with ordering in
+3. Photo adding (keep typing as backup)
 4. Free questions while cooking
-5. Photo adding (keep typing as backup)
-6. Block mode (keep nudge)
+5. Block mode (keep nudge)
 
 **Never cut:** voice adding, expiry, dish suggestions, allergy checks, "I cooked this", the budget screen.
 
