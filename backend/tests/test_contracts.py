@@ -36,7 +36,6 @@ CASES = [
     ("POST", "/sample-kitchen", {}, 404, c.ErrorResponse),  # no profile yet. test_sample_kitchen.py covers the rest
     ("DELETE", "/sample-kitchen", {}, 204, None),
     ("POST", "/groceries/voice", {"files": AUDIO}, 200, c.DraftList),
-    ("POST", "/groceries/photo", {"files": {"front": ("f.jpg", b"x", "image/jpeg")}}, 200, c.DraftList),
     ("GET", "/items", {}, 200, c.Kitchen),
     ("POST", "/items", {"json": {"items": [NEW]}}, 201, c.ItemList),
     # Nothing is in the kitchen here. test_kitchen.py covers the rest

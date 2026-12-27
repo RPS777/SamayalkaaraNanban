@@ -113,26 +113,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/groceries/photo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Read Grocery Photo
-         * @description Read one packet into a list to check. Stores nothing.
-         */
-        post: operations["readGroceryPhoto"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/ingredients": {
         parameters: {
             query?: never;
@@ -571,20 +551,6 @@ export interface components {
              * @description Or a typed one
              */
             text?: string | null;
-        };
-        /** Body_readGroceryPhoto */
-        Body_readGroceryPhoto: {
-            /**
-             * Front
-             * Format: binary
-             * @description Front of the packet, up to 2 MB
-             */
-            front: string;
-            /**
-             * Back
-             * @description Back of the packet, up to 2 MB
-             */
-            back?: string | null;
         };
         /** Body_readGroceryVoice */
         Body_readGroceryVoice: {
@@ -2003,75 +1969,6 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_readGroceryVoice"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DraftList"];
-                };
-            };
-            /** @description Not signed in */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description File too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Something in the request is wrong */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description The AI failed after one retry */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    readGroceryPhoto: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_readGroceryPhoto"];
             };
         };
         responses: {

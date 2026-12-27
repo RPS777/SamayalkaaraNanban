@@ -1,7 +1,4 @@
-"""Samayalkaara Nanban API: sample version.
-
-Every endpoint returns sample data, so the screens can be built before the real logic exists.
-Replace one function body at a time. Keep the request and response models as they are.
+"""Samayalkaara Nanban API: every address, and the one shape all errors have.
 
 Every /v1 address needs a genuine Supabase login. See auth.py.
 """
@@ -19,7 +16,7 @@ from postgrest import APIError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import ask, budget, dishes, ingredients, kitchen, meals, sample_kitchen, samples as s, sarvam, spoken
+from . import ask, budget, dishes, ingredients, kitchen, meals, sample_kitchen, sarvam, spoken
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
@@ -33,7 +30,6 @@ from .errors import ApiError
 log = logging.getLogger("uvicorn.error")
 
 MAX_AUDIO = 2_000_000   # bytes. About 25 seconds of phone audio is far smaller
-MAX_PHOTO = 2_000_000   # bytes per photo. Two photos stay under Vercel's 4.5 MB request limit
 
 
 def error_body(code: str, message: str, field: str | None = None) -> dict:
@@ -43,7 +39,7 @@ def error_body(code: str, message: str, field: str | None = None) -> dict:
 async def read_upload(file: UploadFile, limit: int, field: str) -> bytes:
     data = await file.read(limit + 1)
     if len(data) > limit:
-        raise ApiError(413, "file_too_large", "That file is too big. Try a shorter clip or a smaller photo.", field)
+        raise ApiError(413, "file_too_large", "That file is too big. Try a shorter clip.", field)
     if not data:
         raise ApiError(422, "bad_request", "That file is empty. Please try again.", field)
     return data
@@ -162,18 +158,6 @@ async def read_grocery_voice(audio: Audio, database: Database) -> DraftList:
     """Turn speech into a list to check. Stores nothing. 422 with nothing_heard means: ask them to say it again."""
     sound = await read_upload(audio, MAX_AUDIO, "audio")
     return await run_in_threadpool(spoken.read_groceries, database, sound, audio.content_type or "audio/webm")
-
-
-@api.post("/groceries/photo", tags=["Groceries"], operation_id="readGroceryPhoto", responses=errors(413, *AI))
-async def read_grocery_photo(
-    front: Annotated[UploadFile, File(description="Front of the packet, up to 2 MB")],
-    back: Annotated[UploadFile | None, File(description="Back of the packet, up to 2 MB")] = None,
-) -> DraftList:
-    """Read one packet into a list to check. Stores nothing."""
-    await read_upload(front, MAX_PHOTO, "front")
-    if back:
-        await read_upload(back, MAX_PHOTO, "back")
-    return s.PHOTO_DRAFT
 
 
 @api.get("/ingredients", tags=["Groceries"], operation_id="getKnownGroceries")

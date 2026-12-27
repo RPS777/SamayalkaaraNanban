@@ -31,7 +31,7 @@ Click **New project** and fill in:
 |---|---|
 | Name | `samayalkaara-nanban` |
 | Database password | Click **Generate**, then save it in your password manager |
-| Region | **South Asia (Mumbai)**. This can't be changed later. If you only see general regions, pick Asia-Pacific |
+| Region | Ours is **Northeast Asia (Seoul)**. For a new project, **South Asia (Mumbai)** is closer. This can't be changed later. If you only see general regions, pick Asia-Pacific |
 | Data API | **On**. Our backend needs it |
 | Automatically expose new tables | **Off**. Our files give access table by table |
 | Automatic RLS | **On**, if you see it. It is an extra safety net |
@@ -115,7 +115,7 @@ Until you publish, only people on the test list should expect to sign in. Google
 2. **Branding:** fill in the homepage (the live address) and the privacy policy link (a page we will add to the app). Leave the logo empty, because a logo can start a Google review.
 3. **Audience:** click **Publish app**.
 
-For the full click-by-click steps, `docs/go-online.md` will be added with the going online feature.
+For the full click-by-click steps, see [go-online.md](go-online.md).
 
 ## Step 7. Email login, for the judges' account only
 
@@ -168,7 +168,7 @@ Git ignores both files, so they stay on your computer.
 
 ## Final checklist
 
-- [ ] Project created in Mumbai, and the database password is saved
+- [ ] Project created, and the database password is saved
 - [ ] Files 0001 to 0006 run
 - [ ] `check_setup.sql` shows 10 PASS
 - [ ] Site URL and redirect URL added

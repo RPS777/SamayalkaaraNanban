@@ -112,6 +112,7 @@ export const en = {
         lines: [
           "Other people using Nanban can't see your data. The database itself checks this.",
           'Your data is stored with Supabase, and sign-in is by Google. The small team that makes Nanban can open the database to fix problems.',
+          'The app runs on Vercel, a hosting company, so everything you send passes through its servers.',
           "We don't sell your data, and there are no ads.",
         ],
       },

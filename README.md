@@ -4,14 +4,14 @@
 
 A web app for phone and laptop that helps bachelors in India save money by cooking what they already have. Built for the Sarvam AI Year-End Hackathon.
 
-**Status:** login, profile and kitchen (with typed groceries) work. The other screens are still empty, and the rest of the API returns sample data.
+**Status:** all the main features work on a computer: voice groceries, expiry, dishes, cooking by voice, budget and taste control, in English and Tamil. Going online is next: [docs/go-online.md](docs/go-online.md).
 
 ## What is where
 
 | Folder | What it holds |
 |---|---|
 | `frontend/` | The screens: React, Vite, TypeScript, Tailwind CSS |
-| `backend/` | The API: FastAPI. Dishes, meals, budget, voice and photo still return sample data |
+| `backend/` | The API: FastAPI. The fixed rules, the database and all Sarvam calls |
 | `supabase/migrations/` | Database files, to run in order |
 | `docs/` | PRD, build plan, data model, API contracts |
 
@@ -36,7 +36,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and sign in. Home should say "Nanban's kitchen is open."
+Open http://localhost:5173 and sign in. A new person first gets a short chat, then Home.
 All API addresses are listed at http://localhost:8000/docs. They need a real login, so the easiest way to try them is through the app.
 
 After the first time, you only need the last command in each part.

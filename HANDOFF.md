@@ -1,9 +1,9 @@
 # Handoff: Samayalkaara Nanban
 
-Written on Dec 27, 2026, in the evening, after the Tamil screens were built.
+Written on Dec 27, 2026, in the evening, while going online.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** thirteen features are built, counting the Tamil screens: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Adding by photo (12) was moved to the end by the user. Still to do: a Tamil reader's check, photo (12) and going online (2). **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
+**In one line:** thirteen features are built, counting the Tamil screens: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Photo (12) was dropped by the user on Dec 27. Going online (2) is under way: the files are ready, and the clicks in `docs/go-online.md` are the user's. After that, the user wants to improve each feature's design, one by one. **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -44,15 +44,14 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 10 | Budget: this month, months, kinds, waste, monthly budget | **Works** in the practice setup. Not yet tried in the real app |
 | 11 | Taste control: count, limit, remind or block, correct a label | **Works.** The user tried it in the real app on Dec 27 and saw no warning: it was at the top, out of view. Fixed in the practice app. The user hasn't confirmed it in the real one |
 | 14 | Home, sample kitchen, delete account, privacy page | **Works** in the practice setup. Not yet tried in the real app. The email address on the privacy page is still empty |
-| 12 | Photo, last, if there is time | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
-| 2 | Go online | **Planned, not built.** Last, after photo |
+| 12 | Photo | **Dropped on Dec 27.** The made-up endpoint and `samples.py` are removed. The plan is kept |
+| 2 | Go online | **Files ready:** `vercel.json` in both folders, `.python-version`, `docs/go-online.md`. Nothing is live until the user finishes that guide |
 
 **Partial**
 - With Tamil chosen, these stay in English: sign-in, foods typed by hand, sample outside food, and a recipe's steps if translating fails. A new person on a phone already set to Tamil gets the first chat in Tamil, and stays in Tamil.
-- The privacy page shows no email address until `CONTACT_EMAIL` in `screens/Privacy.tsx` is filled in. It says nothing about photos or Vercel yet: add those with features 12 and 2.
+- The privacy page shows no email address until `CONTACT_EMAIL` in `screens/Privacy.tsx` is filled in. It already names Vercel.
 - "Start my own" removes meals cooked with samples. Real food used in those meals isn't put back.
 - Anyone can get past a taste block by relabelling the dish as "Neither". Left on purpose: it is their own limit.
-- `POST /v1/groceries/photo` still gives a made-up answer. No screen uses it.
 - The timer only beeps while Nanban is open. One timer at a time.
 - Outside food has no protein or fibre. Only today's meals can be added or undone.
 - A packet with an unknown amount is named on the Cook screen as "Left out". Edit can't change its unit, so it must be deleted and added again.
@@ -135,6 +134,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 14 Home | The big button is the mic. Every new customer can try a labelled sample kitchen, then clear it | Sample data only for judges |
 | 14 Home | Samples are marked `is_sample` and chosen by the same diet and allergy rules as dishes. Offered only for an empty kitchen. "Start my own" is one database function, so it is all or nothing | Dates fixed in advance, which go stale; adding samples over real food |
 | 14 Home | Deleting asks for a typed word, then calls `delete_my_account()` with the user's own login | The secret service role key |
+| 2 Go online | Before polishing the design, so changes can be judged on a real phone. Only `main` is put online, for both projects | Polishing everything first |
 | 14 Home | Built before photo. The user's choice on Dec 27, because everyone sees Home first | Photo first |
 | 2 Go online | After localhost works. No daily AI limit. Every push to `main` goes live | Going online early; 60 AI uses a day |
 
@@ -172,6 +172,7 @@ Errors: 402 no credits, 429 too many, 503 overloaded, all shown as our `app_busy
 | `docs/sarvam-tests.md` | What we measured with the real Sarvam, and what we learned. Add a section for each feature |
 | `docs/ingredient-check.md` | The 83 groceries, for the team to check |
 | `docs/supabase-setup.md` | Click-by-click Supabase and Google setup |
+| `docs/go-online.md` | Click-by-click Vercel, Supabase and Google steps, phone checks, and what to do when something breaks |
 | `.agents/artifacts/<feature>/` | Questions, research and plan for each feature. **Git-ignored, so only on this computer** |
 | `.agents/artifacts/changes-for-the-end.md` | How later plans changed earlier ones. All applied |
 | `.agents/artifacts/practice/` | The practice setup, see section 6 |
@@ -199,7 +200,6 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/meals.py` | "I cooked this", undo, outside food and today's totals. The stock changes happen in the database functions of `0006` |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
 | `app/sample_kitchen.py` | The pretend groceries, meals and spending, chosen by the diet and allergy rules |
-| `app/samples.py` | Made-up answers. Only the photo endpoint still uses it |
 | `tests/conftest.py` | Stand-ins for Supabase and Sarvam. Tests never use the internet or the real key |
 | `tests/pretend_database.py` | The database functions and monthly totals in Python, for the tests and the practice setup. Keep it the same as `0006` |
 | `tests/test_*.py` | One file per feature, such as `test_dishes.py`, `test_safety.py`, `test_taste.py` and `test_sample_kitchen.py` |
@@ -339,10 +339,10 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 ## 8. Next steps, in order
 
-1. **The very next action: ask "Shall I prepare the summary for photo (12), or skip it and go online (2)?"** The user put Tamil first, then photo and going online. The freeze is close, so say so. Then wait for "Start".
-2. **A Tamil reader checks the words** while building goes on. Fix what they find in `text/ta.ts`.
-3. **Photo (12), only if there is time.** Its new words go in both `en.ts` and `ta.ts`. If it is dropped, remove `POST /v1/groceries/photo` and `app/samples.py`, which still give a made-up answer.
-4. **Go online (2).** The mic and camera need https, so no phone can be tried before this. The privacy page changes in both languages.
+1. **The very next action: help the user through `docs/go-online.md`.** Ask which step they are on. When they send the two addresses, check `/health`, that `/v1/profile` without a login gives 401, that only the live address may call the backend, and that `/kitchen` survives a refresh.
+2. **A Tamil reader checks the words** in `text/ta.ts`, before the link is shared.
+3. **Polish the features one by one.** The user calls the current ones a scrappy first version, and wants better, more unique screens. For each: ask what bothers them, show two or three ideas, let them pick, build, test in English and Tamil, push. Suggested order: Home, voice, dishes, Cook with me, Kitchen, Budget, the rest.
+4. **Before publishing the Google login,** fill in `CONTACT_EMAIL`. The user hasn't given one yet.
 5. **Fix what real phones show.** Keep a clear block of time for it.
 6. **Dec 29:** try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
 7. **After submitting:** open the app every few days until judging ends, because free Supabase projects pause after about 7 quiet days. Check the Sarvam balance daily.
@@ -351,13 +351,13 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
-**Time is the biggest risk.** Photo and going online are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+**Time is the biggest risk.** Going online, phone fixes and polishing are left, and the freeze is Dec 28 at 10 PM. If it runs short, polish fewer features. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
 
 ### The approved plan for going online, in short
 
 The full one is `.agents/artifacts/go-online/03-design-and-structure-go-online.md`, on this computer only.
 
-- Two Vercel projects from this one repo, `frontend` and `backend`, on the free Hobby plan. The backend runs in Mumbai (`bom1`). First check that the Supabase project is in Mumbai too.
+- Two Vercel projects from this one repo, `frontend` and `backend`, on the free Hobby plan. The backend runs in Seoul (`icn1`), because the Supabase project turned out to be in Seoul (`ap-northeast-2`), not Mumbai.
 - Python 3.13 online, the same as here. Only the exact live address and localhost may call the backend (`FRONTEND_ORIGINS`), never a wildcard. No preview copies of the backend.
 - **The user does** everything in Vercel, Supabase and Google, with click-by-click steps, and types the keys. **Claude does** the files, checks and instructions.
 

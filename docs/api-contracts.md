@@ -21,7 +21,6 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | Try a sample kitchen | `POST /sample-kitchen` | Yes. 409 `kitchen_not_empty` over real food | |
 | Start my own | `DELETE /sample-kitchen` | Nothing. Only samples, and meals cooked with them, go | |
 | Speak groceries | `POST /groceries/voice` | List to check. Nothing saved | yes |
-| Snap a packet | `POST /groceries/photo` | List to check. Nothing saved | yes |
 | Save the checked list | `POST /items` | Saved items | |
 | See the kitchen | `GET /items` | Expired, use soon, fresh, and the kitchen basics apart | |
 | A basic ran out | `POST /basics/{ingredient_id}/finish` | Basic | |
@@ -86,14 +85,11 @@ If the app goes to real users later, add daily limits then.
 - **Taste:** a dish's `taste_check` is ok, nudge or block, with its number for today. Block also makes `POST /meals/cook` answer 409 `taste_blocked`. Outside food is always counted. `skip_taste` asks for dishes without one taste. The words are in the app.
 - **`about_price`** comes from what the person paid last time, never from AI. Unknown is `null`.
 
-## Planned changes, approved Dec 27
+## Left for later
 
-Not built yet. `contracts.py` changes when each feature is built.
-
-- **A dish** gets a "may contain nuts" note (photo, 12).
+- **Photo (12)** was dropped on Dec 27. It would add `POST /groceries/photo`, and a "may contain nuts" note on a dish.
 
 ## Before real users
 
 - Add daily AI limits per user.
-- Measure how long packet reading takes. If it is slow, change `/groceries/photo` to start a job and check back.
 - Check that recordings are at most 25 seconds on the server too, not only by file size.

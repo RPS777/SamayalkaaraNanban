@@ -480,93 +480,6 @@
         ]
       }
     },
-    "/v1/groceries/photo": {
-      "post": {
-        "tags": [
-          "Groceries"
-        ],
-        "summary": "Read Grocery Photo",
-        "description": "Read one packet into a list to check. Stores nothing.",
-        "operationId": "readGroceryPhoto",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_readGroceryPhoto"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DraftList"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Something in the request is wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Sarvam is busy or out of credits, or the sign-in can't be checked",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "File too large",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The AI failed after one retry",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
     "/v1/ingredients": {
       "get": {
         "tags": [
@@ -2489,36 +2402,6 @@
           "step"
         ],
         "title": "Body_askWhileCooking"
-      },
-      "Body_readGroceryPhoto": {
-        "properties": {
-          "front": {
-            "type": "string",
-            "format": "binary",
-            "contentMediaType": "application/octet-stream",
-            "title": "Front",
-            "description": "Front of the packet, up to 2 MB"
-          },
-          "back": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "binary",
-                "contentMediaType": "application/octet-stream"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Back",
-            "description": "Back of the packet, up to 2 MB"
-          }
-        },
-        "type": "object",
-        "required": [
-          "front"
-        ],
-        "title": "Body_readGroceryPhoto"
       },
       "Body_readGroceryVoice": {
         "properties": {
