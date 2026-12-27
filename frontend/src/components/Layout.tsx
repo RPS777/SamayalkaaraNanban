@@ -1,11 +1,12 @@
+import type { ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { words as en } from '../text'
 import { Logo } from './Logo'
 import { Nav } from './Nav'
 import { ThemeSwitch } from './ThemeSwitch'
 
-/** The header and menu around every screen. */
-export function Layout() {
+/** The header and menu around every screen. `label` is above all of them. */
+export function Layout({ label }: { label?: ReactNode }) {
   return (
     <>
       <header className="border-b border-line">
@@ -21,6 +22,7 @@ export function Layout() {
         </div>
       </header>
       <main className="mx-auto max-w-[1240px] px-4 pt-6 pb-28 lg:px-8 lg:pt-11 lg:pb-14">
+        {label}
         <Outlet />
       </main>
     </>

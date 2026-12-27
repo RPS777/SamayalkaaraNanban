@@ -65,6 +65,10 @@ class KeyServer(BaseHTTPRequestHandler):
                 return self.reply(200, pretend_database.cook_meal(user, self.items, self.meals, list(self.dishes.values()), self.finished, sent))
             if path.endswith("/rpc/undo_meal"):
                 return self.reply(200, pretend_database.undo_meal(user, self.items, self.meals, sent["p_meal_id"]))
+            if path.endswith("/rpc/clear_sample_kitchen"):
+                return self.reply(204, pretend_database.clear_sample_kitchen(user, self.items, self.meals))
+            if path.endswith("/rpc/delete_my_account"):
+                return self.reply(204, pretend_database.delete_account(user, self.profiles, self.items, self.dishes, self.meals, self.finished))
         except pretend_database.Refused as e:
             return self.reply(400, {"code": "P0001", "message": str(e)})
         rows = sent if isinstance(sent, list) else [sent]
@@ -86,7 +90,7 @@ class KeyServer(BaseHTTPRequestHandler):
                 continue
             if row[key] in table and "merge-duplicates" not in self.headers["Prefer"]:
                 return self.reply(409, {"code": "23505", "message": "duplicate key"})
-            table[row[key]] = {"created_at": "2026-12-27T00:00:00Z", **({"closed_on": None, "grams_per_unit": None} if key == "id" else {}), **row}
+            table[row[key]] = {"created_at": "2026-12-27T00:00:00Z", **({"closed_on": None, "grams_per_unit": None, "is_sample": False} if key == "id" else {}), **row}
             saved.append(table[row[key]])
         self.reply(201, saved)
 
@@ -135,11 +139,11 @@ class KeyServer(BaseHTTPRequestHandler):
             table = dict(enumerate(pretend_database.daily_food(self.meals, self.signed_in_user())))
         rows = [row for row in table.values() if row["user_id"] == self.signed_in_user()]
         for column, rule in parse_qsl(urlparse(self.path).query):
-            if column == "select":
+            if column in ("select", "limit"):
                 continue
             how, value = rule.split(".", 1)
             allowed = {"eq": lambda: [value], "in": lambda: value.strip("()").replace('"', "").split(",")}[how]()
-            rows = [row for row in rows if str(row[column]) in allowed]
+            rows = [row for row in rows if (str(row[column]) if column != "is_sample" else str(row.get(column, False)).lower()) in allowed]
         return rows
 
     def body(self):
@@ -156,7 +160,8 @@ class KeyServer(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
-        self.wfile.write(json.dumps(body).encode())
+        if status != 204:  # Supabase sends nothing for a function without an answer
+            self.wfile.write(json.dumps(body).encode())
 
     def log_message(self, *_):
         pass

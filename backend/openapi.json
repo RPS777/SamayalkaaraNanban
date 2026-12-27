@@ -214,6 +214,185 @@
         ]
       }
     },
+    "/v1/sample-kitchen": {
+      "get": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Get Sample Kitchen",
+        "operationId": "getSampleKitchen",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleKitchen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Start Sample Kitchen",
+        "description": "Fills an empty kitchen with samples that fit the person. 409 code: kitchen_not_empty. Tapping twice is safe.",
+        "operationId": "startSampleKitchen",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleKitchen"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Kitchen"
+        ],
+        "summary": "Clear Sample Kitchen",
+        "description": "Removes the samples, and meals cooked with them. Everything the person added stays.",
+        "operationId": "clearSampleKitchen",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The sign-in can't be checked right now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/groceries/voice": {
       "post": {
         "tags": [
@@ -3162,6 +3341,7 @@
               "item_thrown",
               "meal_too_old",
               "taste_blocked",
+              "kitchen_not_empty",
               "file_too_large",
               "nothing_heard",
               "photo_unclear",
@@ -4613,6 +4793,21 @@
           "diet"
         ],
         "title": "ProfileInput"
+      },
+      "SampleKitchen": {
+        "properties": {
+          "is_on": {
+            "type": "boolean",
+            "title": "Is On",
+            "description": "True while any sample is left. Every screen then says so"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "is_on"
+        ],
+        "title": "SampleKitchen"
       },
       "SaveItems": {
         "properties": {

@@ -19,12 +19,12 @@ from postgrest import APIError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import ask, budget, dishes, ingredients, kitchen, meals, samples as s, sarvam, spoken
+from . import ask, budget, dishes, ingredients, kitchen, meals, sample_kitchen, samples as s, sarvam, spoken
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
     Answer, Basic, Budget, CookRequest, Dish, DishChanges, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
-    KnownGroceries, Language, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SaveItems, SuggestRequest, Suggestions, ThrownItem,
+    KnownGroceries, Language, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SampleKitchen, SaveItems, SuggestRequest, Suggestions, ThrownItem,
     Today, Transcript,
 )
 from .database import Database, SignedIn
@@ -134,8 +134,26 @@ def profile_from_row(row: dict) -> Profile:
 
 
 @api.delete("/account", tags=["Profile"], operation_id="deleteAccount", status_code=204)
-def delete_account() -> None:
+def delete_account(database: Database) -> None:
     """Delete the account and everything in it. Cannot be undone, so ask the user first."""
+    database.rpc("delete_my_account", {}).execute()  # takes no ID, so nobody can name another account
+
+
+@api.get("/sample-kitchen", tags=["Kitchen"], operation_id="getSampleKitchen")
+def get_sample_kitchen(database: Database) -> SampleKitchen:
+    return sample_kitchen.is_on(database)
+
+
+@api.post("/sample-kitchen", tags=["Kitchen"], operation_id="startSampleKitchen", responses=errors(404, 409))
+def start_sample_kitchen(user: SignedIn, database: Database) -> SampleKitchen:
+    """Fills an empty kitchen with samples that fit the person. 409 code: kitchen_not_empty. Tapping twice is safe."""
+    return sample_kitchen.start(database, user.id)
+
+
+@api.delete("/sample-kitchen", tags=["Kitchen"], operation_id="clearSampleKitchen", status_code=204)
+def clear_sample_kitchen(database: Database) -> None:
+    """Removes the samples, and meals cooked with them. Everything the person added stays."""
+    sample_kitchen.clear(database)
 
 
 # ---------- Groceries ----------

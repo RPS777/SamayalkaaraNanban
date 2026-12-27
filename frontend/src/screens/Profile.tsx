@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Schemas } from '../api/client'
 import { signOut, useAuth } from '../auth/auth'
 import { Screen } from '../components/Screen'
 import { AnswerBox, Pill } from '../profile/AnswerBox'
+import { DeleteAccount } from '../profile/DeleteAccount'
 import { AnswerList } from '../profile/AnswerList'
 import { changeProfile } from '../profile/changeProfile'
 import { caloriesQuestion, questions, type AnswerValue, type Question } from '../profile/questions'
@@ -101,6 +103,10 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
             {en.account.signOut}
           </button>
         </section>
+        <Link to="/privacy" className="inline-flex min-h-12 items-center underline underline-offset-4">
+          {en.privacy.link}
+        </Link>
+        <DeleteAccount />
       </div>
     </Screen>
   )

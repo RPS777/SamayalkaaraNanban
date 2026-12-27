@@ -2,7 +2,7 @@
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
 
-export type SignInProblem = 'cancelled' | 'failed' | 'wrong' | 'offline' | 'tooMany' | 'expired' | 'settings'
+export type SignInProblem = 'cancelled' | 'failed' | 'wrong' | 'offline' | 'tooMany' | 'expired' | 'settings' | 'deleted'
 type Auth = { status: 'loading' } | { status: 'out'; problem: SignInProblem | null } | { status: 'in'; email: string }
 
 const url = import.meta.env.VITE_SUPABASE_URL

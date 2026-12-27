@@ -10,6 +10,8 @@ class Refused(Exception):
 
 
 def new_meal(row: dict) -> dict:
+    if row.get("eaten_at"):
+        row = {**row, "eaten_on": str(datetime.fromisoformat(row["eaten_at"]).astimezone(INDIA).date())}
     empty = dict.fromkeys(("dish_id", "kcal", "protein_g", "carbs_g", "fat_g", "fibre_g", "price"))
     return {**empty, "id": str(uuid4()), "servings": 1, "kcal_is_estimate": False, "eaten_at": datetime.now(INDIA).isoformat(), "eaten_on": str(india_today()), "used": {}, **row}
 
@@ -71,6 +73,20 @@ def undo_meal(user: str, items: dict, meals: dict, meal_id: str) -> bool:
         item.update(quantity_left=min(item["quantity_bought"], round(item["quantity_left"] + quantity, 2)), status="in_stock", closed_on=None)
     del meals[meal_id]
     return True
+
+
+def clear_sample_kitchen(user: str, items: dict, meals: dict) -> None:
+    samples = {i for i, item in items.items() if item["user_id"] == user and item.get("is_sample")}
+    for meal_id in [m["id"] for m in meals.values() if m["user_id"] == user and (m.get("is_sample") or samples & m["used"].keys())]:
+        del meals[meal_id]
+    for item_id in samples:
+        del items[item_id]
+
+
+def delete_account(user: str, *tables: dict) -> None:
+    for table in tables:
+        for key in [key for key, row in table.items() if row["user_id"] == user]:
+            del table[key]
 
 
 # ---------- The views that add up each month ----------

@@ -68,6 +68,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sample-kitchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sample Kitchen */
+        get: operations["getSampleKitchen"];
+        put?: never;
+        /**
+         * Start Sample Kitchen
+         * @description Fills an empty kitchen with samples that fit the person. 409 code: kitchen_not_empty. Tapping twice is safe.
+         */
+        post: operations["startSampleKitchen"];
+        /**
+         * Clear Sample Kitchen
+         * @description Removes the samples, and meals cooked with them. Everything the person added stays.
+         */
+        delete: operations["clearSampleKitchen"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groceries/voice": {
         parameters: {
             query?: never;
@@ -910,7 +935,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "not_signed_in" | "not_found" | "bad_request" | "profile_missing" | "item_not_in_stock" | "item_expired" | "not_enough_stock" | "item_in_use" | "item_thrown" | "meal_too_old" | "taste_blocked" | "file_too_large" | "nothing_heard" | "photo_unclear" | "app_busy" | "ai_failed" | "server_error";
+            code: "not_signed_in" | "not_found" | "bad_request" | "profile_missing" | "item_not_in_stock" | "item_expired" | "not_enough_stock" | "item_in_use" | "item_thrown" | "meal_too_old" | "taste_blocked" | "kitchen_not_empty" | "file_too_large" | "nothing_heard" | "photo_unclear" | "app_busy" | "ai_failed" | "server_error";
             /**
              * Message
              * @description Friendly text, safe to show to the user
@@ -1468,6 +1493,14 @@ export interface components {
              */
             analytics_opt_out: boolean;
         };
+        /** SampleKitchen */
+        SampleKitchen: {
+            /**
+             * Is On
+             * @description True while any sample is left. Every screen then says so
+             */
+            is_on: boolean;
+        };
         /** SaveItems */
         SaveItems: {
             /** Items */
@@ -1759,6 +1792,163 @@ export interface operations {
         };
     };
     deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getSampleKitchen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleKitchen"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    startSampleKitchen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleKitchen"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not possible right now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clearSampleKitchen: {
         parameters: {
             query?: never;
             header?: never;

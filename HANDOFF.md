@@ -1,9 +1,9 @@
 # Handoff: Samayalkaara Nanban
 
-Written on Dec 27, 2026, in the evening, after taste control was built.
+Written on Dec 27, 2026, in the evening, after Home was built.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** eleven features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, and taste control. The next is adding by photo (12), the first to drop if time is short. Its plan is approved, but no code is written. **The user wants to see a summary and say yes before any code.**
+**In one line:** twelve features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Adding by photo (12) was moved to the end by the user. The next is the Tamil screens (13, part 2) or going online (2): ask. **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -43,16 +43,17 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 9 | Cook with me: spoken steps, commands, questions, timer | **Works** with the real Sarvam and the practice database. Not yet tried in the real app or on a phone. The user still has to choose the voices |
 | 10 | Budget: this month, months, kinds, waste, monthly budget | **Works** in the practice setup. Not yet tried in the real app |
 | 11 | Taste control: count, limit, remind or block, correct a label | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
-| 12, 14 | Photo (**next**), home | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
+| 14 | Home, sample kitchen, delete account, privacy page | **Works** in the practice setup. Not yet tried in the real app. The email address on the privacy page is still empty |
+| 12 | Photo, last, if there is time | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
 | 2 | Go online | **Planned, not built.** Last, on purpose |
 
 **Partial**
 - With Tamil chosen, grocery names are in Tamil and everything else is in English. Profile says "Tamil screens are coming. You'll see English for now." The user chose this.
-- Home shows only a status card ("Nanban's kitchen is open.").
+- The privacy page shows no email address until `CONTACT_EMAIL` in `screens/Privacy.tsx` is filled in. It says nothing about photos or Vercel yet: add those with features 12 and 2.
+- "Start my own" removes meals cooked with samples. Real food used in those meals isn't put back.
 - The timer only beeps while Nanban is open. One timer at a time.
 - Outside food has no protein or fibre. Only today's meals can be added or undone.
 - A packet with an unknown amount is named on the Cook screen as "Left out". Edit can't change its unit, so it must be deleted and added again.
-- `DELETE /v1/account` answers 204 but **deletes nothing yet**.
 - A spoken packet of something that is weighed, such as "1 packet milk", is highlighted but can be saved, because we don't know how much is in it.
 - "Spoiled" removes everything left of an item. A part can't be thrown away.
 - The unsaved grocery list survives changing screens and changing the language, but not an ordinary page refresh. The profile chat restarts if left halfway.
@@ -60,7 +61,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 **Broken:** nothing known. Weak spot: Sarvam often misses the date in Hindi "एक्सपायरी डेट 30 दिसंबर है". The app leaves it empty and highlights it.
 
-**Last checks, Dec 27:** pytest `758 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
+**Last checks, Dec 27:** pytest `782 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
 **Not tested**
 - A real phone, a real iPhone, and the live site.
@@ -184,7 +185,8 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/ask.py` | Cook with me: the command words, questions and their checks, and the hand-written safety sentences. Voices are in `sarvam.py`, `VOICES` |
 | `app/meals.py` | "I cooked this", undo, outside food and today's totals. The stock changes happen in the database functions of `0006` |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
-| `app/samples.py` | Made-up answers. Remove each part as it becomes real |
+| `app/sample_kitchen.py` | The pretend groceries, meals and spending, chosen by the diet and allergy rules |
+| `app/samples.py` | Made-up answers for what isn't built. Remove each part as it becomes real |
 | `tests/conftest.py` | Stand-ins for Supabase and Sarvam. Tests never use the internet or the real key |
 | `tests/pretend_database.py` | `cook_meal` and `undo_meal` in Python, for the tests and the practice setup. Keep it the same as `0006` |
 | `tests/test_*.py` | Tests for contracts, login, profile, kitchen, voice, and the 83 rows in `0005` |
@@ -212,7 +214,9 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `profile/changeProfile.ts` | Saves a few profile answers and keeps the rest. Use it for any small profile change |
 | `screens/CookWithMe.tsx`, `cook/AskNanban.tsx`, `cook/Timer.tsx` | One step at a time, the mic and questions, and the timer |
 | `cook/sound.ts`, `cook/useStepSound.ts`, `cook/useAwake.ts` | The one sound player and the beep, fetching and playing steps, and keeping the screen on |
-| `components/TodayLine.tsx` | Calories eaten and left, and today's meals with Undo. Home can reuse it |
+| `components/TodayLine.tsx` | Calories eaten and left, and today's meals with Undo. On Home and Cook |
+| `home/`, `components/cups.ts` | Use soon with the dabba, the sample offer, the label on every screen, and the last idea |
+| `profile/DeleteAccount.tsx`, `screens/Privacy.tsx` | Deleting everything, and the page that opens without signing in |
 | `cook/inWords.ts` | A dish's amounts, prices and notes in words |
 | `readNumber.ts` | Reads "1,000" as a thousand and "1,5" as one and a half |
 
@@ -276,7 +280,7 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 `measure-voice-new-sentences.py x` does the same with 7 other sentences. Run both after changing `spoken.py`, and don't tune on the second set.
 
-**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `seed.py` fills the running practice kitchen, and `seed-budget.py` adds six months of spending. `measure-taste.py` compares Prism with labels written by hand. `measure-outside.py` tries calorie guesses for outside food. `measure-ask.py` and `measure-spoken-ask.py` try questions and spoken commands, and `make-voices.py` makes voice samples.
+**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `person.py` makes someone with an empty kitchen. `check-samples.py` and `check-samples.mjs` try the sample rows in a real Postgres. `seed.py` fills the running practice kitchen, and `seed-budget.py` adds six months of spending. `measure-taste.py` compares Prism with labels written by hand. `measure-outside.py` tries calorie guesses for outside food. `measure-ask.py` and `measure-spoken-ask.py` try questions and spoken commands, and `make-voices.py` makes voice samples.
 
 **Database rules:** `.agents/artifacts/practice/db-rules.mjs` runs the real migration files in a local Postgres. Copy it to an empty temporary folder, run `npm install @electric-sql/pglite` there, then `node db-rules.mjs <path to supabase/migrations>`. Try every new migration this way before the user runs it. `check-0006.mjs` and `check-0004-0005.mjs`, in the same folder, show how to test one against data saved earlier.
 
@@ -323,14 +327,14 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 ## 8. Next steps, in order
 
 1. **The user chooses the voices** (`.agents/artifacts/cook-with-me/voices/listen.html`), and a Tamil reader checks the three sentences in `backend/app/ask.py`.
-2. **Ask the user to try dishes, "I cooked this", basics, Cook with me, the budget and taste control in the real app,** and to have a few Tamil recipes read.
-3. **The very next feature: prepare the summary for adding by photo (12), show it, and wait for a yes.** Use `.agents/artifacts/photo/03-design-and-structure-photo.md`. If time is short, ask whether to skip to home (14).
-4. **Photo (12),** then **home, privacy, delete account and sample kitchen (14).**
-5. **Tamil screens,** checked by the team. Then Hindi, hidden until checked.
+2. **Ask the user to try dishes, "I cooked this", basics, Cook with me, the budget, taste control and Home in the real app,** and to have a few Tamil recipes read.
+3. **Prepare the next summary, show it, and wait for a yes.** Suggested order: go online, then Tamil screens, then photo.
+4. **Put the public email address** in `screens/Privacy.tsx`, once the user gives it.
+5. **Tamil screens,** checked by the team, with the Tamil word for DELETE. Then Hindi, hidden until checked.
 6. **Go online (2),** then fix what real phones show. The mic and camera can't be tried on a phone before this, because they need https.
 7. **Dec 29:** try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
 8. **After submitting:** open the app every few days until judging ends, because free Supabase projects pause after about 7 quiet days. Check the Sarvam balance daily.
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
-**Time is the biggest risk.** Three features are left, plus the Tamil screens, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+**Time is the biggest risk.** Going online, the Tamil screens and photo are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.

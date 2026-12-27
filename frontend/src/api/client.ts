@@ -108,6 +108,14 @@ export function voiceToText(clip: Blob) {
 /** Such as "2026-12". Without a month, this month. */
 export const getBudget = (month: string | null) => ask<Schemas['Budget']>('GET', `/v1/budget${month ? `?month=${month}` : ''}`)
 
+/** Pretend groceries, meals and spending, for someone who is just looking. */
+export const getSampleKitchen = () => ask<Schemas['SampleKitchen']>('GET', '/v1/sample-kitchen')
+export const startSampleKitchen = () => ask<Schemas['SampleKitchen']>('POST', '/v1/sample-kitchen')
+/** Removes the samples, and meals cooked with them. */
+export const clearSampleKitchen = () => ask<undefined>('DELETE', '/v1/sample-kitchen')
+/** Everything goes, for good. Sign out right after it. */
+export const deleteAccount = () => ask<undefined>('DELETE', '/v1/account')
+
 /** The saved profile, or null for a new person. */
 export async function getProfile(): Promise<Schemas['Profile'] | null> {
   try {

@@ -14,15 +14,17 @@ const text = en.cook
 const pill = 'min-h-12 rounded-full border border-sub px-5 font-medium text-ink disabled:opacity-60'
 
 /** What was asked and found. `seen` holds every dish shown, so "Something else" never repeats one. */
-export type Cooking = { wish: string; found: Schemas['Suggestions'] | null; seen: string[] }
+export type Cooking = { wish: string; found: Schemas['Suggestions'] | null; seen: string[]; using: Using | null }
+/** Something from "Use soon" that every dish must have. Until they ask for something else. */
+export type Using = { id: string; ingredientId: number | null; name: string }
 type Skip = 'sweet' | 'spicy'
 type Props = { cooking: Cooking; onCooking: Dispatch<SetStateAction<Cooking>> }
 
 export function Cook({ cooking, onCooking }: Props) {
-  const { wish, found, seen } = cooking
+  const { wish, found, seen, using } = cooking
   const known = useKnown()
   const navigate = useNavigate()
-  const { cooked, skipTaste } = (useLocation().state as { cooked?: string; skipTaste?: Skip } | null) ?? {}
+  const { cooked, skipTaste, use } = (useLocation().state as { cooked?: string; skipTaste?: Skip; use?: Using } | null) ?? {}
   const [today, setToday] = useState<Schemas['Today'] | null>(null)
   const onToday = useCallback((now: Schemas['Today']) => setToday(now), [])
   const skipped = useRef(false)
@@ -44,11 +46,15 @@ export function Cook({ cooking, onCooking }: Props) {
     if (timesAsked) results.current?.scrollIntoView({ block: 'start' })
   }, [timesAsked])
 
-  async function ask(how: { somethingElse?: boolean; onlyStock?: boolean; skipTaste?: Skip } = {}) {
+  async function ask(how: { somethingElse?: boolean; onlyStock?: boolean; skipTaste?: Skip; using?: Using | null } = {}) {
+    const must = how.using === undefined ? using : how.using
+    const saidWish = how.using ? '' : wish // an old wish may not fit with it
+    if (must !== using || saidWish !== wish) onCooking((now) => ({ ...now, wish: saidWish, using: must }))
     setState('asking')
     try {
       const answer = await suggestDishes({
-        wish: wish.trim() || null,
+        wish: saidWish.trim() || null,
+        must_use_item_ids: must ? [must.id] : [],
         only_in_stock: Boolean(how.onlyStock),
         skip_taste: how.skipTaste ?? null,
         skip_dish_ids: how.somethingElse ? seen.slice(-30) : [],
@@ -65,12 +71,12 @@ export function Cook({ cooking, onCooking }: Props) {
     }
   }
 
-  // Sent here from a dish that was one too many
+  // Sent here from a dish that was one too many, or from "Use soon" on Home
   useEffect(() => {
-    if (!skipTaste || skipped.current) return
+    if ((!skipTaste && !use) || skipped.current) return
     skipped.current = true
     navigate('.', { replace: true, state: null })
-    ask({ somethingElse: true, skipTaste })
+    ask(use ? { using: use } : { somethingElse: true, skipTaste })
   })
 
   async function addSpoken(clip: Blob) {
@@ -95,7 +101,7 @@ export function Cook({ cooking, onCooking }: Props) {
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
-          ask()
+          ask({ using: null })
         }}
         className="grid max-w-2xl gap-5"
       >
@@ -116,8 +122,8 @@ export function Cook({ cooking, onCooking }: Props) {
         <MicButton onClip={addSpoken} asks={text.mic} quiet />
       </form>
 
-      <p role="status" className="sr-only">
-        {asking ? text.asking : ''}
+      <p role="status" className={asking && using ? 'mt-5 text-ink' : 'sr-only'}>
+        {asking ? (using ? text.askingWith(using.name) : text.asking) : ''}
       </p>
       {state !== 'ready' && state !== 'asking' && (
         <p role="alert" className="mt-5 text-alert">
@@ -132,6 +138,7 @@ export function Cook({ cooking, onCooking }: Props) {
               <h2 id="ideas" className="mb-3 text-2xl font-medium text-ink">
                 {text.found(found.dishes.length)}
               </h2>
+              {using && !asking && !found.dishes.some((dish) => uses(dish, using)) && <p className="mb-3">{text.notUsed(using.name)}</p>}
               <ul className="grid items-start gap-4 lg:grid-cols-3">
                 {inOrder(found.dishes, today).map((dish) => (
                   <DishCard key={dish.id} dish={dish} check={checkOf(dish, today)} asking={asking} onOnlyStock={() => ask({ onlyStock: true })} />
@@ -186,6 +193,9 @@ function shownName(known: Schemas['KnownGrocery'][], id: number, name: string) {
   const grocery = known.find((other) => other.id === id)
   return grocery ? nameOf(grocery) : name
 }
+
+const uses = (dish: Schemas['Dish'], { id, ingredientId }: Using) =>
+  dish.ingredients.some((part) => part.item_id === id || (ingredientId !== null && part.ingredient_id === ingredientId))
 
 /** Blocked ones last. Counted again after every meal. */
 const inOrder = (dishes: Schemas['Dish'][], today: Schemas['Today'] | null) =>

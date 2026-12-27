@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { getProfile, type Schemas } from './api/client'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
+import { getProfile, getSampleKitchen, type Schemas } from './api/client'
 import { useAuth } from './auth/auth'
 import { Layout } from './components/Layout'
+import { SampleLabel } from './home/SampleLabel'
 import { forgetKeptList, keepList, keptList } from './groceries/keepList'
 import { AddGroceries, type Draft } from './screens/AddGroceries'
 import { Budget } from './screens/Budget'
@@ -12,13 +13,34 @@ import { Dish } from './screens/Dish'
 import { Home } from './screens/Home'
 import { Kitchen } from './screens/Kitchen'
 import { NotFound } from './screens/NotFound'
+import { Privacy } from './screens/Privacy'
 import { Profile } from './screens/Profile'
 import { ProfileChat } from './screens/ProfileChat'
 import { Welcome } from './screens/Welcome'
 import { rememberLanguage, words as en } from './text'
 
 export default function App() {
+  return (
+    <BrowserRouter>
+      <Everyone />
+    </BrowserRouter>
+  )
+}
+
+const nothingCooking: Cooking = { wish: '', found: null, seen: [], using: null }
+
+function Everyone() {
   const auth = useAuth()
+  const { pathname } = useLocation()
+  const isPrivacy = pathname === '/privacy'
+  const isBack = useNavigationType() === 'POP'
+
+  // A new screen starts at its top. This runs before the screen's own effects, which may scroll to something else.
+  useLayoutEffect(() => {
+    if (!isBack) window.scrollTo(0, 0)
+  }, [pathname, isBack, auth.status])
+
+  if (isPrivacy && auth.status !== 'in') return <Privacy alone /> // no sign-in needed
   if (auth.status === 'loading') return <Opening />
   if (auth.status === 'out') return <Welcome problem={auth.problem} />
   // The key makes a different person start fresh, never with the last person's profile
@@ -31,7 +53,17 @@ function SignedIn({ email }: { email: string }) {
   const [groceryList, setGroceryList] = useState<Draft[]>(() => keptList(email))
 
   // Kept here, so that looking at one dish doesn't lose the others
-  const [cooking, setCooking] = useState<Cooking>({ wish: '', found: null, seen: [] })
+  const [cooking, setCooking] = useState<Cooking>(nothingCooking)
+  const isPrivacy = useLocation().pathname === '/privacy'
+
+  // Every screen says so while there are samples. The number makes screens load again when they come or go.
+  const [hasSample, setHasSample] = useState(false)
+  const [sampleChanges, setSampleChanges] = useState(0)
+  const changeSample = useCallback((isOn: boolean) => {
+    setHasSample(isOn)
+    setSampleChanges((changes) => changes + 1)
+    setCooking(nothingCooking)
+  }, [])
 
   useEffect(forgetKeptList, [])
 
@@ -54,22 +86,30 @@ function SignedIn({ email }: { email: string }) {
     }
   }, [profile])
 
+  // Asked again when someone comes back, because another phone may have changed it, or the first try failed
+  useEffect(() => {
+    const look = () => document.visibilityState === 'visible' && getSampleKitchen().then(({ is_on }) => setHasSample(is_on), () => {})
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [])
+
+  if (isPrivacy && typeof profile === 'string') return <Privacy alone />
   if (profile === 'loading') return <Opening />
   if (profile === 'failed') return <CannotOpen onRetry={() => setProfile('loading')} />
   if (profile === 'new') return <ProfileChat onDone={setProfile} />
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Home />} />
+      <Routes key={sampleChanges}>
+        <Route element={<Layout label={hasSample && <SampleLabel onCleared={() => changeSample(false)} />} />}>
+          <Route index element={<Home name={profile.name} ideas={cooking.found?.dishes ?? []} hasSample={hasSample} onSample={() => changeSample(true)} />} />
           <Route path="kitchen" element={<Kitchen />} />
           <Route path="cook" element={<Cook cooking={cooking} onCooking={setCooking} />} />
           <Route path="cook/:id" element={
               <Dish
                 ideas={cooking.found?.dishes ?? []}
                 onChanged={(dish) => setCooking((now) => (now.found ? { ...now, found: { ...now.found, dishes: now.found.dishes.map((old) => (old.id === dish.id ? dish : old)) } } : now))}
-                onCooked={() => setCooking({ wish: '', found: null, seen: [] })}
+                onCooked={() => setCooking(nothingCooking)}
               />
             }
            />
@@ -77,10 +117,10 @@ function SignedIn({ email }: { email: string }) {
           <Route path="budget" element={<Budget profile={profile} onProfile={setProfile} />} />
           <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />
           <Route path="add" element={<AddGroceries list={groceryList} onList={setGroceryList} />} />
+          <Route path="privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </BrowserRouter>
   )
 }
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { problemCode } from '../api/client'
 import { words as en } from '../text'
 import { useRecorder } from './useRecorder'
@@ -14,14 +14,23 @@ type Props = {
   asks?: { title: string; start: string; example: string; nothingHeard: string }
   /** Outlined, for a screen whose main button is another one. */
   quiet?: boolean
+  /** Listen at once, because they already tapped a mic on the screen before. */
+  startNow?: boolean
 }
 
 /** Tap to talk, tap to stop. `onClip` sends the recording and does something with the answer. */
-export function MicButton({ onClip, onStart, asks, quiet }: Props) {
+export function MicButton({ onClip, onStart, asks, quiet, startNow }: Props) {
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const mic = useRecorder(send, setProblem)
   const recording = mic.state === 'recording'
+  const started = useRef(false)
+
+  useEffect(() => {
+    if (!startNow || started.current) return
+    started.current = true
+    mic.start()
+  })
 
   async function send(clip: Blob) {
     setSending(true)

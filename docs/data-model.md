@@ -45,6 +45,7 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 | Set the monthly budget | `profiles` |
 | Correct a dish's taste | `dishes.taste`, for this person only |
 | Change language, theme or taste settings | `profiles`. The theme stays in the browser |
+| Try a sample kitchen | `items` and `meals`, marked `is_sample`. `clear_sample_kitchen` removes them |
 | Delete account | Everything belonging to the user, through `delete_my_account` |
 
 ## 3. Rules to remember
@@ -69,7 +70,6 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 Not built yet, though file `0004` already adds the columns. Move each into the sections above when its feature is built.
 
 - **Photo (12):** items keep a "may contain" list, for a warning.
-- **Sample kitchen (14):** items and meals can be marked as samples, and cleared together.
 
 ## 4. What the database does by itself
 

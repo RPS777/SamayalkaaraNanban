@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { readSpokenGroceries, saveItems } from '../api/client'
 import { Screen } from '../components/Screen'
 import { amountInWords, rupees } from '../groceries/amounts'
@@ -22,6 +22,7 @@ const alertIf = (draft: Draft, ...fields: CheckField[]) =>
 /** Build a list, check it, then save it all at once. The list is kept in App, so changing screens doesn't lose it. */
 export function AddGroceries({ list, onList }: Props) {
   const navigate = useNavigate()
+  const [listen] = useState(Boolean((useLocation().state as { listen?: boolean } | null)?.listen))
   const known = useKnown()
   const [editing, setEditing] = useState<string | null>(null)
   const [halfTyped, setHalfTyped] = useState('')
@@ -36,6 +37,11 @@ export function AddGroceries({ list, onList }: Props) {
     if (quantity !== null && unit !== null) return { ...draft, quantity, unit }
     return isBasic(draft) ? { ...draft, quantity: 1, unit: 'piece', unit_label: null } : null
   }
+  // Listen once, not again after a refresh
+  useEffect(() => {
+    if (listen) navigate('.', { replace: true, state: null })
+  }, [listen, navigate])
+
   const listTop = useRef<HTMLElement>(null)
 
   // After the new items are drawn. On a phone the list is below the form, so people wouldn't see them.
@@ -87,7 +93,7 @@ export function AddGroceries({ list, onList }: Props) {
   return (
     <Screen heading="add">
       <div className="mb-8 max-w-2xl">
-        <MicButton onClip={addSpoken} />
+        <MicButton onClip={addSpoken} startNow={listen} />
       </div>
       <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
         {/* A new key after each item gives an empty form */}

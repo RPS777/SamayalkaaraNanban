@@ -41,7 +41,7 @@ class Model(BaseModel):
 class ErrorDetail(Model):
     code: Literal[
         "not_signed_in", "not_found", "bad_request", "profile_missing",
-        "item_not_in_stock", "item_expired", "not_enough_stock", "item_in_use", "item_thrown", "meal_too_old", "taste_blocked",
+        "item_not_in_stock", "item_expired", "not_enough_stock", "item_in_use", "item_thrown", "meal_too_old", "taste_blocked", "kitchen_not_empty",
         "file_too_large", "nothing_heard", "photo_unclear",
         "app_busy", "ai_failed", "server_error",
     ]
@@ -184,6 +184,10 @@ class Kitchen(Model):
     use_soon: list[Item] = Field(description="Today to 3 days ahead, and items with no date")
     fresh: list[Item]
     basics: list[Basic] = Field(description="Kept apart from the main groceries")
+
+
+class SampleKitchen(Model):
+    is_on: bool = Field(description="True while any sample is left. Every screen then says so")
 
 
 class ItemList(Model):

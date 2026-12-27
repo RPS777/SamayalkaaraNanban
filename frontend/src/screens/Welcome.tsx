@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { signInWithEmail, signInWithGoogle, type SignInProblem } from '../auth/auth'
 import { Dabba } from '../components/Dabba'
 import { Logo } from '../components/Logo'
@@ -93,6 +94,9 @@ export function Welcome({ problem: firstProblem }: { problem: SignInProblem | nu
                 {text.useEmail}
               </button>
             )}
+            <Link to="/privacy" className="mt-3 flex min-h-12 items-center justify-center text-sub underline underline-offset-4">
+              {en.privacy.link}
+            </Link>
           </div>
         </div>
         <Dabba className="mx-auto w-full max-w-[300px] lg:max-w-[480px]" />

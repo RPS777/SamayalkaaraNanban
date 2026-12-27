@@ -16,7 +16,10 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 |---|---|---|---|
 | Get the profile | `GET /profile` | Profile. 404 means show the sign-up questions | |
 | Save the profile | `PUT /profile` | Profile | |
-| Delete the account | `DELETE /account` | Nothing | |
+| Delete the account | `DELETE /account` | Nothing. Everything is really deleted | |
+| Is there a sample kitchen? | `GET /sample-kitchen` | Yes or no | |
+| Try a sample kitchen | `POST /sample-kitchen` | Yes. 409 `kitchen_not_empty` over real food | |
+| Start my own | `DELETE /sample-kitchen` | Nothing. Only samples, and meals cooked with them, go | |
 | Speak groceries | `POST /groceries/voice` | List to check. Nothing saved | yes |
 | Snap a packet | `POST /groceries/photo` | List to check. Nothing saved | yes |
 | Save the checked list | `POST /items` | Saved items | |
@@ -88,7 +91,6 @@ If the app goes to real users later, add daily limits then.
 Not built yet. `contracts.py` changes when each feature is built.
 
 - **A dish** gets a "may contain nuts" note (photo, 12).
-- **Sample kitchen:** new, to add it and to clear it.
 
 ## Before real users
 
