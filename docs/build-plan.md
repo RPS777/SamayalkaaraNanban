@@ -126,7 +126,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 10 | Budget | Dec 27 | Built on Dec 27, and tried in the practice setup. No new database file. **Still to try:** the real app, and a phone |
 | 11 | Taste control | Dec 27 | Built on Dec 27. Works with the real Sarvam and the practice database. No new database file. Results are in `docs/sarvam-tests.md`. **Still to try:** the real app, and a phone |
 | 12 | Add by photo | Dec 28 | |
-| 13 | Tamil and Hindi | Dec 28 | Language picker built on Dec 27, tested with the practice setup only. Tamil and Hindi words come later |
+| 13 | Tamil and Hindi | Dec 28 | Language picker and Tamil screens built on Dec 27, before photo (the user's choice). Tried at 360 pixels in the practice setup. **Waiting for:** someone who reads Tamil to check every line, before going online. Hindi words come later |
 | 14 | Home, privacy page, delete account, sample kitchen | Dec 27 | Built on Dec 27, before photo (the user's choice). Works in the practice setup. The sample rows, clearing and deleting were also tried in a real Postgres with our SQL files. **Still to do:** the public email address, and a phone |
 | 2 | Go online | Dec 28, after the features | Moved to the end on Dec 27. Features are built and tested on localhost first |
 

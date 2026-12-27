@@ -6,7 +6,7 @@ import { ThemeSwitch } from '../components/ThemeSwitch'
 import { AnswerBox } from '../profile/AnswerBox'
 import { AnswerList } from '../profile/AnswerList'
 import { inWords, questions, type Answers, type AnswerValue } from '../profile/questions'
-import { words as en } from '../text'
+import { nameLanguage, words as en } from '../text'
 
 const text = en.profile
 
@@ -41,7 +41,7 @@ export function ProfileChat({ onDone }: { onDone: (profile: Schemas['Profile']) 
   async function save() {
     setSaving('busy')
     try {
-      setSaved(await saveProfile(answers))
+      setSaved(await saveProfile({ ...answers, language: nameLanguage })) // the language this phone already has
       setSaving('no')
     } catch {
       setSaving('failed')

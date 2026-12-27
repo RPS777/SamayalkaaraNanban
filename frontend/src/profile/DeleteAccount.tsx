@@ -13,7 +13,8 @@ export function DeleteAccount() {
 
   async function remove(event: FormEvent) {
     event.preventDefault()
-    if (typed.trim().toUpperCase() !== text.word) return setState('wrong')
+    // DELETE always works, because not every phone has a Tamil keyboard
+    if (![text.word, 'DELETE'].includes(typed.trim().toUpperCase().normalize('NFC'))) return setState('wrong')
     setState('busy')
     try {
       await deleteAccount()

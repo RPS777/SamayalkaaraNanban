@@ -1,4 +1,4 @@
-// Every word the user sees, in English. Tamil and Hindi files will have the same shape. Screens get them through index.ts.
+// Every word the user sees, in English. ta.ts has the same shape in Tamil, and Hindi will too. Screens get them through index.ts.
 export const en = {
   appName: 'nanban',
   mainMenu: 'Main menu',
@@ -221,7 +221,6 @@ export const en = {
     changeThis: (label: string) => `Change ${label}`,
     cancel: 'Cancel',
     language: 'Language',
-    tamilComing: "Tamil screens are coming. You'll see English for now.",
     useEstimate: (kcal: string) => `Use the estimate, ${kcal} kcal`,
     estimateNote: 'Calories are estimates, not medical advice. If you have a medical condition, ask a doctor or dietitian.',
   },
@@ -252,6 +251,8 @@ export const en = {
     amountLeft: (bought: string) => `Left, of ${bought}`,
     unit: 'Unit',
     units: { g: 'g', kg: 'kg', ml: 'ml', litre: 'litre', piece: 'piece' },
+    // The words on the left are what the backend saves
+    unitLabels: { bunch: 'bunch', packet: 'packet' },
     price: 'Price in rupees, for all of it (optional)',
     lasts: 'How long will it last?',
     guess: (name: string, days: number) => `My guess for ${name.toLowerCase()} is about ${days === 1 ? '1 day' : days < 60 ? `${days} days` : `${Math.round(days / 30)} months`}. A date on the packet is better.`,
@@ -305,7 +306,6 @@ export const en = {
     notSaved: "I couldn't save that. Check your connection and try again. Your list is still here.",
     savedToKitchen: (count: number) => (count === 1 ? 'Saved! 1 new item in your kitchen.' : `Saved! ${count} new items in your kitchen.`),
     emptyKitchen: "Your kitchen is empty. Tell me what's on the shelf, and I'll watch the dates.",
-    groupOrder: ['expired', 'use_soon', 'fresh'],
     groups: {
       expired: { title: 'Expired', about: "I won't cook with these." },
       use_soon: { title: 'Use soon', about: 'Within 3 days, or no date yet.' },
@@ -610,3 +610,8 @@ export const en = {
     retry: 'Try again',
   },
 } as const
+
+type AnyText<T> = T extends string ? string : T extends (...given: infer Given) => string ? (...given: Given) => string : { readonly [Key in keyof T]: AnyText<T[Key]> }
+
+/** The shape every language must have. The build fails if one misses a line. */
+export type Words = AnyText<typeof en>

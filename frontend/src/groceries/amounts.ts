@@ -13,6 +13,9 @@ export const typedUnits: Record<TypedUnit, { stored: StoredUnit; times: number }
   piece: { stored: 'piece', times: 1 },
 }
 
+/** The backend saves "bunch" and "packet" in English. Any other label is shown as it is. */
+export const labelInWords = (label: string) => (en.groceries.unitLabels as Record<string, string>)[label] ?? label
+
 const tidy = (n: number) => Math.round(n * 100) / 100
 
 export const toStored = (amount: number, unit: TypedUnit) => tidy(amount * typedUnits[unit].times)
@@ -26,7 +29,7 @@ export function toTyped(quantity: number, unit: StoredUnit): { amount: number; u
 
 export function amountInWords(quantity: number, unit: StoredUnit, label: string | null | undefined) {
   const typed = toTyped(quantity, unit)
-  return `${typed.amount.toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit === 'piece' && label ? label : en.groceries.units[typed.unit]}`
+  return `${typed.amount.toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit === 'piece' && label ? labelInWords(label) : en.groceries.units[typed.unit]}`
 }
 
 /** ₹60, or ₹60.50 */

@@ -1,9 +1,9 @@
 # Handoff: Samayalkaara Nanban
 
-Written on Dec 27, 2026, in the evening, after Home was built.
+Written on Dec 27, 2026, in the evening, after the Tamil screens were built.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** twelve features are built: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Adding by photo (12) was moved to the end by the user. Still to do: going online (2), the Tamil screens (13, part 2) and photo (12). **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
+**In one line:** thirteen features are built, counting the Tamil screens: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Adding by photo (12) was moved to the end by the user. Still to do: a Tamil reader's check, photo (12) and going online (2). **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -35,7 +35,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 1 | Login | **Works** with real Google sign-in. The judges' email and password account has not been confirmed |
 | 3 | Profile, as a chat | **Works.** A real profile was saved |
 | 4 | Kitchen, with typed groceries | **Works.** Real saves and one "Spoiled" went through. Change, Finished it, Delete and "Still good?" were tested only with the practice setup |
-| 13 | Languages | **Part 1 works:** a picker in Profile with English and Tamil. **Part 2, not built:** the Tamil screen words, `text/ta.ts`, near the end |
+| 13 | Languages | **Works** in the practice setup, at 360 pixels: a picker in Profile, and every screen in Tamil. **Nobody who reads Tamil has checked the words yet.** That must happen before going online. Hindi isn't written |
 | 6 | Ingredient list | **Works.** 83 groceries in the real database. The user ran `0004` and `0005`, and saw a suggestion for "thakkali" |
 | 5 | Voice groceries | **Works** with the real Sarvam. The user tried it in Tamil, found a bug, and it is fixed |
 | 7 | Dishes and nutrition | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
@@ -45,10 +45,10 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 11 | Taste control: count, limit, remind or block, correct a label | **Works.** The user tried it in the real app on Dec 27 and saw no warning: it was at the top, out of view. Fixed in the practice app. The user hasn't confirmed it in the real one |
 | 14 | Home, sample kitchen, delete account, privacy page | **Works** in the practice setup. Not yet tried in the real app. The email address on the privacy page is still empty |
 | 12 | Photo, last, if there is time | **Planned, not built.** Endpoints that exist return made-up answers from `backend/app/samples.py` |
-| 2 | Go online | **Planned, not built.** Suggested as the next one, see section 8 |
+| 2 | Go online | **Planned, not built.** Last, after photo |
 
 **Partial**
-- With Tamil chosen, grocery names are in Tamil and everything else is in English. Profile says "Tamil screens are coming. You'll see English for now." The user chose this.
+- With Tamil chosen, these stay in English: sign-in, foods typed by hand, sample outside food, and a recipe's steps if translating fails. A new person on a phone already set to Tamil gets the first chat in Tamil, and stays in Tamil.
 - The privacy page shows no email address until `CONTACT_EMAIL` in `screens/Privacy.tsx` is filled in. It says nothing about photos or Vercel yet: add those with features 12 and 2.
 - "Start my own" removes meals cooked with samples. Real food used in those meals isn't put back.
 - Anyone can get past a taste block by relabelling the dish as "Neither". Left on purpose: it is their own limit.
@@ -66,6 +66,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 **Last checks, Dec 27:** pytest `782 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
 **Not tested**
+- In Tamil: dish suggestion cards, taste messages and most error messages were not seen on screen, only built. The real app wasn't tried in Tamil.
 - A real phone, a real iPhone, and the live site. Also whether an iPhone starts the mic straight from Home, and the timer's beep.
 - Deleting an account in the real project. It was tried in the practice app and in a local Postgres with our SQL files. **Never try it in the user's own account.**
 - The real app for most of features 7 to 10 and 14.
@@ -78,7 +79,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 - Someone who reads Hindi (nobody yet).
 - 5 to 10 real food packets, a public email address for the privacy page, a Vercel account, an Android phone and an iPhone.
 - **The voices:** listen to `.agents/artifacts/cook-with-me/voices/listen.html` and choose one English and one Tamil voice. Until then `VOICES` in `app/sarvam.py` uses Shubh and Vijay.
-- **A Tamil reader** for the three hand-written safety sentences near the top of `app/ask.py`.
+- **A Tamil reader** for about an hour: `frontend/src/text/ta.ts`, read in the app, starting with allergies and expiry. Then the three hand-written safety sentences near the top of `app/ask.py`.
 - The Google app is in **Testing**, so only listed test users can expect to sign in.
 
 **Git:** branch `main`, remote `RPS777/SamayalkaaraNanban`. The repo is public, so never commit a key. The last pushed commit when this was written was `04a5895`, "Add Home, sample kitchen, account deletion and privacy page". This version of the file came after it.
@@ -114,6 +115,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | Feature | Decision and why | Rejected |
 |---|---|---|
 | All | Plan every feature first, then build one by one. The user's choice | Plan and build each in turn |
+| 13 Languages | The Tamil menu says "நான்" (me) for Profile, because "ப்ரொஃபைல்" doesn't fit. Names never get Tamil word endings. DELETE also works in Tamil, because some phones have no Tamil keyboard | A smaller menu font |
 | 13 Languages | Everyday style. Tamil first, Hindi hidden until checked. Sign-in and the first chat stay in English | A language button before sign-in; formal wording; all 11 languages now |
 | 7 Dishes | 9 kitchen basics are assumed at home (`is_staple`): salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder, pepper. They are still checked for allergies | Asking about each one |
 | 8 Basics | The user's own design: a list apart from the main groceries, at home or finished, never measured. Buying one again adds its price to the budget. "Missing something?" on Cook changes the same list | Taking basics out of stock when cooking (Claude's suggestion) |
@@ -211,8 +213,8 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `auth/auth.ts` | The only file that uses Supabase |
 | `api/client.ts` | The only file that calls FastAPI. Renews the login once after a 401. Gives up after 10 seconds, or 60 for uploads, dishes and guesses |
 | `api/types.ts` | Generated. Never edit by hand |
-| `text/en.ts` | Every visible word, in English |
-| `text/index.ts` | Picks the words for the chosen language. Screens import from here: `import { words as en } from '../text'`. To add Tamil, make `ta.ts` and add it to `ready` |
+| `text/en.ts`, `text/ta.ts` | Every visible word, in English and Tamil. A new line must go in both, or the build fails |
+| `text/index.ts` | Picks the words for the chosen language. Screens import from here: `import { words as en } from '../text'`. To add a language, make its file and add it to `ready` |
 | `voice/useRecorder.ts`, `voice/MicButton.tsx` | Records up to 25 seconds, and the mic button with its messages. `startNow` listens at once, for the mic on Home |
 | `screens/` | One file per screen |
 | `profile/` | Chat questions, answer boxes and the answer list |
@@ -291,7 +293,7 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 `measure-voice-new-sentences.py x` does the same with 7 other sentences. Run both after changing `spoken.py`, and don't tune on the second set.
 
-**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `person.py` makes someone with an empty kitchen. `check-samples.py` and `check-samples.mjs` try the sample rows in a real Postgres. `seed.py` fills the running practice kitchen, and `seed-budget.py` adds six months of spending. `measure-taste.py` compares Prism with labels written by hand. `measure-outside.py` tries calorie guesses for outside food. `measure-ask.py` and `measure-spoken-ask.py` try questions and spoken commands, and `make-voices.py` makes voice samples.
+**Measuring dishes:** `measure-dishes.py tune` or `new`, then a language such as `ta-IN`. Don't tune on `new`. `person.py` makes someone with an empty kitchen. `check-samples.py` and `check-samples.mjs` try the sample rows in a real Postgres. `seed.py` fills the running practice kitchen, `seed-dish.py` adds a made-up Tamil dish so recipe screens can be seen without Sarvam, and `seed-budget.py` adds six months of spending. `measure-taste.py` compares Prism with labels written by hand. `measure-outside.py` tries calorie guesses for outside food. `measure-ask.py` and `measure-spoken-ask.py` try questions and spoken commands, and `make-voices.py` makes voice samples.
 
 **Database rules:** `.agents/artifacts/practice/db-rules.mjs` runs the real migration files in a local Postgres. Copy it to an empty temporary folder, run `npm install @electric-sql/pglite` there, then `node db-rules.mjs <path to supabase/migrations>`. Try every new migration this way before the user runs it. `check-0006.mjs` and `check-0004-0005.mjs`, in the same folder, show how to test one against data saved earlier.
 
@@ -337,11 +339,11 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 ## 8. Next steps, in order
 
-1. **The very next action: ask "Shall I prepare the summary for going online (2), before the Tamil screens?"** Claude suggested it and the user hasn't answered yet. It changes the approved order, which had going online last, so it needs a clear yes. If yes, show a summary from the plan below, then wait for "Start".
-2. **Go online (2).** The mic and camera need https, so no phone can be tried before this.
-3. **Fix what real phones show.** Keep a clear block of time for it.
-4. **Tamil screens (13, part 2):** make `frontend/src/text/ta.ts` with the same shape as `en.ts`, and add it to `ready` in `text/index.ts`. Everyday spoken Tamil, checked by the team before it shows. It includes the taste lines and the Tamil word for DELETE. Sign-in and the first chat stay in English. Hindi stays hidden until checked.
-5. **Photo (12), only if there is time.** If it is dropped, remove `POST /v1/groceries/photo` and `app/samples.py`, which still give a made-up answer.
+1. **The very next action: ask "Shall I prepare the summary for photo (12), or skip it and go online (2)?"** The user put Tamil first, then photo and going online. The freeze is close, so say so. Then wait for "Start".
+2. **A Tamil reader checks the words** while building goes on. Fix what they find in `text/ta.ts`.
+3. **Photo (12), only if there is time.** Its new words go in both `en.ts` and `ta.ts`. If it is dropped, remove `POST /v1/groceries/photo` and `app/samples.py`, which still give a made-up answer.
+4. **Go online (2).** The mic and camera need https, so no phone can be tried before this. The privacy page changes in both languages.
+5. **Fix what real phones show.** Keep a clear block of time for it.
 6. **Dec 29:** try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
 7. **After submitting:** open the app every few days until judging ends, because free Supabase projects pause after about 7 quiet days. Check the Sarvam balance daily.
 
@@ -349,7 +351,7 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
-**Time is the biggest risk.** Going online, the Tamil screens and photo are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+**Time is the biggest risk.** Photo and going online are left, and the freeze is Dec 28 at 10 PM. If it runs short, drop photo first. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
 
 ### The approved plan for going online, in short
 

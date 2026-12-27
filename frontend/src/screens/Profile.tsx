@@ -9,7 +9,7 @@ import { AnswerList } from '../profile/AnswerList'
 import { changeProfile } from '../profile/changeProfile'
 import { caloriesQuestion, questions, type AnswerValue, type Question } from '../profile/questions'
 import { TasteSettings } from '../profile/TasteSettings'
-import { languages, screenLanguage, words as en } from '../text'
+import { languages, words as en } from '../text'
 
 const text = en.profile
 type Saved = Schemas['Profile']
@@ -78,7 +78,6 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
               </Pill>
             ))}
           </div>
-          {profile.language === 'ta-IN' && screenLanguage !== 'ta-IN' && <p className="text-[17px]">{text.tamilComing}</p>}
           {!editing && notSaved}
         </section>
         <AnswerList

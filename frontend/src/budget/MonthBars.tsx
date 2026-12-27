@@ -36,7 +36,7 @@ export function MonthBars({ months, open, onOpen }: Props) {
                 title={label}
                 aria-pressed={month === open}
                 onClick={() => onOpen(month)}
-                className={`grid min-h-13 w-full grid-cols-[3rem_1fr_5.5rem] items-center gap-3 px-4 py-2 text-left hover:bg-page ${month === open ? 'font-bold' : ''}`}
+                className={`grid min-h-13 w-full grid-cols-[4.5rem_1fr_5.5rem] items-center gap-3 px-4 py-2 text-left hover:bg-page ${month === open ? 'font-bold' : ''}`}
               >
                 <span>{monthInWords(month, 'short')}</span>
                 <span className="flex h-4 gap-0.5">

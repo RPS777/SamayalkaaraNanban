@@ -8,6 +8,7 @@ import { useKnown } from '../groceries/useKnown'
 import { words as en } from '../text'
 
 const text = en.groceries
+const groupOrder = ['expired', 'use_soon', 'fresh'] as const
 
 export function Kitchen() {
   const saved = (useLocation().state as { saved?: number } | null)?.saved
@@ -47,7 +48,7 @@ export function Kitchen() {
     load()
   }
 
-  const isEmpty = kitchen && text.groupOrder.every((group) => kitchen[group].length === 0)
+  const isEmpty = kitchen && groupOrder.every((group) => kitchen[group].length === 0)
 
   return (
     <Screen heading="kitchen">
@@ -73,7 +74,7 @@ export function Kitchen() {
       )}
       <div className="grid items-start gap-7 lg:grid-cols-3">
         {kitchen &&
-          text.groupOrder
+          groupOrder
             .filter((group) => kitchen[group].length > 0)
             .map((group) => (
               <section key={group} aria-labelledby={group}>

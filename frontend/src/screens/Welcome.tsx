@@ -41,7 +41,7 @@ export function Welcome({ problem: firstProblem }: { problem: SignInProblem | nu
   }
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 pb-12 lg:px-8">
+    <div lang="en-IN" className="mx-auto max-w-[1240px] px-4 pb-12 lg:px-8">
       <header className="flex items-center justify-between py-2.5 lg:py-3.5">
         <Logo />
         <ThemeSwitch />

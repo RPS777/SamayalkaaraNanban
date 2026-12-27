@@ -29,7 +29,7 @@ function Typed({ question, value, busy, onAnswer }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-2">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-2">
       <div className="flex gap-2.5">
         <input
           autoFocus
@@ -92,7 +92,7 @@ function ManyChoices({ question, value, busy, onAnswer, options }: Props & { opt
   }
 
   return (
-    <div role="group" aria-label={text.labels[question.id]} className="grid gap-3">
+    <div role="group" aria-label={text.labels[question.id]} className="grid grid-cols-1 gap-3">
       <div className="flex flex-wrap gap-2.5">
         {names.map((name) => {
           const on = picked.includes(name)

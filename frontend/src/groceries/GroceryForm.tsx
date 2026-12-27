@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { Schemas } from '../api/client'
 import { readNumber } from '../readNumber'
 import { words as en } from '../text'
-import { amountInWords, toStored, toTyped, typedUnits, type TypedUnit } from './amounts'
+import { amountInWords, labelInWords, toStored, toTyped, typedUnits, type TypedUnit } from './amounts'
 import { addDays, today, lastDayInWords } from './dates'
 import { findKnown, nameOf } from './useKnown'
 
@@ -137,7 +137,7 @@ export function GroceryForm({ known, start, check = [], bought, busy, submitLabe
               .filter((key) => bought === undefined || typedUnits[key].stored === start?.unit)
               .map((key) => (
                 <option key={key} value={key}>
-                  {key === 'piece' ? (start?.unit_label ?? match?.unit_label ?? text.units.piece) : text.units[key]}
+                  {key === 'piece' ? labelInWords(start?.unit_label ?? match?.unit_label ?? text.units.piece) : text.units[key]}
                 </option>
               ))}
           </select>

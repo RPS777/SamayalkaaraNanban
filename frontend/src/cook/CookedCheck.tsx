@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { cookDish, problemCode, type Schemas } from '../api/client'
-import { amountInWords, toStored, toTyped, typedUnits, type TypedUnit } from '../groceries/amounts'
+import { amountInWords, labelInWords, toStored, toTyped, typedUnits, type TypedUnit } from '../groceries/amounts'
 import { addDays, today } from '../groceries/dates'
 import { useKnown } from '../groceries/useKnown'
 import type { Known } from '../groceries/GroceryForm'
@@ -99,7 +99,7 @@ export function CookedCheck({ dish, onDone, onCancel }: { dish: Schemas['Dish'];
               autoComplete="off"
               className={box}
             />
-            <span className="shrink-0 text-[17px]">{food.unit === 'piece' ? (food.unit_label ?? '') : food.unit}</span>
+            <span className="shrink-0 text-[17px]">{food.unit === 'piece' ? labelInWords(food.unit_label ?? '') : en.groceries.units[food.unit as Unit]}</span>
           </span>
         </label>
       ))}
@@ -191,7 +191,7 @@ function UnitPicker({ food, unit, known, onUnit }: { food: Food; unit: TypedUnit
     <select value={unit} aria-label={en.groceries.unit} onChange={(event) => onUnit(event.target.value as TypedUnit)} className={box}>
       {unitsFor(food, grocery).map((key) => (
         <option key={key} value={key}>
-          {key === 'piece' ? (grocery?.unit_label ?? en.groceries.units.piece) : en.groceries.units[key]}
+          {key === 'piece' ? labelInWords(grocery?.unit_label ?? en.groceries.units.piece) : en.groceries.units[key]}
         </option>
       ))}
     </select>
