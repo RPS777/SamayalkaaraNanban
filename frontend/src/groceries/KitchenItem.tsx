@@ -4,6 +4,7 @@ import { words as en } from '../text'
 import { amountInWords, rupees } from './amounts'
 import { addDays, today, lastDayInWords } from './dates'
 import { GroceryForm, type Details, type Known } from './GroceryForm'
+import { nameOf } from './useKnown'
 
 const text = en.groceries
 const pill = 'min-h-12 rounded-full border border-sub px-5 font-medium disabled:opacity-60'
@@ -17,6 +18,10 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
   const [step, setStep] = useState<'choose' | 'edit' | Leaving>('choose')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+
+  // A known grocery follows the chosen language. Others keep the name they were saved with.
+  const grocery = known.find(({ id }) => id === item.ingredient_id)
+  const shownName = grocery ? nameOf(grocery) : item.name
 
   const left = amountInWords(item.quantity_left, item.unit, item.unit_label)
   // Only a guessed date can be wrong. Meat and fish can be unsafe even if they look fine, so we never ask about those.
@@ -36,7 +41,7 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
       onDone(message)
     } catch (error) {
       const code = problemCode(error)
-      if (code === 'not_found' || code === 'item_not_in_stock') onDone(text.alreadyGone(item.name))
+      if (code === 'not_found' || code === 'item_not_in_stock') onDone(text.alreadyGone(shownName))
       else setProblem(code === 'item_in_use' ? text.inUse : text.notChanged)
     }
     setBusy(false)
@@ -45,7 +50,7 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
   const saveDetails = ({ name, quantity, category, price, expires_on, expiry_is_approx }: Details) =>
     run(async () => {
       // An unchanged name is left out, because a new name makes the backend forget the allergens
-      const newName = name === item.name ? {} : { name }
+      const newName = name === shownName ? {} : { name }
       await editItem(item.id, { ...newName, quantity_left: quantity, category, price, expires_on, expiry_is_approx })
       return text.changed(name)
     })
@@ -53,7 +58,7 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
   const keep = (days: number) =>
     run(async () => {
       await editItem(item.id, { expires_on: addDays(today(), days), expiry_is_approx: true })
-      return text.changed(item.name)
+      return text.changed(shownName)
     })
 
   const leave = (how: Leaving) =>
@@ -62,16 +67,16 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
       if (how === 'delete') await deleteItem(item.id)
       if (how === 'throw') {
         const { wasted } = await throwItem(item.id)
-        return text.thrown(item.name, wasted === null ? null : rupees(wasted))
+        return text.thrown(shownName, wasted === null ? null : rupees(wasted))
       }
-      return how === 'finish' ? text.finished(item.name) : text.deleted(item.name)
+      return how === 'finish' ? text.finished(shownName) : text.deleted(shownName)
     })
 
   return (
     <li className="border-b border-line last:border-0">
       <button type="button" aria-expanded={isOpen} onClick={onToggle} className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left">
         <span className="min-w-0">
-          <span className="block font-medium break-words">{item.name}</span>
+          <span className="block font-medium break-words">{shownName}</span>
           <span className={`block text-[17px] ${item.group === 'expired' ? 'text-alert' : 'text-sub'}`}>{lastDayInWords(item.expires_on, item.expiry_is_approx)}</span>
         </span>
         <span className="shrink-0">{left}</span>
@@ -82,7 +87,7 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
           {step === 'edit' ? (
             <GroceryForm
               known={known}
-              start={{ ...item, quantity: item.quantity_left }}
+              start={{ ...item, name: shownName, quantity: item.quantity_left }}
               bought={item.quantity_bought}
               busy={busy}
               submitLabel={text.save}
@@ -117,7 +122,7 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
             </>
           ) : (
             <>
-              <p>{text.leave[step].sure(item.name, left)}</p>
+              <p>{text.leave[step].sure(shownName, left)}</p>
               <div className="flex flex-wrap gap-2.5">
                 <button type="button" disabled={busy} onClick={() => leave(step)} className="min-h-12 rounded-full bg-accent px-6 font-medium text-on-accent disabled:opacity-60">
                   {text.leave[step].yes}

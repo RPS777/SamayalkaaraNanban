@@ -394,7 +394,7 @@
           "Groceries"
         ],
         "summary": "Get Known Groceries",
-        "description": "Common groceries with their category, unit and approximate shelf life.",
+        "description": "Common groceries with their names, category, unit and approximate shelf life.",
         "operationId": "getKnownGroceries",
         "responses": {
           "200": {
@@ -2426,9 +2426,22 @@
             "format": "uuid",
             "title": "Id"
           },
+          "ingredient_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredient Id",
+            "description": "The known grocery it is, or null. The app shows that grocery's name in the user's language"
+          },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "As it was saved"
           },
           "category": {
             "type": "string",
@@ -2549,6 +2562,7 @@
         "type": "object",
         "required": [
           "id",
+          "ingredient_id",
           "name",
           "category",
           "unit",
@@ -2883,9 +2897,38 @@
       },
       "KnownGrocery": {
         "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Never changes. A saved item's ingredient_id points to it"
+          },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "In English"
+          },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "en-IN",
+                "ta-IN",
+                "hi-IN",
+                "bn-IN",
+                "gu-IN",
+                "kn-IN",
+                "ml-IN",
+                "mr-IN",
+                "od-IN",
+                "pa-IN",
+                "te-IN"
+              ]
+            },
+            "type": "object",
+            "title": "Names",
+            "description": "Its name in other languages. Show a language only once its screens are offered"
           },
           "other_names": {
             "items": {
@@ -2939,7 +2982,9 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "id",
           "name",
+          "names",
           "other_names",
           "category",
           "unit",

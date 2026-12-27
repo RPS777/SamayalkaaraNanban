@@ -152,7 +152,8 @@ class ItemChanges(Model):
 
 class Item(Model):
     id: UUID
-    name: str
+    ingredient_id: int | None = Field(description="The known grocery it is, or null. The app shows that grocery's name in the user's language")
+    name: str = Field(description="As it was saved")
     category: Category
     unit: Unit
     unit_label: str | None
@@ -179,7 +180,9 @@ class ItemList(Model):
 
 class KnownGrocery(Model):
     """A common grocery, so the app can fill in its details."""
-    name: str
+    id: int = Field(description="Never changes. A saved item's ingredient_id points to it")
+    name: str = Field(description="In English")
+    names: dict[Language, str] = Field(description="Its name in other languages. Show a language only once its screens are offered")
     other_names: list[str] = Field(description="Tamil, Hindi and other names, in English letters")
     category: Category
     unit: Unit

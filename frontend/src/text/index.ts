@@ -28,6 +28,9 @@ export const screenLanguage = ready.has(remembered()) ? remembered() : 'en-IN'
 export const words = ready.get(screenLanguage) ?? en
 document.documentElement.lang = screenLanguage
 
+/** The language for grocery names, which can be ready before the screens are. English unless the picker offers it. */
+export const nameLanguage: Language = languages.find(({ code }) => code === remembered())?.code ?? 'en-IN'
+
 /** Remembers the language on this phone. True if it changed, so the page must reload to show it. */
 export function rememberLanguage(language: Language): boolean {
   if (language === remembered()) return false

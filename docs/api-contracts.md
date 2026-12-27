@@ -23,7 +23,7 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 | See the kitchen | `GET /items` | Expired, use soon, fresh | |
 | Edit an item | `PATCH /items/{id}` | Item | |
 | Finished without cooking | `POST /items/{id}/finish` | Item. Stays in spending, not waste | |
-| Common groceries | `GET /ingredients` | Names, category, unit and approximate shelf life | |
+| Common groceries | `GET /ingredients` | Fixed ID, names in each language, category, unit and approximate shelf life | |
 | Throw away | `POST /items/{id}/throw` | Item and value wasted | |
 | Delete a mistake | `DELETE /items/{id}` | Nothing | |
 | Suggest dishes | `POST /dishes/suggest` | Up to 3 dishes, or a short shopping list | yes |

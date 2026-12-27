@@ -4,6 +4,7 @@ import { readNumber } from '../readNumber'
 import { words as en } from '../text'
 import { amountInWords, toStored, toTyped, typedUnits, type TypedUnit } from './amounts'
 import { addDays, today, lastDayInWords } from './dates'
+import { nameOf } from './useKnown'
 
 const text = en.groceries
 const box = 'h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4 text-ink'
@@ -99,8 +100,8 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
         <input value={name} onChange={(e) => changeName(e.target.value)} list={listId} maxLength={80} autoComplete="off" className={box} {...bad('name')} />
         <datalist id={listId}>
           {known.map((grocery) => (
-            <option key={grocery.name} value={grocery.name}>
-              {grocery.other_names.join(', ')}
+            <option key={grocery.id} value={nameOf(grocery)}>
+              {[grocery.name, ...grocery.other_names].filter((other) => other !== nameOf(grocery)).join(', ')}
             </option>
           ))}
         </datalist>
@@ -138,7 +139,7 @@ export function GroceryForm({ known, start, bought, busy, submitLabel, onSubmit,
         <legend className="mb-1.5 text-[17px] text-sub">{text.lasts}</legend>
         <p aria-live="polite" className="font-medium">
           {lastDayInWords(date, isApprox)}
-          {match && !chosen.date && <span className="block text-[17px] font-normal text-sub">{text.guess(match.name, match.shelf_life_days)}</span>}
+          {match && !chosen.date && <span className="block text-[17px] font-normal text-sub">{text.guess(nameOf(match), match.shelf_life_days)}</span>}
         </p>
         <div className="flex flex-wrap gap-2.5">
           {SHELF_LIVES.map((days) => {
@@ -210,5 +211,5 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /** Only a full match counts, so "milk powder" never gets milk's two days. */
 function findKnown(known: Known[], typed: string) {
   const name = typed.trim().toLowerCase()
-  return known.find((grocery) => [grocery.name, ...grocery.other_names].some((other) => other.toLowerCase() === name))
+  return known.find((grocery) => [grocery.name, ...grocery.other_names, ...Object.values(grocery.names)].some((other) => other.toLowerCase() === name))
 }

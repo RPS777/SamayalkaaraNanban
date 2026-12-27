@@ -51,6 +51,8 @@ Run three files **in this order**. For each one:
 | 1 | `supabase/migrations/0001_initial_schema.sql` | Tables, row rules, "I cooked this", budget totals |
 | 2 | `supabase/migrations/0002_outside_food_estimate.sql` | Marks calories that the AI estimated |
 | 3 | `supabase/migrations/0003_delete_account.sql` | Lets users delete their own account |
+| 4 | `supabase/migrations/0004_columns_for_all_features.sql` | Adds columns for the remaining features |
+| 5 | `supabase/migrations/0005_ingredient_rows.sql` | Fills the ingredient list. Check `docs/ingredient-check.md` first |
 
 - **If Supabase warns** about row level security or a risky query, check that you pasted the right file, then continue. The files switch on row level security themselves.
 - **"already exists"** means that file has already been run. Go to the next one.
@@ -58,15 +60,17 @@ Run three files **in this order**. For each one:
 
 ## Step 4. Check the database
 
-Paste `supabase/check_setup.sql` into a new query and run it. You should see **8 rows, all PASS**. It changes nothing, so you can run it any time.
+Paste `supabase/check_setup.sql` into a new query and run it. You should see **10 rows, all PASS**. It changes nothing, so you can run it any time.
 
 | If this fails | Do this |
 |---|---|
 | Steps 1 to 6 | File 0001 didn't finish. Run it again and copy any error |
 | Step 7 | Run file 0002 |
 | Step 8 | Run file 0003 |
+| Step 9 | Run file 0004 |
+| Step 10 | Run file 0005 |
 
-You can also open **Table Editor**. You should see seven empty tables. That is correct for now: `ingredients` gets its starter list when we build expiry dates and nutrition.
+You can also open **Table Editor**. You should see seven tables. `ingredients` has 83 rows, and the others are empty until people use the app.
 
 ## Step 5. Tell Supabase where the app lives
 
@@ -163,8 +167,8 @@ Git ignores both files, so they stay on your computer.
 ## Final checklist
 
 - [ ] Project created in Mumbai, and the database password is saved
-- [ ] Files 0001, 0002 and 0003 run
-- [ ] `check_setup.sql` shows 8 PASS
+- [ ] Files 0001 to 0005 run
+- [ ] `check_setup.sql` shows 10 PASS
 - [ ] Site URL and redirect URL added
 - [ ] Google login on, and both teammates added as test users
 - [ ] Judges' account created

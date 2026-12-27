@@ -4,6 +4,7 @@ from uuid import UUID
 
 from postgrest import APIError, SyncPostgrestClient
 
+from . import ingredients
 from .contracts import Item, ItemChanges, ItemInput, Kitchen, ThrownItem
 from .dates import india_today
 from .errors import ApiError
@@ -41,6 +42,7 @@ def save(database: SyncPostgrestClient, user_id: UUID, items: list[ItemInput]) -
     rows = [{
         **item.model_dump(mode="json", exclude={"quantity"}), "user_id": str(user_id), "quantity_bought": item.quantity, "quantity_left": item.quantity,
         "purchased_on": str(item.purchased_on or india_today()), "expiry_is_approx": item.expiry_is_approx and item.expires_on is not None, "status": "in_stock",
+        **ingredients.link(database, item.name, item.allergens),
     } for item in items]
     # An ID that is already saved is left alone, so a double tap changes nothing
     database.from_("items").upsert(rows, on_conflict="id", ignore_duplicates=True).execute()
@@ -59,7 +61,7 @@ def edit(database: SyncPostgrestClient, item_id: UUID, changes: ItemChanges) -> 
     if "expires_on" in new and new["expires_on"] is None:
         new["expiry_is_approx"] = False
     if "name" in new:  # what we knew was about the old name
-        new = {"allergens": None, "ingredient_id": None, "label_per_100g": None, **new}
+        new = {"label_per_100g": None, **new, **ingredients.link(database, new["name"], new.get("allergens"))}
     try:
         row = change(database, item_id, new)
     except APIError as e:

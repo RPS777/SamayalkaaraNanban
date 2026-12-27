@@ -34,5 +34,12 @@ with app_tables(name) as (
                 and not has_function_privilege('anon', oid, 'execute'))
        from pg_proc where pronamespace = 'public'::regnamespace
        and proname in ('cook_dish', 'use_ai_request', 'delete_my_account')), false)
+  union all
+  select 9, 'File 0004 was run (columns for all features)',
+    (select count(*) = 8 from information_schema.columns where table_schema = 'public' and (table_name, column_name) in (
+      ('ingredients', 'names'), ('ingredients', 'unit'), ('dishes', 'translations'), ('meals', 'price'), ('profiles', 'counted_tastes'),
+      ('items', 'may_contain'), ('items', 'is_sample'), ('meals', 'is_sample')))
+  union all
+  select 10, 'File 0005 was run (83 groceries in the ingredient list)', (select count(*) >= 83 from public.ingredients)
 )
 select step, what, case when ok then 'PASS' else 'FAIL' end as result from checks order by step;

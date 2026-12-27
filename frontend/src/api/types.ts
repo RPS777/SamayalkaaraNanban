@@ -117,7 +117,7 @@ export interface paths {
         };
         /**
          * Get Known Groceries
-         * @description Common groceries with their category, unit and approximate shelf life.
+         * @description Common groceries with their names, category, unit and approximate shelf life.
          */
         get: operations["getKnownGroceries"];
         put?: never;
@@ -671,7 +671,15 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Name */
+            /**
+             * Ingredient Id
+             * @description The known grocery it is, or null. The app shows that grocery's name in the user's language
+             */
+            ingredient_id: number | null;
+            /**
+             * Name
+             * @description As it was saved
+             */
             name: string;
             /**
              * Category
@@ -808,8 +816,23 @@ export interface components {
          * @description A common grocery, so the app can fill in its details.
          */
         KnownGrocery: {
-            /** Name */
+            /**
+             * Id
+             * @description Never changes. A saved item's ingredient_id points to it
+             */
+            id: number;
+            /**
+             * Name
+             * @description In English
+             */
             name: string;
+            /**
+             * Names
+             * @description Its name in other languages. Show a language only once its screens are offered
+             */
+            names: {
+                [key: string]: string;
+            };
             /**
              * Other Names
              * @description Tamil, Hindi and other names, in English letters

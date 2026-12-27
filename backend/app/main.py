@@ -18,7 +18,7 @@ from httpx import TransportError
 from postgrest import APIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import kitchen, samples as s
+from . import ingredients, kitchen, samples as s
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
@@ -28,7 +28,6 @@ from .contracts import (
 )
 from .database import Database, SignedIn
 from .errors import ApiError
-from .groceries import GROCERIES
 
 log = logging.getLogger("uvicorn.error")
 
@@ -159,9 +158,9 @@ async def read_grocery_photo(
 
 
 @api.get("/ingredients", tags=["Groceries"], operation_id="getKnownGroceries")
-def get_known_groceries() -> KnownGroceries:
-    """Common groceries with their category, unit and approximate shelf life."""
-    return KnownGroceries(groceries=GROCERIES)
+def get_known_groceries(database: Database) -> KnownGroceries:
+    """Common groceries with their names, category, unit and approximate shelf life."""
+    return KnownGroceries(groceries=ingredients.known_groceries(database))
 
 
 @api.get("/items", tags=["Kitchen"], operation_id="getKitchen")

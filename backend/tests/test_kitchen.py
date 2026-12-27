@@ -3,10 +3,12 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
-from conftest import make_token
+from conftest import INGREDIENT_ROWS, make_token
 from fastapi.testclient import TestClient
+from test_ingredient_rows import ALLERGENS
 
 from app import dates
+from app.ingredients import ALLERGY_WORDS
 from app.main import app
 
 PRIYA_ID = "00000000-0000-4000-8000-0000000000bb"
@@ -61,7 +63,7 @@ def test_saved_list_comes_back_sorted_into_groups():
 def test_saved_item_keeps_its_details():
     item = save(grocery("  Milk ", category="dairy_eggs", expires_on=day(2), expiry_is_approx=True)).json()["items"][0]
     assert (item["name"], item["quantity_bought"], item["quantity_left"], item["price"]) == ("Milk", 500, 500, 30)
-    assert (item["purchased_on"], item["expiry_is_approx"], item["group"], item["allergens"]) == (day(0), True, "use_soon", None)
+    assert (item["purchased_on"], item["expiry_is_approx"], item["group"], item["allergens"]) == (day(0), True, "use_soon", ["milk"])
 
 
 def test_tapping_save_twice_stores_once():
@@ -101,7 +103,8 @@ def test_a_price_or_date_can_be_removed():
 def test_a_new_name_forgets_the_old_allergens():
     item_id = add(name="Rice", allergens=[])
     assert me.patch(f"/v1/items/{item_id}", json={"price": 10}).json()["allergens"] == []
-    assert me.patch(f"/v1/items/{item_id}", json={"name": "Peanuts"}).json()["allergens"] is None
+    assert me.patch(f"/v1/items/{item_id}", json={"name": "Peanuts"}).json()["allergens"] == ["peanuts"]
+    assert me.patch(f"/v1/items/{item_id}", json={"name": "Trail mix"}).json()["allergens"] is None
 
 
 def test_cannot_have_more_left_than_was_bought():
@@ -172,12 +175,55 @@ def test_friendly_answer_when_the_database_is_down(key_server):
         refused(r, 503, "app_busy")
 
 
-def test_known_groceries_are_clear_and_never_clash():
-    known = me.get("/v1/ingredients").json()["groceries"]
-    names = [n for g in known for n in [g["name"], *g["other_names"]]]
-    assert len(known) >= 60
-    assert len(names) == len({n.lower() for n in names}), "one name points to two groceries"
-    by_name = {g["name"]: g for g in known}
-    assert "thakkali" in by_name["Tomatoes"]["other_names"]
-    assert by_name["Spinach"]["shelf_life_days"] <= 5 < by_name["Onions"]["shelf_life_days"]
-    assert all(g["shelf_life_days"] <= 2 for g in known if g["category"] == "meat_fish")
+def test_known_groceries_come_from_the_database():
+    known = {g["name"]: g for g in me.get("/v1/ingredients").json()["groceries"]}
+    assert len(known) == 83
+    assert "thakkali" in known["Tomatoes"]["other_names"] and known["Tomatoes"]["names"]["ta-IN"] == "தக்காளி"
+    assert (known["Spinach"]["unit"], known["Spinach"]["unit_label"], known["Spinach"]["shelf_life_days"]) == ("piece", "bunch", 2)
+
+
+@pytest.mark.parametrize("name,same_as,allergens", [
+    ("Curd", "Curd", ["milk"]), ("  THAYIR ", "Curd", ["milk"]), ("தயிர்", "Curd", ["milk"]), ("दही", "Curd", ["milk"]),
+    ("Rice", "Rice", []), ("groundnut oil", "Groundnut oil", ["peanuts"]), ("Gingelly oil", "Gingelly oil", ["sesame"]), ("Biscuits", "Biscuits", None),
+])
+def test_a_name_in_any_language_finds_its_grocery(name, same_as, allergens):
+    ids = {g["name"]: g["id"] for g in me.get("/v1/ingredients").json()["groceries"]}
+    item = save(grocery(name)).json()["items"][0]
+    assert (item["name"], item["ingredient_id"], item["allergens"]) == (name.strip(), ids[same_as], allergens)
+
+
+@pytest.mark.parametrize("name", ["Milk powder", "Rice flour", "Dragon fruit", "Mustard oil"])
+def test_an_unknown_grocery_stays_unknown(name):
+    item = save(grocery(name)).json()["items"][0]
+    assert (item["ingredient_id"], item["allergens"]) == (None, None)
+
+
+def test_sent_allergens_never_remove_the_ones_we_know():
+    assert save(grocery("Curd", allergens=[])).json()["items"][0]["allergens"] == ["milk"]
+    assert save(grocery("Curd", allergens=["soy"])).json()["items"][0]["allergens"] == ["milk", "soy"]
+    assert save(grocery("Bread", allergens=["gluten"])).json()["items"][0]["allergens"] == ["gluten"]
+
+
+def test_renaming_changes_which_grocery_it_is():
+    item_id = add(name="Milk")
+    first = me.patch(f"/v1/items/{item_id}", json={"price": 10}).json()["ingredient_id"]
+    renamed = me.patch(f"/v1/items/{item_id}", json={"name": "eral"}).json()
+    assert renamed["ingredient_id"] not in (None, first) and renamed["allergens"] == ["shellfish"]
+    assert me.patch(f"/v1/items/{item_id}", json={"name": "Dragon fruit"}).json()["ingredient_id"] is None
+
+
+def test_the_list_is_read_once_but_an_empty_one_is_asked_for_again(key_server):
+    key_server.ingredients = []
+    assert me.get("/v1/ingredients").json() == {"groceries": []}
+    assert save(grocery("Milk")).json()["items"][0]["ingredient_id"] is None  # saving still works
+    key_server.ingredients = INGREDIENT_ROWS
+    before = key_server.ingredient_reads
+    for _ in range(3):
+        assert len(me.get("/v1/ingredients").json()["groceries"]) == 83
+    assert key_server.ingredient_reads == before + 1
+
+
+def test_allergy_words_mean_allergies_the_profile_knows():
+    for word, allergens in ALLERGY_WORDS.items():
+        assert word == word.lower() and allergens and all(a in ALLERGENS for a in allergens)
+    assert ALLERGY_WORDS["cashew"] == ["tree nuts"] and ALLERGY_WORDS["wheat"] == ["gluten"]

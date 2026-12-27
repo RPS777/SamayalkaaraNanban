@@ -117,9 +117,9 @@ This order replaces the feature order in section 6. The details in section 6 sti
 |---|---|---|---|
 | 1 | Login | Dec 27 | Done. Google sign-in works; judges' account still to be tried |
 | 3 | Profile | Dec 27 | Done, as a chat. A real profile has been saved |
-| 4 | Kitchen, with typed groceries | Dec 27 | Done. Real groceries have been saved. Please check the shelf life numbers marked "ours" in `backend/app/groceries.py` |
+| 4 | Kitchen, with typed groceries | Dec 27 | Done. Real groceries have been saved. Please check the shelf life numbers marked "ours" in `docs/ingredient-check.md` |
 | 5 | Add by voice | Dec 27 | Fills the same check-and-save list. Also ask Sarvam for the shelf life of groceries that aren't in our list |
-| 6 | Starter ingredient list | Dec 27 | Move `groceries.py` into the `ingredients` table, and link saved items to it. Until then their allergens are unknown |
+| 6 | Starter ingredient list | Dec 27 | Built on Dec 27 with 83 groceries, tested on a local Postgres and the practice setup. Files `0004` and `0005` were run in Supabase on Dec 27. **Waiting for:** the team's check of the Tamil names |
 | 7 | Dish suggestions and nutrition | Dec 27 | Must match allergy words people typed themselves ("prawns" = shellfish, "cashew" = tree nuts). If unsure, don't suggest the dish |
 | 8 | "I cooked this" and outside food | Dec 28 | |
 | 9 | Cook with me | Dec 28 | |

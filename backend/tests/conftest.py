@@ -3,6 +3,7 @@ import json
 import os
 import threading
 import time
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qsl, urlparse
 
@@ -14,12 +15,27 @@ USER_ID = "7d1c1a52-3b0e-4a55-9d0c-0c6b6f6f0a01"
 KEY = ec.generate_private_key(ec.SECP256R1())
 
 
+def ingredient_rows() -> list[dict]:
+    """The groceries in the real database file, as the ingredients table holds them."""
+    sql = (Path(__file__).parents[2] / "supabase/migrations/0005_ingredient_rows.sql").read_text(encoding="utf-8")
+    nutrition = ("kcal", "protein", "carbs", "fat", "fibre")
+    return [
+        {**{k: v for k, v in g.items() if k not in ("ta", "hi", *nutrition)}, "names": {"ta-IN": g["ta"], "hi-IN": g["hi"]}, **{f"{n}_100g": g[n] for n in nutrition}}
+        for g in json.loads(sql.split("$list$")[1])
+    ]
+
+
+INGREDIENT_ROWS = ingredient_rows()
+
+
 class KeyServer(BaseHTTPRequestHandler):
     up = True
     database_up = True
     profiles: dict[str, dict] = {}  # user ID -> row
     items: dict[str, dict] = {}  # item ID -> row
     used_in_meals: set[str] = set()  # item IDs
+    ingredients: list[dict] = INGREDIENT_ROWS
+    ingredient_reads = 0
 
     def do_GET(self):
         if self.path.startswith("/rest/v1/"):
@@ -64,6 +80,7 @@ class KeyServer(BaseHTTPRequestHandler):
         self.reply(200, rows)
 
     def do_DELETE(self):
+        self.body()  # left unread, Windows sometimes breaks the connection
         rows = self.matching_rows()
         if any(row["id"] in self.used_in_meals for row in rows):
             return self.reply(409, {"code": "23503", "message": "violates foreign key constraint"})
@@ -75,6 +92,10 @@ class KeyServer(BaseHTTPRequestHandler):
         return {"profiles": (self.profiles, "user_id"), "items": (self.items, "id")}[urlparse(self.path).path.removeprefix("/rest/v1/")]
 
     def matching_rows(self) -> list[dict]:
+        if urlparse(self.path).path == "/rest/v1/ingredients":  # shared by everyone who is signed in
+            assert self.signed_in_user()
+            KeyServer.ingredient_reads += 1
+            return self.ingredients
         rows = [row for row in self.table()[0].values() if row["user_id"] == self.signed_in_user()]
         for column, rule in parse_qsl(urlparse(self.path).query):
             if column == "select":
@@ -118,6 +139,9 @@ def make_token(key=KEY, algorithm="ES256", kid="test-key", remove=(), **changes)
     return jwt.encode({k: v for k, v in claims.items() if k not in remove}, key, algorithm, headers={"kid": kid})
 
 
+from app import ingredients  # noqa: E402  needs the settings above
+
+
 @pytest.fixture
 def key_server():
     yield KeyServer
@@ -129,3 +153,5 @@ def empty_database():
     KeyServer.profiles.clear()
     KeyServer.items.clear()
     KeyServer.used_in_meals.clear()
+    KeyServer.ingredients = INGREDIENT_ROWS
+    ingredients.forget()

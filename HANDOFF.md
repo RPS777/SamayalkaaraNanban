@@ -42,7 +42,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 - Home shows only a status card ("Nanban's kitchen is open."). Cook and Budget say "Coming soon."
 - `DELETE /v1/account` answers 204 but **deletes nothing yet**.
 - The Add groceries heading says "Say it, check it, save it.", but only typing works.
-- Saved groceries have `allergens = null` (unknown) and `ingredient_id = null` until the ingredient list is built.
+- **The ingredient list (6) is built.** The user ran `0004` and `0005` on Dec 27, and suggestions work in the real app. The Tamil names in `docs/ingredient-check.md` still need the team's check.
 - "Spoiled" removes everything left of an item. A part can't be thrown away.
 - The unsaved grocery list survives changing screens, but not a page refresh. The profile chat restarts if left halfway.
 - Profile has a language picker (English and Tamil), tested with the practice setup only. Screens stay in English until `text/ta.ts` exists.
@@ -54,9 +54,9 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 **Not tested:** a real phone, the live site, any Sarvam call, Tamil and Hindi screens. A few Kitchen messages were reworded after the last browser test.
 
 **Waiting on the user or team**
-- `SARVAM_API_KEY` is empty in `backend/.env`. Nothing that uses Sarvam can be tested without it. The other settings are filled in.
-- Does `supabase/check_setup.sql` show 8 rows of PASS? That is the only way to know `0002` and `0003` were run.
-- The shelf life numbers marked `# ours` in `backend/app/groceries.py` are our own guesses and need a check.
+- `SARVAM_API_KEY` was filled in on Dec 27, but no Sarvam call has been tried yet.
+- The team's check of the Tamil names in `docs/ingredient-check.md`. `0005` has been run, so corrections go in a new numbered file.
+- The shelf life numbers marked "ours" in `docs/ingredient-check.md` are our own guesses and need a check.
 - Someone to check Tamil names and screens (the team can), and someone who reads Hindi (nobody yet).
 - 5 to 10 real food packets, a public email address for the privacy page, a Vercel account, an Android phone and an iPhone.
 - Is the GitHub repo public, as the hackathon asks? Not checked.
@@ -89,7 +89,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 |---|---|---|
 | All | Plan every feature first, then build one by one. The user's choice | Plan and build each in turn |
 | 13 Languages | Chosen only in Profile. The page reloads once. Everyday style. Tamil first, Hindi hidden until checked | A language button before sign-in; formal wording; all 11 languages now |
-| 6 Ingredients | One fixed ID per grocery, with names in English, Tamil and Hindi, so any name finds shelf life and allergens. 81 groceries | Adding 20 more groceries for allergies. People type any allergy instead |
+| 6 Ingredients | One fixed ID per grocery, with names in English, Tamil and Hindi, so any name finds shelf life and allergens. 83 groceries: groundnut oil (peanuts) and gingelly oil (sesame) are separate from cooking oil, the user's choice. **In feature 7,** people allergic to peanuts, sesame, soy or mustard get a reminder to use an oil that is safe for them, because we only assume which oil is at home | Adding 20 more groceries for allergies. People type any allergy instead |
 | 6 Ingredients | Nutrition from USDA FoodData Central, which is public domain. No trusted number: leave it empty | Indian Food Composition Tables 2017, whose copyright notice forbids product use without permission |
 | 6 Ingredients | 9 kitchen basics assumed at home, like a masala dabba (anjarai petti): salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder, pepper | Asking about each one |
 | 5 Voice | Sarvam writes down what was said. Our code converts units, prices and dates. A missing amount must be fixed before Save. A price means the total | Letting AI do sums; saving incomplete items |
@@ -149,7 +149,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/auth.py` | Checks logins, loads `backend/.env`, gives `User(id, token)` |
 | `app/database.py` | `Database` and `SignedIn`, for use in endpoints |
 | `app/kitchen.py` | Save, sort, edit, finish, throw and delete groceries. Copy this pattern |
-| `app/groceries.py` | 80 common groceries, with other names and shelf life. The ingredient list replaces it |
+| `app/ingredients.py` | Reads the ingredient list from the database, finds a grocery by name in any language, and holds the allergy word list for feature 7 |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
 | `app/samples.py` | Made-up answers. Remove each part as it becomes real |
 | `tests/conftest.py`, `tests/test_*.py` | Stand-in for Supabase, and tests for contracts, login, profile and kitchen |
@@ -250,7 +250,7 @@ It handles only profiles and groceries, and it allows some things real Postgres 
 
 1. Done on Dec 27: the user said yes to building. Still ask before starting each feature.
 2. **Language picker: built.** Choosing Tamil is saved now, with a note that Tamil screens are coming (the user's choice). Next is step 3.
-3. **Ingredient list (6).** Write migrations `0004` (columns for features 6, 7, 10, 11, 12 and 14) and `0005` (81 groceries). Test them with `db-rules.mjs`, then the user runs both in Supabase. The team checks the Tamil names. USDA numbers for toor dal, ghee, tamarind, jaggery, poha and dosa batter still have to be looked up.
+3. **Ingredient list (6): built,** and in the real database. Corrections to names or numbers go in a new numbered file.
 4. **Ask the user to add `SARVAM_API_KEY`** to `backend/.env`, then restart the backend.
 5. **Voice (5).** It also creates `backend/app/sarvam.py`, which every later Sarvam feature uses. Measure reply times and note them in a new `docs/sarvam-tests.md`.
 6. **Dishes and nutrition (7).** `backend/app/safety.py` is the most important file to test.

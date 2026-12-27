@@ -10,7 +10,7 @@ Draft 1, Dec 26, 2026. Built from `prd.md` and the wireframes. The tables themse
 |---|---|---|
 | User's details | `profiles` | Body, diet, allergies, taste limit, language |
 | Grocery item | `items` | One thing bought: quantity, price, expiry, status |
-| Ingredient | `ingredients` | Our shared starter list: nutrition, unit conversion, shelf life |
+| Ingredient | `ingredients` | Our shared starter list of 83: names per language, allergens, nutrition, unit conversion, shelf life |
 | Dish | `dishes` | A saved recipe with its nutrition |
 | Meal | `meals` | Something eaten, cooked at home or outside |
 | Stock used | `meal_items` | Which item went into which meal, and how much |
@@ -52,13 +52,13 @@ Voice recordings, packet photos and transcripts. The check-and-save list stays o
 7. **Taps are safe to repeat.** The app makes one `request_id` for each "I cooked this", so a double tap saves one meal.
 8. **An item used in a meal can't be deleted.** One added by mistake and never used can be.
 9. **JSON columns** (`ingredients`, `steps`, `label_per_100g`) are checked with Pydantic before saving.
+10. **A grocery's ID never changes.** Saving or renaming an item finds its grocery by full name, in any language, and fills `ingredient_id` and allergens. An item never has fewer allergens than its grocery.
+11. **Nutrition in `ingredients`** is all there or all empty. Empty means we have no number we trust.
 
 ## Planned changes, approved Dec 27
 
-Not built yet. Move each into the sections above when its feature is built.
+Not built yet, though file `0004` already adds the columns. Move each into the sections above when its feature is built.
 
-- **Ingredients (6):** names per language, usual unit and label. Nutrition and allergens may be empty when we have no trusted number.
-- **Kitchen basics (6):** 9 in all: salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder and pepper.
 - **Dishes (7):** one English recipe with its saved translations. `recipe_key` no longer includes the language.
 - **"I cooked this" (8):** also saves things bought for the dish, works out calories from the amounts really used, and can be undone the same day.
 - **Budget (10):** outside food can have a price. Money saved is dropped, so `usual_meal_price` stays empty.
@@ -80,7 +80,7 @@ Allergy, diet, taste-limit and nutrition checks stay in FastAPI.
 
 ## 6. Decided on Dec 26
 
-- **Kitchen basics:** salt, sugar, oil, mustard and similar are assumed to be at home, marked with `is_staple`. The hanging board on the Cook screen says "kitchen basics" instead of naming them.
+- **Kitchen basics:** 9 are assumed to be at home, marked with `is_staple`: salt, sugar, oil, mustard seeds, cumin, turmeric, chilli powder, coriander powder and pepper. The hanging board on the Cook screen says "kitchen basics" instead of naming them.
 - **AI limits:** none for the hackathon. Sarvam's 1,000 credits are enough.
 - **Optional fields:** `usual_meal_price` and `monthly_budget` stay, and are empty until the user sets them.
 - **Outside food:** `meals.kcal_is_estimate` marks calories the AI estimated. For cooked dishes, use the dish's `nutrition_tag`.
