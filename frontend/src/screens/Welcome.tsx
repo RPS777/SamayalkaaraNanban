@@ -14,7 +14,7 @@ export function Welcome({ problem: firstProblem }: { problem: SignInProblem | nu
   const [isNew, setIsNew] = useState(false)
 
   useEffect(() => {
-    document.title = `${text.heading.join(' ')} | Nanban`
+    document.title = `${text.heading.join(' ')} | ${en.appName}`
   }, [])
 
   function switchTo(signUp: boolean) {

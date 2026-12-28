@@ -6,7 +6,7 @@ export function Screen({ heading, title, children }: { heading: keyof typeof en.
   const [light, bold] = typeof title === 'string' ? ['', title] : title ? title : en.headings[heading]
 
   useEffect(() => {
-    document.title = `${`${light} ${bold}`.trim()} | Nanban`
+    document.title = `${`${light} ${bold}`.trim()} | ${en.appName}`
   }, [light, bold])
 
   return (

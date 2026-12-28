@@ -4,6 +4,8 @@ import { getProfile, getSampleKitchen, type Schemas } from './api/client'
 import { useAuth } from './auth/auth'
 import { Layout } from './components/Layout'
 import { SampleLabel } from './home/SampleLabel'
+import { Intro } from './intro/Intro'
+import { afterSignOut, firstOpening, skipNextOpening } from './intro/when'
 import { forgetKeptList, keepList, keptList } from './groceries/keepList'
 import { AddGroceries, type Draft } from './screens/AddGroceries'
 import { Budget } from './screens/Budget'
@@ -23,12 +25,33 @@ import { rememberLanguage, words as en } from './text'
 export default function App() {
   return (
     <BrowserRouter>
-      <Everyone />
+      <Opened />
     </BrowserRouter>
   )
 }
 
 const nothingCooking: Cooking = { wish: '', found: null, seen: [], using: null }
+
+/** The animated opening, over whatever the app shows. The app loads under it. */
+function Opened() {
+  const auth = useAuth()
+  const [opening, setOpening] = useState(firstOpening)
+  const [before, setBefore] = useState(auth.status)
+  const done = useCallback(() => setOpening(null), [])
+
+  if (before !== auth.status) {
+    setBefore(auth.status)
+    if (auth.status === 'out' && auth.problem) setOpening(null) // a problem must be seen at once
+    else if (auth.status === 'out' && before === 'in') setOpening(afterSignOut())
+  }
+
+  return (
+    <>
+      <Everyone />
+      {opening && <Intro length={opening} onDone={done} />}
+    </>
+  )
+}
 
 function Everyone() {
   const auth = useAuth()
@@ -72,6 +95,7 @@ function SignedIn({ email }: { email: string }) {
   useEffect(() => {
     if (typeof profile === 'string' || !rememberLanguage(profile.language)) return
     keepList(email, groceryList)
+    skipNextOpening()
     location.reload()
   }, [profile, email, groceryList])
 

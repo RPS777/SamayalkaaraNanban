@@ -1,6 +1,6 @@
 // Every word the user sees, in English. ta.ts has the same shape in Tamil, and Hindi will too. Screens get them through index.ts.
 export const en = {
-  appName: 'nanban',
+  appName: 'Anjaraipetti',
   mainMenu: 'Main menu',
   darkTheme: 'Dark theme',
   nav: { home: 'Home', kitchen: 'Kitchen', cook: 'Cook', budget: 'Budget', profile: 'Profile' },
@@ -105,8 +105,8 @@ export const en = {
       {
         title: 'Who can see it',
         lines: [
-          "Other people using Nanban can't see your data. The database itself checks this.",
-          'Your data is stored with Supabase, and sign-in is by Google. The small team that makes Nanban can open the database to fix problems.',
+          "Other people using Anjaraipetti can't see your data. The database itself checks this.",
+          'Your data is stored with Supabase, and sign-in is by Google. The small team that makes Anjaraipetti can open the database to fix problems.',
           'The app runs on Vercel, a hosting company, so everything you send passes through its servers.',
           "We don't sell your data, and there are no ads.",
         ],
@@ -122,7 +122,7 @@ export const en = {
       {
         title: 'Good to know',
         lines: [
-          'Nanban is for adults, 18 and over.',
+          'Anjaraipetti is for adults, 18 and over.',
           'Calories and dates are estimates, not medical advice. If you have a health condition, ask a doctor or a dietitian.',
           'Nanban checks your allergies, but always read the packet too.',
         ],
@@ -175,9 +175,9 @@ export const en = {
     hints: {
       allergies: 'Tap all that apply, or add your own. Always check packet labels too.',
       avoid_foods: 'Such as brinjal or mushroom. Put a comma between them.',
-      birth_year: 'Nanban is for adults, 18 and over.',
+      birth_year: 'Anjaraipetti is for adults, 18 and over.',
       height_cm: '5 feet 7 inches is about 170 cm.',
-      weight_kg: "A rough number is fine. Other people using Nanban can't see it.",
+      weight_kg: "A rough number is fine. Other people using Anjaraipetti can't see it.",
     },
     problems: {
       name: 'Type a name I can call you, up to 60 letters.',
@@ -557,7 +557,7 @@ export const en = {
       start: (minutes: number) => `Start ${minutes} min timer`,
       left: 'Time left',
       cancel: 'Cancel timer',
-      keepOpen: "Keep Nanban open. Your phone silences me when you leave this page.",
+      keepOpen: "Keep Anjaraipetti open. Your phone silences me when you leave this page.",
       done: "Time's up! Check the stove.",
       off: 'Okay, stop',
     },

@@ -45,7 +45,7 @@ export function ProfileChat({ onDone }: { onDone: (profile: Schemas['Profile']) 
   const confirming = !!state?.confirming
 
   useEffect(() => {
-    document.title = `${words.profile.chatTitle} | Nanban`
+    document.title = `${words.profile.chatTitle} | ${words.appName}`
     const runs = run
     return () => {
       runs.current++
@@ -159,7 +159,7 @@ export function ProfileChat({ onDone }: { onDone: (profile: Schemas['Profile']) 
     <div className="mx-auto max-w-2xl px-4 pb-10">
       <header className="flex items-center gap-4 py-2.5">
         <span className="mr-auto">
-          <Logo />
+          <Logo short />
         </span>
         <button type="button" onClick={() => signOut()} className="min-h-11 text-sub underline underline-offset-4">
           {words.account.signOut}

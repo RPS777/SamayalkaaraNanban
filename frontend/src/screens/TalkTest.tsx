@@ -20,7 +20,7 @@ export function TalkTest() {
   const run = useRef(0) // only the newest conversation may go on
 
   useEffect(() => {
-    document.title = `${text.title} | Nanban`
+    document.title = `${text.title} | Anjaraipetti`
     const runs = run
     return () => {
       runs.current++

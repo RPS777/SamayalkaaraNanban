@@ -12,7 +12,7 @@ export function Layout({ label }: { label?: ReactNode }) {
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-[1240px] items-center gap-2.5 px-4 py-2.5 lg:gap-6 lg:px-8 lg:py-3.5">
           <Link to="/" className="mr-auto">
-            <Logo />
+            <Logo short />
           </Link>
           <Nav />
           <Link to="/add" className="flex h-11 items-center rounded-full border border-alert px-4 text-[17px] font-medium whitespace-nowrap text-alert">
