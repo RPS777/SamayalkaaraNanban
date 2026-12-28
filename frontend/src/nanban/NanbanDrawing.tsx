@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 // Nanban himself, drawn in code so he stays sharp at any size.
 // Each data-part is a separate piece, so it can be moved on its own. Later pieces sit on top of earlier ones.
 
@@ -284,8 +286,9 @@ function Thought() {
   )
 }
 
-/** The whole of him, in the picture's own coordinates. The page's CSS moves the pieces: see nanban.css. */
-export function NanbanDrawing({ view }: { view: string }) {
+/** The whole of him, in the picture's own coordinates. The page's CSS moves the pieces: see nanban.css.
+    `arm` takes the place of the arm that points, for when he is busy with something. */
+export function NanbanDrawing({ view, arm }: { view: string; arm?: ReactNode }) {
   return (
     <svg viewBox={view} aria-hidden="true">
       <g transform="translate(-40 0)" stroke={INK} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">
@@ -293,9 +296,9 @@ export function NanbanDrawing({ view }: { view: string }) {
           <Feet />
           <Veshti />
           <g data-part="upper">
-            <OpenArm />
+            {!arm && <OpenArm />}
             <Shirt />
-            <OpenSleeve />
+            {arm ?? <OpenSleeve />}
             <Towel />
             <HipArm />
             <g data-part="head">

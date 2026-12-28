@@ -6,10 +6,10 @@ import { THINGS } from './things'
 type Pose = { x: number; y: number; r: number; /** 1 from straight above, less when it leans back */ flat: number; turn: number; roll: number; sx: number; sy: number; /** How full each cup is */ full: number[] }
 type Numbers = Record<string, string | number>
 
-const set = (el: Element, attrs: Numbers) => {
+export const set = (el: Element, attrs: Numbers) => {
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(typeof value === 'number' ? +value.toFixed(3) : value))
 }
-function make(tag: string, attrs: Numbers, parent: Element) {
+export function make(tag: string, attrs: Numbers, parent: Element) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
   set(el, attrs)
   parent.append(el)
@@ -17,12 +17,12 @@ function make(tag: string, attrs: Numbers, parent: Element) {
 }
 
 // ---------- Timing helpers: all give 0 to 1 ----------
-const part = (t: number, from: number, long: number) => Math.min(1, Math.max(0, (t - from) / long))
-const mix = (a: number, b: number, p: number) => a + (b - a) * p
-const out = (p: number) => 1 - (1 - p) ** 3
-const inn = (p: number) => p * p * p
-const both = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2)
-const back = (p: number, s = 1.9) => 1 + (s + 1) * (p - 1) ** 3 + s * (p - 1) ** 2
+export const part = (t: number, from: number, long: number) => Math.min(1, Math.max(0, (t - from) / long))
+export const mix = (a: number, b: number, p: number) => a + (b - a) * p
+export const out = (p: number) => 1 - (1 - p) ** 3
+export const inn = (p: number) => p * p * p
+export const both = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2)
+export const back = (p: number, s = 1.9) => 1 + (s + 1) * (p - 1) ** 3 + s * (p - 1) ** 2
 const ring = (t: number, from: number, size: number, speed = 26, stop = 7) => (t < from ? 0 : size * Math.exp(-stop * (t - from)) * Math.cos(speed * (t - from))) // a wobble that dies out
 
 function makeBox(parent: Element) {

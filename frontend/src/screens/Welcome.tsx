@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { signInWithGoogle, type SignInProblem } from '../auth/auth'
-import { Dabba } from '../components/Dabba'
 import { Logo } from '../components/Logo'
 import { ThemeSwitch } from '../components/ThemeSwitch'
+import { WorkingNanban } from '../nanban/WorkingNanban'
 import { words as en } from '../text'
 
 const text = en.welcome
@@ -68,7 +68,7 @@ export function Welcome({ problem: firstProblem }: { problem: SignInProblem | nu
             </Link>
           </div>
         </div>
-        <Dabba className="mx-auto w-full max-w-[300px] lg:max-w-[480px]" />
+        <WorkingNanban className="mx-auto w-full max-w-[360px] lg:max-w-[500px]" />
       </main>
     </div>
   )
