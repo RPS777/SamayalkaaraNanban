@@ -5,6 +5,8 @@
   color-scheme: light;
   --page: #efece6;
   --panel: #f8f6f2;
+  --raised: #fffdf9;
+  --shadow: 0 1px 2px rgb(22 20 18 / 0.06), 0 6px 20px rgb(22 20 18 / 0.08);
   --line: #cbc5ba;
   --ink: #161412;
   --sub: #5b554c;
@@ -17,6 +19,8 @@
   color-scheme: dark;
   --page: #0f0e0d;
   --panel: #191715;
+  --raised: #211e1b;
+  --shadow: 0 0 0 1px #2e2a26; /* shadows barely show on black, so a faint edge instead */
   --line: #35312d;
   --ink: #ede9e2;
   --sub: #aba59a;
@@ -38,6 +42,13 @@
   --color-on-accent: #14110f;
   --font-sans: 'Anek Latin', 'Anek Tamil', 'Anek Devanagari', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* A soft, raised card. Screens move to it one by one, from the flat `border border-line bg-panel`. */
+@utility card {
+  border-radius: 1.25rem;
+  background-color: var(--raised);
+  box-shadow: var(--shadow);
 }
 
 @layer base {

@@ -3,7 +3,9 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { correctTaste, getDish, problemCode, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { CookedCheck } from '../cook/CookedCheck'
-import { amountOf, gramsOf, kcalOf, noteInWords } from '../cook/inWords'
+import { DishFacts } from '../cook/DishFacts'
+import { NutritionBars } from '../cook/NutritionBars'
+import { amountOf, noteInWords } from '../cook/inWords'
 import { unlockSound } from '../cook/sound'
 import { EnoughToday } from '../cook/EnoughToday'
 import { TastePicker } from '../cook/TastePicker'
@@ -31,6 +33,7 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
   const [checking, setChecking] = useState(finished)
   const [anyway, setAnyway] = useState(finished) // they already decided
   const [tasteFailed, setTasteFailed] = useState(false)
+  const [ticked, setTicked] = useState<number[]>([]) // only a cooking aid, never saved. Stock changes with "I cooked this"
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -89,7 +92,7 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
   const notes = dish.notes ?? []
   return (
     <Screen heading="cook" title={dish.name}>
-      <p className="text-ink">{[text.minutes(dish.minutes), kcalOf(dish), text.tastes[dish.taste]].filter(Boolean).join(' · ')}</p>
+      <DishFacts dish={dish} />
       {notes.length > 0 && (
         <ul className="mt-4 grid max-w-2xl gap-2 rounded-xl border border-alert px-5 py-4 text-ink">
           {notes.map((note) => (
@@ -100,7 +103,10 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
 
       {stopped && <EnoughToday dish={dish} ideas={ideas} onAnyway={() => setAnyway(true)} />}
       {!stopped && !checking && (
-        <Link to={`/cook/${id}/steps`} onClick={unlockSound} className="mt-6 flex h-15 w-full max-w-2xl items-center justify-center rounded-full bg-accent text-xl font-medium text-on-accent">
+        <Link to={`/cook/${id}/steps`} onClick={unlockSound} className="mt-6 flex min-h-20 w-full max-w-2xl items-center justify-center gap-4 rounded-3xl bg-accent px-6 text-2xl font-bold text-on-accent">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-9 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+          </svg>
           {en.cooking.start}
         </Link>
       )}
@@ -110,20 +116,30 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
           <h2 id="goes-in" className="text-2xl font-medium text-ink">
             {text.ingredients}
           </h2>
-          <p className="mb-3 text-[17px]">{text.forOne}</p>
-          <ul className="overflow-hidden rounded-xl border border-line bg-panel text-ink">
+          <p className="mb-3 text-[17px]">
+            {text.forOne} {text.tickHint}
+          </p>
+          <ul className="card overflow-hidden text-ink">
             {dish.ingredients.map((food, i) => (
-              <li key={i} className="flex items-center justify-between gap-4 border-b border-line px-5 py-3 last:border-0">
-                <span className="min-w-0">
-                  <span className="block font-medium break-words">{food.name}</span>
-                  {food.status !== 'in_stock' && (
-                    <span className={`block text-[17px] ${food.status === 'to_buy' ? 'text-alert' : 'text-sub'}`}>
-                      {text.status[food.status]}
-                      {food.about_price != null && `, ${rupees(food.about_price)}`}
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0">{amountOf(food)}</span>
+              <li key={i} className="border-b border-line last:border-0">
+                <label className="flex min-h-14 cursor-pointer items-center gap-4 px-5 py-3">
+                  <input
+                    type="checkbox"
+                    checked={ticked.includes(i)}
+                    onChange={() => setTicked((now) => (now.includes(i) ? now.filter((other) => other !== i) : [...now, i]))}
+                    className="size-6 shrink-0 accent-accent"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block font-medium break-words ${ticked.includes(i) ? 'text-sub line-through' : ''}`}>{food.name}</span>
+                    {food.status !== 'in_stock' && (
+                      <span className={`block text-[17px] ${food.status === 'to_buy' ? 'text-alert' : 'text-sub'}`}>
+                        {text.status[food.status]}
+                        {food.about_price != null && `, ${rupees(food.about_price)}`}
+                      </span>
+                    )}
+                  </span>
+                  <span className="max-w-[45%] text-right">{amountOf(food)}</span>
+                </label>
               </li>
             ))}
           </ul>
@@ -153,7 +169,7 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
           onCancel={() => setChecking(false)}
         />
       ) : (
-        <button type="button" onClick={() => setChecking(true)} className="mt-9 h-15 w-full max-w-2xl rounded-full border border-sub text-xl font-medium text-ink">
+        <button type="button" onClick={() => setChecking(true)} className="mt-9 h-15 w-full max-w-2xl rounded-full bg-ink text-xl font-medium text-page">
           {text.cooked}
         </button>
       )}
@@ -167,23 +183,11 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
         )}
       </div>
 
-      <section aria-labelledby="serving" className="mt-9 max-w-2xl">
+      <section aria-labelledby="serving" className="card mt-9 max-w-2xl p-5">
         <h2 id="serving" className="mb-3 text-2xl font-medium text-ink">
           {text.nutrition}
         </h2>
-        {serving.kcal != null && (
-          <>
-            <p className="text-ink">{kcalOf(dish)}</p>
-            <dl className="my-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {(Object.keys(text.nutrients) as (keyof typeof text.nutrients)[]).map((name) => (
-                <div key={name} className="rounded-lg border border-line bg-panel px-4 py-3">
-                  <dt className="text-[17px]">{text.nutrients[name]}</dt>
-                  <dd className="font-medium text-ink">{gramsOf(serving[name])}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        )}
+        <NutritionBars dish={dish} />
         <p className="text-[17px]">
           <span className="font-medium text-ink">{text.tags[serving.tag].name}.</span> {text.tags[serving.tag].about} {serving.kcal != null && en.profile.estimateNote}
         </p>

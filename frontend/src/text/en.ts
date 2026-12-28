@@ -406,6 +406,7 @@ export const en = {
     gone: "This dish isn't here any more, or it no longer fits your profile.",
     ingredients: 'What goes in',
     forOne: 'For one person. Weights are raw or dry.',
+    tickHint: 'Tick each one as you take it out.',
     steps: 'How to make it',
     grams: (grams: string) => `${grams} g`,
     ml: (ml: string) => `${ml} ml`,

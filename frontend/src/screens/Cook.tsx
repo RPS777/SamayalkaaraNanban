@@ -3,8 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { finishBasic, haveBasic, problemCode, suggestDishes, voiceToText, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { TodayLine } from '../components/TodayLine'
+import { DishFacts } from '../cook/DishFacts'
 import { checkOf, tasteLine } from '../cook/taste'
-import { amountOf, gramsOf, kcalOf, noteInWords, priceOf, toBuy } from '../cook/inWords'
+import { amountOf, gramsOf, noteInWords, priceOf, toBuy } from '../cook/inWords'
 import { rupees } from '../groceries/amounts'
 import { nameOf, useKnown } from '../groceries/useKnown'
 import { words as en } from '../text'
@@ -111,23 +112,31 @@ export function Cook({ cooking, onCooking }: Props) {
           event.preventDefault()
           ask({ using: null })
         }}
-        className="grid max-w-2xl gap-5"
+        className="card grid max-w-2xl gap-4 p-5"
       >
-        <label className="grid gap-1.5 text-ink">
-          {text.wish}
-          <input
-            value={wish}
-            onChange={(event) => onCooking((now) => ({ ...now, wish: event.target.value }))}
-            placeholder={text.wishExample}
-            maxLength={300}
-            autoComplete="off"
-            className="h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4"
+        <div className="grid gap-1.5">
+          <label htmlFor="wish" className="text-ink">
+            {text.wish}
+          </label>
+          <MicButton
+            onClip={addSpoken}
+            asks={text.mic}
+            inside={
+              <input
+                id="wish"
+                value={wish}
+                onChange={(event) => onCooking((now) => ({ ...now, wish: event.target.value }))}
+                placeholder={text.wishExample}
+                maxLength={300}
+                autoComplete="off"
+                className="h-15 w-full min-w-0 rounded-full border border-sub bg-panel pr-16 pl-5 text-ellipsis text-ink placeholder:text-[17px]"
+              />
+            }
           />
-        </label>
+        </div>
         <button type="submit" disabled={asking} className="h-15 w-full rounded-full bg-accent text-xl font-medium text-on-accent disabled:opacity-60">
           {asking ? text.asking : text.ask}
         </button>
-        <MicButton onClip={addSpoken} asks={text.mic} quiet />
       </form>
 
       <p role="status" className={asking && using ? 'mt-5 text-ink' : 'sr-only'}>
@@ -143,12 +152,20 @@ export function Cook({ cooking, onCooking }: Props) {
         <section ref={results} aria-labelledby="ideas" className={`mt-9 scroll-mt-6 ${asking ? 'opacity-60' : ''}`}>
           {found.outcome === 'dishes' ? (
             <>
-              <h2 id="ideas" className="mb-3 text-2xl font-medium text-ink">
+              <h2 id="ideas" className="mb-4 text-3xl font-bold text-ink">
                 {missing ? (wished?.dish ? text.wished.cant(wished.dish) : text.wished.cantTaste[wished?.taste ?? 'neither']) : text.found(found.dishes.length)}
               </h2>
               {missing && <p className="mb-4 max-w-2xl text-ink">{text.wished.why}</p>}
               {using && !asking && !found.dishes.some((dish) => uses(dish, using)) && <p className="mb-3">{text.notUsed(using.name)}</p>}
-              <ul className="grid items-start gap-4 lg:grid-cols-3">
+              {/* On a phone, swipe through them. What is missing can be long, so then they are full width, one below the other. A new key starts at the first dish again. */}
+              <ul
+                key={found.dishes[0]?.id}
+                className={
+                  missing || found.dishes.length === 1
+                    ? 'grid items-start gap-4 lg:grid-cols-3'
+                    : 'relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-6 max-lg:*:w-[85%] max-lg:*:max-w-96 max-lg:*:shrink-0 max-lg:*:snap-start lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0'
+                }
+              >
                 {inOrder(found.dishes, today).map((dish) => (
                   <DishCard key={dish.id} dish={dish} check={checkOf(dish, today)} asking={asking} explain={missing} onOnlyStock={() => ask({ onlyStock: true })} />
                 ))}
@@ -186,7 +203,7 @@ export function Cook({ cooking, onCooking }: Props) {
           ))}
 
           {found.outcome !== 'empty_kitchen' && (
-            <details className="mt-6 max-w-2xl rounded-xl border border-line bg-panel px-5 py-2 text-ink">
+            <details className="card mt-6 max-w-2xl px-5 py-2 text-ink">
               <summary className="min-h-12 cursor-pointer py-2.5 font-medium">{text.missing}</summary>
               <p className="text-[17px] text-sub">{text.missingHint}</p>
               <ul className="grid grid-cols-2 gap-x-4 py-2">
@@ -227,11 +244,10 @@ function DishCard({ dish, check, asking, explain, onOnlyStock }: { dish: Schemas
   const buy = toBuy(dish)
   const locked = check.result === 'block'
   const price = priceOf(buy)
-  const facts = [text.minutes(dish.minutes), kcalOf(dish), text.tastes[dish.taste]].filter(Boolean).join(' · ')
   return (
-    <li className="grid gap-2.5 rounded-xl border border-line bg-panel px-5 py-5 text-ink">
-      <h3 className="text-2xl font-medium break-words">{dish.name}</h3>
-      <p>{facts}</p>
+    <li className="card flex flex-col gap-3 p-5 text-ink">
+      <h3 className="text-[26px] leading-tight font-bold break-words">{dish.name}</h3>
+      <DishFacts dish={dish} />
       {locked && <p className="font-medium text-alert">{en.taste.locked}</p>}
       {check.result === 'nudge' && <p className="text-alert">{tasteLine(dish.taste, check, 'card')}</p>}
       <p className="font-mono text-sm text-sub">{text.tags[dish.per_serving.tag].name}</p>
@@ -245,8 +261,8 @@ function DishCard({ dish, check, asking, explain, onOnlyStock }: { dish: Schemas
         ))}
       {explain && <Missing dish={dish} />}
       {buy.length > 0 && !explain && <p className="text-alert">{text.needs(buy.map(({ name }) => name).join(', '), price === null ? null : rupees(price))}</p>}
-      <div className="flex flex-wrap gap-2.5">
-        <Link to={`/cook/${dish.id}`} aria-label={`${locked ? en.taste.why : text.open}: ${dish.name}`} className={`inline-flex min-h-12 items-center rounded-full px-6 font-medium ${locked ? 'border border-sub' : 'bg-accent text-on-accent'}`}>
+      <div className="mt-auto flex flex-wrap gap-2.5 pt-1 text-lg">
+        <Link to={`/cook/${dish.id}`} aria-label={`${locked ? en.taste.why : text.open}: ${dish.name}`} className={`inline-flex min-h-12 items-center rounded-full px-6 font-medium ${locked ? 'border border-sub' : 'bg-ink text-page'}`}>
           {locked ? en.taste.why : text.open}
         </Link>
         {buy.length > 0 && !locked && !explain && (

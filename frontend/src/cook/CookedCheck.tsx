@@ -77,7 +77,7 @@ export function CookedCheck({ dish, onDone, onCancel }: { dish: Schemas['Dish'];
   }
 
   return (
-    <form onSubmit={save} noValidate aria-labelledby="used" className="mt-9 grid max-w-2xl gap-5 rounded-xl border border-line bg-panel px-5 py-5 text-ink">
+    <form onSubmit={save} noValidate aria-labelledby="used" className="mt-9 grid max-w-2xl gap-5 card px-5 py-5 text-ink">
       <div>
         <h2 id="used" ref={top} tabIndex={-1} className="scroll-mt-6 text-2xl font-medium outline-none">
           {text.title}

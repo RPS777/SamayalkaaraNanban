@@ -72,7 +72,7 @@ export function TodayLine({ message: first = '', onToday }: { message?: string; 
         {message && <p>{message}</p>}
         {warning && <p className="rounded-xl border border-alert bg-panel px-5 py-4 text-2xl font-medium text-alert">{warning}</p>}
       </div>
-      <div className="grid gap-3 rounded-xl border border-line bg-panel px-5 py-4 text-ink">
+      <div className="card grid gap-3 px-5 py-4 text-ink">
         {today === 'loading' && <p className="text-sub">{en.server.checking}</p>}
         {today === 'failed' && (
           <p role="alert">
