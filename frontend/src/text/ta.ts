@@ -184,6 +184,8 @@ export const ta: Words = {
       activity: 'உடல் உழைப்பு',
       maintenance_kcal: 'ஒரு நாள் கலோரி',
     },
+    pickSeveral: 'ஒண்ணோ, அதுக்கு மேலயோ தேர்ந்தெடுங்க.',
+    youGet: { veg: 'சைவ டிஷ் மட்டும் வரும்.', egg: 'சைவமும் முட்டை டிஷ்ஷும் வரும்.', non_veg: 'சைவம், முட்டை, அசைவம் எல்லா டிஷ்ஷும் வரும்.' },
     options: {
       diet: { veg: 'சைவம்', egg: 'சைவம் + முட்டை', non_veg: 'அசைவம்' },
       allergies: {

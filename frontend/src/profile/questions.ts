@@ -11,14 +11,15 @@ export type AnswerValue = string | number | string[]
 export type Question = { id: keyof Answers | 'maintenance_kcal' } & (
   | { kind: 'text'; max: number }
   | { kind: 'number'; min: number; max: number; whole: boolean }
-  | { kind: 'choice'; options: Record<string, string> }
+  /** `several`: more than one can be tapped. Each option includes the ones before it, so the last one tapped is the answer. */
+  | { kind: 'choice'; options: Record<string, string>; several?: boolean }
   | { kind: 'many'; options: Record<string, string> }
 )
 
 /** The questions with their choices, in the words of one language. */
 export const questionsIn = ({ options }: Words['profile']): (Question & { id: keyof Answers })[] => [
   { id: 'name', kind: 'text', max: 60 },
-  { id: 'diet', kind: 'choice', options: options.diet },
+  { id: 'diet', kind: 'choice', options: options.diet, several: true },
   { id: 'allergies', kind: 'many', options: options.allergies },
   { id: 'avoid_foods', kind: 'many', options: {} },
   { id: 'favourite_tastes', kind: 'many', options: options.favourite_tastes },

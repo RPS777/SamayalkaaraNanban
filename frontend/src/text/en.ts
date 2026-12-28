@@ -199,6 +199,8 @@ export const en = {
       activity: 'Activity',
       maintenance_kcal: 'Daily calories',
     },
+    pickSeveral: 'Pick one or more.',
+    youGet: { veg: 'You get vegetarian dishes only.', egg: 'You get vegetarian and egg dishes.', non_veg: 'You get vegetarian, egg and non-veg dishes.' },
     options: {
       diet: { veg: 'Vegetarian', egg: 'Vegetarian + egg', non_veg: 'Non-vegetarian' },
       // The words on the left are what the backend compares. Keep them the same as the ingredient list.

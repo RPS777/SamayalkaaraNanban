@@ -19,6 +19,7 @@ type Props = {
 
 /** The right kind of box for a question: typing, one choice, or several. Give it a key, so each question starts fresh. */
 export function AnswerBox(props: Props) {
+  if (props.question.kind === 'choice' && props.question.several) return <SeveralChoices {...props} options={props.question.options} />
   if (props.question.kind === 'choice') return <OneChoice {...props} options={props.question.options} />
   if (props.question.kind === 'many') return <ManyChoices {...props} options={props.question.options} />
   return <Typed {...props} />
@@ -81,6 +82,33 @@ function OneChoice({ question, value, busy, onAnswer, options, text = en.profile
           {name}
         </Pill>
       ))}
+    </div>
+  )
+}
+
+/** Tap one or more. What is saved is the widest of them: someone who eats veg and non-veg gets both kinds of dishes. */
+function SeveralChoices({ question, value, busy, onAnswer, options, text = en.profile }: Props & { options: Record<string, string> }) {
+  const [picked, setPicked] = useState<string[]>(value === undefined ? [] : [String(value)])
+  const widest = Object.keys(options).findLast((key) => picked.includes(key))
+
+  return (
+    <div role="group" aria-label={text.labels[question.id]} className="grid grid-cols-1 gap-3">
+      <div className="flex flex-wrap gap-2.5">
+        {Object.entries(options).map(([key, name]) => {
+          const on = picked.includes(key)
+          return (
+            <Pill key={key} on={on} disabled={busy} onClick={() => setPicked(on ? picked.filter((other) => other !== key) : [...picked, key])}>
+              {name}
+            </Pill>
+          )
+        })}
+      </div>
+      <p aria-live="polite" className="text-[17px] text-sub">
+        {widest ? text.youGet[widest as keyof typeof text.youGet] : text.pickSeveral}
+      </p>
+      <button type="button" disabled={busy || !widest} onClick={() => widest && onAnswer(widest)} className={mainButton}>
+        {text.done}
+      </button>
     </div>
   )
 }

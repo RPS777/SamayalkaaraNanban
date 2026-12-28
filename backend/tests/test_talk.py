@@ -311,3 +311,8 @@ def test_every_line_works_in_every_language():
             assert found.show.isascii() or language == "ta-IN", (name, language)
     for asking in (*talk.ORDER, "language", "review"):
         assert talk.question(TalkState(asking=asking)).show and talk.WHY[asking] in lines.LINES
+
+
+@pytest.mark.parametrize("words", ["Veg and non-veg", "I eat both veg and non-veg.", "Vegetarian and non vegetarian", "சைவமும் அசைவமும்"])
+def test_eating_both_kinds_is_the_widest_answer(words):
+    assert talk.CHOSEN["diet"][talk.plain(words)] == "non_veg"

@@ -62,7 +62,7 @@ CHOICES: dict[str, dict[str, str]] = {
     "diet": {
         "veg": "veg, vegetarian, pure veg, pure vegetarian, only veg, i am vegetarian, im vegetarian, im a vegetarian, i am a vegetarian, வெஜ், வெஜிடேரியன், சைவம், சைவம் தான், சுத்த சைவம், saivam",
         "egg": "eggetarian, egg, veg with egg, vegetarian with egg, veg and egg, vegetarian and egg, சைவமும் முட்டையும், வெஜ் வித் எக், எக்கெடேரியன், முட்டை மட்டும்",
-        "non_veg": "non veg, nonveg, non vegetarian, nonvegetarian, i am non vegetarian, i eat non veg, நான் வெஜ், நான்வெஜ், நான் வெஜ் தான், அசைவம், அசைவம் தான், asaivam",
+        "non_veg": "non veg, nonveg, non vegetarian, nonvegetarian, i am non vegetarian, i eat non veg, veg and non veg, both veg and non veg, i eat both veg and non veg, i eat veg and non veg, vegetarian and non vegetarian, both vegetarian and non vegetarian, சைவமும் அசைவமும், சைவம் அசைவம் ரெண்டும், வெஜ் நான் வெஜ் ரெண்டும், saivam asaivam rendum, நான் வெஜ், நான்வெஜ், நான் வெஜ் தான், அசைவம், அசைவம் தான், asaivam",
     },
     "sex": {
         "male": "male, man, boy, i am male, im male, im a man, im a boy, use male, மேல், ஆண், ஆம்பள, பையன், aan, paiyan",
