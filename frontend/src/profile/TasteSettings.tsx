@@ -8,7 +8,7 @@ type Settings = Pick<Schemas['Profile'], 'counted_tastes' | 'taste_limit' | 'tas
 type Props = { profile: Settings; saved: boolean; problem: ReactNode; onChange: (changes: Partial<Settings>) => void }
 
 const choices = { sweet: ['sweet'], spicy: ['spicy'], both: ['sweet', 'spicy'] } satisfies Record<string, Settings['counted_tastes']>
-const round = 'grid size-[64px] shrink-0 place-items-center rounded-full bg-ink text-4xl leading-none font-medium text-page active:scale-95 disabled:opacity-30'
+const round = 'grid size-[64px] shrink-0 place-items-center rounded-full bg-ink text-4xl leading-none font-medium text-page disabled:opacity-30'
 
 /** What to count, how many, and what to do then. Each tap shows at once and saves by itself. */
 export function TasteSettings({ profile, saved, problem, onChange }: Props) {
@@ -42,7 +42,7 @@ export function TasteSettings({ profile, saved, problem, onChange }: Props) {
             −
           </button>
           <span role="status" className="text-center text-6xl max-sm:text-5xl whitespace-nowrap leading-none font-bold tabular-nums">
-            <span key={limit} className="inline-block motion-safe:animate-[pop_200ms_ease-out]">
+            <span key={limit} className="inline-block motion-safe:animate-[pop_200ms_var(--ease-out)]">
               {limit}
             </span>
           </span>

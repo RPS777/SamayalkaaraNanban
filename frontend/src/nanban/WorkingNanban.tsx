@@ -13,15 +13,26 @@ export function WorkingNanban({ className = '' }: { className?: string }) {
     const render = makeActivities(stage.current)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return render(3.9) // still, with groceries in his hand
     let frame = 0
-    let start: number | null = null
+    let before: number | null = null
+    let seconds = 0
     const step = (now: number) => {
-      start ??= now
-      render(Math.max(0, now - start) / 1000)
+      seconds += Math.max(0, now - (before ?? now)) / 1000
+      before = now
+      render(seconds)
       frame = requestAnimationFrame(step)
     }
     render(0)
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+    // He rests while he is scrolled out of sight, to save the battery, and goes on from where he was
+    const watch = new IntersectionObserver(([{ isIntersecting }]) => {
+      cancelAnimationFrame(frame)
+      before = null
+      if (isIntersecting) frame = requestAnimationFrame(step)
+    })
+    watch.observe(stage.current)
+    return () => {
+      watch.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }, [])
 
   return (
