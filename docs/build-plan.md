@@ -66,7 +66,7 @@ Reconsider after the hackathon if the tables or queries become much more complex
 - Mention it in the privacy note and let users opt out.
 
 **How the parts connect**
-1. The user logs in with Google through Supabase Auth in the React app and gets a token. The judges' sample account uses email and password.
+1. The user logs in with Google through Supabase Auth in the React app and gets a token. Judges do the same, so the Google login must be published before we submit.
 2. React sends that token with every FastAPI request. React never reads tables or calls Sarvam directly.
 3. FastAPI checks the token, then uses the same user token when talking to Supabase, so the database's own row rules still apply. An admin (service role) key would skip those rules.
 4. React and FastAPI are on different addresses, so FastAPI must allow the React site's address (CORS).
@@ -115,7 +115,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 
 | # | Feature | When | Status |
 |---|---|---|---|
-| 1 | Login | Dec 27 | Done. Google sign-in works; judges' account still to be tried |
+| 1 | Login | Dec 27 | Done. Google sign-in works. Email sign-in was removed on Dec 28: judges use Google like everyone else |
 | 3 | Profile | Dec 27 | Done, as a chat. A real profile has been saved |
 | 4 | Kitchen, with typed groceries | Dec 27 | Done. Real groceries have been saved. Please check the shelf life numbers marked "ours" in `docs/ingredient-check.md` |
 | 5 | Add by voice | Dec 27 | Built on Dec 27, and works with the real Sarvam key. Results are in `docs/sarvam-tests.md`. **Still to try:** more real voices, and phones once online |
@@ -254,7 +254,7 @@ This lets P2 build screens with sample data while P1 builds the real thing.
 ### Dec 29: polish and submit
 
 - [ ] **Morning:** 2 or 3 bachelors try it without help. Fix what confuses them.
-- [ ] **By 1 PM:** the sample kitchen works for a new customer and in the judges' account, and a final check on a fresh phone
+- [ ] **By 1 PM:** the sample kitchen works for a new customer, signed in with a Google account that was never on the test list, and a final check on a fresh phone
 - [ ] **By 3 PM:** two-minute demo video
 - [ ] **By 4 PM:** README finished
 - [ ] **By 6 PM:** final submission sent, following the steps on Discord

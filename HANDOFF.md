@@ -32,7 +32,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 | # | Feature | State |
 |---|---|---|
-| 1 | Login | **Works** with real Google sign-in. The judges' email and password account has not been confirmed |
+| 1 | Login | **Works** with real Google sign-in. Email sign-in was removed on Dec 28, so judges need the Google login to be published |
 | 3 | Profile, as a chat | **Works.** A real profile was saved |
 | 4 | Kitchen, with typed groceries | **Works.** Real saves and one "Spoiled" went through. Change, Finished it, Delete and "Still good?" were tested only with the practice setup |
 | 13 | Languages | **Works** in the practice setup, at 360 pixels: a picker in Profile, and every screen in Tamil. **Nobody who reads Tamil has checked the words yet.** That must happen before going online. Hindi isn't written |
@@ -92,7 +92,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | React + Vite, FastAPI, Supabase | The user's choice. Simple, and one database with login included | Next.js |
 | No ORM: `postgrest` with the user's token on every query | Supabase's row rules then keep users apart | An ORM; the secret (service role) key, which skips those rules; the full `supabase` package |
 | FastAPI checks logins with Supabase's public keys (ES256) | Fast, and needs no secret | Asking Supabase on every request |
-| Google is the main login. Email only for the judges' account | Supabase's built-in email reaches only the project's team | Email sign-up |
+| Google is the only login. Judges are treated like every other user. The user's choice on Dec 28 | Everyone gets their own account and kitchen. Supabase's built-in email reaches only the project's team | Email sign-up; one shared account for judges, which any of them could delete |
 | Login doesn't check `iat` (when it was made) | The user's computer clock was about 12 s slow, so real logins got 401 | The strict default check |
 | Profile is a **scripted** chat | Exact, instant and free | A form; an AI chat, which could misread an allergy |
 | Calories: Mifflin-St Jeor × activity, rounded to 50. Male and female only | Published formula, fixed code. The user's choice | AI; "Prefer not to say" |
@@ -276,7 +276,7 @@ cd frontend; npm run lint; npm run build
 
 After changing `contracts.py`, refresh `openapi.json` and `types.ts` with the two commands in `backend/README.md`.
 
-**Practice setup:** a full copy of the app with a pretend login and database, at http://localhost:5174. Any email works. The pretend password is in the first line of `run.sh`. In Git Bash:
+**Practice setup:** a full copy of the app with a pretend login and database, at http://localhost:5174. It signed in with the email form, which was removed on Dec 28, so **its pretend login probably needs changing before it works again**. In Git Bash:
 
 ```bash
 bash .agents/artifacts/practice/run.sh

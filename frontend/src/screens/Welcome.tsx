@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { signInWithEmail, signInWithGoogle, type SignInProblem } from '../auth/auth'
+import { signInWithGoogle, type SignInProblem } from '../auth/auth'
 import { Dabba } from '../components/Dabba'
 import { Logo } from '../components/Logo'
 import { ThemeSwitch } from '../components/ThemeSwitch'
@@ -12,8 +12,6 @@ const text = en.welcome
 export function Welcome({ problem: firstProblem }: { problem: SignInProblem | null }) {
   const [problem, setProblem] = useState(firstProblem)
   const [isNew, setIsNew] = useState(false)
-  const [withEmail, setWithEmail] = useState(false)
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     document.title = `${text.heading.join(' ')} | Nanban`
@@ -21,23 +19,12 @@ export function Welcome({ problem: firstProblem }: { problem: SignInProblem | nu
 
   function switchTo(signUp: boolean) {
     setIsNew(signUp)
-    setWithEmail(false)
     setProblem(null)
   }
 
   // Google makes the account on the first visit, so signing up and signing in are the same step
   async function google() {
     setProblem(await signInWithGoogle())
-  }
-
-  async function email(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    setProblem(null)
-    setBusy(true)
-    const result = await signInWithEmail(String(form.get('email')).trim(), String(form.get('password')))
-    setBusy(false)
-    setProblem(result)
   }
 
   return (
@@ -75,25 +62,7 @@ export function Welcome({ problem: firstProblem }: { problem: SignInProblem | nu
               {isNew ? text.signUpGoogle : text.signInGoogle}
             </button>
 
-            {isNew ? (
-              <p className="mt-4 text-center text-sub">{text.signUpNote}</p>
-            ) : withEmail ? (
-              <form onSubmit={email} className="mt-7 grid gap-4">
-                <Field label={text.email} name="email" type="email" autoComplete="username" autoFocus />
-                <Field label={text.password} name="password" type="password" autoComplete="current-password" />
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="h-14 rounded-full bg-accent text-xl font-medium text-on-accent disabled:opacity-60"
-                >
-                  {busy ? text.signingIn : text.signIn}
-                </button>
-              </form>
-            ) : (
-              <button type="button" onClick={() => setWithEmail(true)} className="mt-3 min-h-12 w-full text-sub underline underline-offset-4">
-                {text.useEmail}
-              </button>
-            )}
+            {isNew && <p className="mt-4 text-center text-sub">{text.signUpNote}</p>}
             <Link to="/privacy" className="mt-3 flex min-h-12 items-center justify-center text-sub underline underline-offset-4">
               {en.privacy.link}
             </Link>
@@ -102,15 +71,6 @@ export function Welcome({ problem: firstProblem }: { problem: SignInProblem | nu
         <Dabba className="mx-auto w-full max-w-[300px] lg:max-w-[480px]" />
       </main>
     </div>
-  )
-}
-
-function Field({ label, ...input }: { label: string; name: string; type: string; autoComplete: string; autoFocus?: boolean }) {
-  return (
-    <label className="grid gap-1.5 text-sub">
-      {label}
-      <input required {...input} className="h-13 w-full rounded-lg border border-sub bg-panel px-4 text-ink" />
-    </label>
   )
 }
 

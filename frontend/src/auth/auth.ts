@@ -1,8 +1,8 @@
 // Everything about signing in. No other file uses Supabase.
-import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js'
 import { useSyncExternalStore } from 'react'
 
-export type SignInProblem = 'cancelled' | 'failed' | 'wrong' | 'offline' | 'tooMany' | 'expired' | 'settings' | 'deleted'
+export type SignInProblem = 'cancelled' | 'failed' | 'offline' | 'expired' | 'settings' | 'deleted'
 type Auth = { status: 'loading' } | { status: 'out'; problem: SignInProblem | null } | { status: 'in'; email: string }
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -60,15 +60,6 @@ export async function signInWithGoogle(): Promise<SignInProblem | null> {
     options: { redirectTo: location.origin + location.pathname },
   })
   return error ? 'failed' : null
-}
-
-export async function signInWithEmail(email: string, password: string): Promise<SignInProblem | null> {
-  if (!supabase) return 'settings'
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (!error) return null
-  if (isAuthRetryableFetchError(error)) return 'offline'
-  if (error.status === 429) return 'tooMany'
-  return error.code === 'invalid_credentials' ? 'wrong' : 'failed'
 }
 
 /** Signs out on this device only. */

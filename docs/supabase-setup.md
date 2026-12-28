@@ -2,7 +2,7 @@
 
 Do this once per project, not once per person. One of you does it, then invites the other (step 9). Supabase changes its screens now and then, so a button may have a slightly different name.
 
-**You will set up:** the account, project, database, Google login, a sample account for judges, and the settings our code needs.
+**You will set up:** the account, project, database, Google login, and the settings our code needs.
 
 ## Keep these safe
 
@@ -117,15 +117,12 @@ Until you publish, only people on the test list should expect to sign in. Google
 
 For the full click-by-click steps, see [go-online.md](go-online.md).
 
-## Step 7. Email login, for the judges' account only
+## Step 7. Switch off email login
 
-This account needs no data of its own. Judges can use the sample kitchen that every new customer gets.
+Everyone signs in with Google, judges too. Each person gets their own account and kitchen.
 
-1. Open **Authentication → Sign In / Providers → Email**.
-2. Keep **Email** on, and keep **Confirm email** on. Turning confirmation off would let anyone sign up with someone else's email address.
-3. Open **Authentication → Users → Add user → Create new user**.
-4. Use an email such as `judge@example.com` and a new password you use nowhere else. Tick **Auto Confirm User**.
-5. Save the password in your password manager. You will give it to the judges when you submit, not in the public README.
+1. Open **Authentication → Sign In / Providers → Email** and switch **Email** off.
+2. If you made an account for judges earlier, delete it under **Authentication → Users**.
 
 ## Step 8. Copy the settings into the project
 
@@ -173,7 +170,7 @@ Git ignores both files, so they stay on your computer.
 - [ ] `check_setup.sql` shows 10 PASS
 - [ ] Site URL and redirect URL added
 - [ ] Google login on, and both teammates added as test users
-- [ ] Judges' account created
+- [ ] Email login switched off
 - [ ] `backend/.env` and `frontend/.env.local` filled in
 - [ ] The login keys page shows `ES256`
 - [ ] Teammate invited
