@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { problemCode, startSampleKitchen } from '../api/client'
+import { BusyWords } from '../components/BusyWords'
 import { words as en } from '../text'
 
 const text = en.sample
@@ -25,7 +26,7 @@ export function SampleOffer({ onStarted }: { onStarted: () => void }) {
       </h2>
       <p className="text-[17px]">{text.offerAbout}</p>
       <button type="button" disabled={state === 'busy'} onClick={start} className="mt-1 min-h-12 rounded-full border border-sub px-6 font-medium text-ink disabled:opacity-60">
-        {state === 'busy' ? text.starting : text.start}
+        <BusyWords busy={state === 'busy'} words={text.start} working={text.starting} />
       </button>
       {(state === 'startFailed' || state === 'notEmpty') && (
         <p role="alert" className="text-alert">

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { deleteAccount } from '../api/client'
 import { signOut } from '../auth/auth'
+import { BusyWords } from '../components/BusyWords'
 import { words as en } from '../text'
 
 const text = en.account.delete
@@ -66,7 +67,7 @@ export function DeleteAccount() {
       )}
       <div className="flex flex-wrap gap-2.5">
         <button type="submit" disabled={state === 'busy'} className="min-h-13 rounded-full border border-alert px-6 font-medium text-alert disabled:opacity-60">
-          {state === 'busy' ? text.busy : text.yes}
+          <BusyWords busy={state === 'busy'} words={text.yes} working={text.busy} />
         </button>
         <button
           type="button"

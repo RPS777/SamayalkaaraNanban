@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { clearSampleKitchen } from '../api/client'
+import { BusyWords } from '../components/BusyWords'
 import { words as en } from '../text'
 
 const text = en.sample
@@ -36,7 +37,7 @@ export function SampleLabel({ onCleared }: { onCleared: () => void }) {
           <p>{text.sure}</p>
           <div className="flex flex-wrap gap-2.5">
             <button type="button" disabled={state === 'busy'} onClick={clear} className="min-h-12 rounded-full bg-accent px-6 font-medium text-on-accent disabled:opacity-60">
-              {state === 'busy' ? text.clearing : text.yes}
+              <BusyWords busy={state === 'busy'} words={text.yes} working={text.clearing} />
             </button>
             <button type="button" disabled={state === 'busy'} onClick={() => setState('closed')} className={pill}>
               {text.keep}

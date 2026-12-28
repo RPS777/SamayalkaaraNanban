@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getDish, problemCode, type Schemas } from '../api/client'
 import { Screen } from '../components/Screen'
 import { AskNanban } from '../cook/AskNanban'
@@ -15,6 +15,7 @@ const link = 'inline-flex min-h-12 items-center text-ink underline underline-off
 /** One step at a time, in large letters and read aloud. */
 export function CookWithMe() {
   const { id = '' } = useParams()
+  const name = (useLocation().state as { name?: string } | null)?.name // from the recipe, so the title is there at once
   const [dish, setDish] = useState<Schemas['Dish'] | 'loading' | 'gone' | 'failed'>('loading')
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export function CookWithMe() {
 
   if (typeof dish === 'object') return dish.taste_check.result === 'block' ? <Navigate to={`/cook/${id}`} replace /> : <Steps dish={dish} />
   return (
-    <Screen heading="cook">
+    <Screen heading="cook" title={name}>
       {dish === 'loading' ? (
         <p role="status">{en.cook.opening}</p>
       ) : (
@@ -73,13 +74,14 @@ function Steps({ dish }: { dish: Schemas['Dish'] }) {
   return (
     <Screen heading="cook" title={dish.name}>
       <div className="grid max-w-2xl gap-5">
-        <div ref={top} className="scroll-mt-24">
+        <div ref={top} className="flex min-h-46 scroll-mt-24 flex-col">
           <p className="font-medium">{text.step(step, all)}</p>
-          <p lang={dish.language} aria-live="polite" className="mt-2 min-h-32 text-[28px] leading-snug text-ink">
+          <p lang={dish.language} aria-live="polite" className="mt-2 mb-auto text-[28px] leading-snug text-ink">
             {dish.steps[step - 1]}
           </p>
+          {/* In the free space below a short step, so the buttons don't move */}
+          {(voice.state === 'failed' || voice.state === 'blocked') && <p role="status" className="pt-2">{voice.state === 'failed' ? text.noVoice : text.tapToHear}</p>}
         </div>
-        {(voice.state === 'failed' || voice.state === 'blocked') && <p role="status">{voice.state === 'failed' ? text.noVoice : text.tapToHear}</p>}
 
         <div className="grid grid-cols-[2fr_3fr] gap-3">
           <button
@@ -104,6 +106,10 @@ function Steps({ dish }: { dish: Schemas['Dish'] }) {
           </button>
         </div>
         <div className="flex flex-wrap gap-x-7">
+          {/* First, because the others come and go */}
+          <Link to={`/cook/${dish.id}`} className={link}>
+            {text.recipe}
+          </Link>
           {step > 1 && (
             <button type="button" onClick={() => go(step - 1)} className={link}>
               {text.previous}
@@ -114,9 +120,6 @@ function Steps({ dish }: { dish: Schemas['Dish'] }) {
               {text.quiet}
             </button>
           )}
-          <Link to={`/cook/${dish.id}`} className={link}>
-            {text.recipe}
-          </Link>
         </div>
 
         <Timer dish={dish.id} times={dish.step_minutes?.[step - 1] ?? []} />

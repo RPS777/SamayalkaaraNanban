@@ -70,6 +70,14 @@ export function Home({ name, ideas, hasSample, onSample }: Props) {
             </svg>
             <span className="min-w-0 wrap-anywhere">{idea ? text.lastIdea(idea.name) : en.cook.ask}</span>
           </Link>
+          {kitchen && kitchen.expired.length > 0 && (
+            <Link to="/kitchen" className="flex min-h-14 items-center gap-3.5 rounded-[1.25rem] border-2 border-danger bg-danger/8 px-5 py-3 text-lg font-bold text-danger">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4 2.8 20h18.4ZM12 10v4.5M12 17.3v.1" />
+              </svg>
+              {text.expired(kitchen.expired.length)}
+            </Link>
+          )}
         </div>
 
         <div className="grid min-w-0 gap-5">
@@ -81,17 +89,8 @@ export function Home({ name, ideas, hasSample, onSample }: Props) {
               </button>
             </p>
           )}
-          {!kitchen && !failed && <p role="status">{en.server.checking}</p>}
           {isEmpty && !hasSample && <SampleOffer onStarted={onSample} />}
-          {kitchen && kitchen.expired.length > 0 && (
-            <Link to="/kitchen" className="flex min-h-14 items-center gap-3.5 rounded-[1.25rem] border-2 border-danger bg-danger/8 px-5 py-3 text-lg font-bold text-danger">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 4 2.8 20h18.4ZM12 10v4.5M12 17.3v.1" />
-              </svg>
-              {text.expired(kitchen.expired.length)}
-            </Link>
-          )}
-          {kitchen && !isEmpty && <UseSoon items={kitchen.use_soon} known={known} />}
+          {!failed && !isEmpty && <UseSoon items={kitchen ? kitchen.use_soon : null} known={known} />}
           <TodayLine onToday={onToday} />
         </div>
       </div>

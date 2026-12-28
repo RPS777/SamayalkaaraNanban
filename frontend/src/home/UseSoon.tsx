@@ -10,10 +10,10 @@ import { words as en } from '../text'
 
 const text = en.home
 
-/** What expires first, in the cups of the masala dabba and as a list. A tap asks for a dish with it. */
-export function UseSoon({ items, known }: { items: Schemas['Item'][]; known: Known[] }) {
-  if (items.length === 0) return <p className="card p-5 text-ink">{text.noneSoon}</p>
-  const shown = items.slice(0, cupSpots.length).map((item) => {
+/** While `items` is null it is loading, and keeps the space. What expires first, in the cups of the masala dabba and as a list. A tap asks for a dish with it. */
+export function UseSoon({ items, known }: { items: Schemas['Item'][] | null; known: Known[] }) {
+  if (items?.length === 0) return <p className="card p-5 text-ink">{text.noneSoon}</p>
+  const shown = (items ?? []).slice(0, cupSpots.length).map((item) => {
     const grocery = known.find(({ id }) => id === item.ingredient_id)
     const name = grocery ? nameOf(grocery) : item.name
     return { item, name, to: { use: { id: item.id, ingredientId: item.ingredient_id, name } satisfies Using } }
@@ -34,16 +34,26 @@ export function UseSoon({ items, known }: { items: Schemas['Item'][]; known: Kno
             </Link>
           ))}
         </div>
-        <ul className="grid min-w-0 grid-cols-1 gap-2 text-ink">
-          {shown.map(({ item, name, to }) => (
-            <li key={item.id}>
-              <Link to="/cook" state={to} aria-label={`${text.cookWith(name)}. ${lastDayInWords(item.expires_on, item.expiry_is_approx)}`} className="block min-h-14 rounded-2xl bg-page px-4 py-2">
-                <span className="block font-medium wrap-anywhere">{name}</span>
-                <span className="block text-[17px] text-sub">{lastDayInWords(item.expires_on, item.expiry_is_approx)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {!items && (
+          <div role="status" className="grid gap-2">
+            <span className="sr-only">{en.server.checking}</span>
+            {[1, 2, 3].map((row) => (
+              <span key={row} className="h-17 rounded-2xl bg-page" />
+            ))}
+          </div>
+        )}
+        {items && (
+          <ul className="grid min-w-0 grid-cols-1 gap-2 text-ink">
+            {shown.map(({ item, name, to }) => (
+              <li key={item.id}>
+                <Link to="/cook" state={to} aria-label={`${text.cookWith(name)}. ${lastDayInWords(item.expires_on, item.expiry_is_approx)}`} className="block min-h-14 rounded-2xl bg-page px-4 py-2">
+                  <span className="block font-medium wrap-anywhere">{name}</span>
+                  <span className="block text-[17px] text-sub">{lastDayInWords(item.expires_on, item.expiry_is_approx)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )

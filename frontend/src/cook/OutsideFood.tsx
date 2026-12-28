@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { addOutsideFood, guessOutsideFood, voiceToText, type Schemas } from '../api/client'
 import { readNumber } from '../readNumber'
+import { BusyWords } from '../components/BusyWords'
 import { words as en } from '../text'
 import { TastePicker } from './TastePicker'
 import { MicButton } from '../voice/MicButton'
@@ -101,7 +102,7 @@ export function OutsideFood({ checks, onSaved, onCancel }: { checks: Schemas['Ta
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <button type="submit" disabled={busy} className={main}>
-          {guess ? (busy ? text.saving : text.save) : busy ? text.guessing : text.next}
+          <BusyWords busy={busy} words={guess ? text.save : text.next} working={guess ? text.saving : text.guessing} />
         </button>
         <button type="button" disabled={busy} onClick={onCancel} className="min-h-12 underline underline-offset-4">
           {en.groceries.cancel}

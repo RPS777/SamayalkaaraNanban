@@ -1,5 +1,80 @@
 @import 'tailwindcss';
 
+/* What the phone draws until our letters arrive. Resized to match them, so lines don't break again and nothing jumps.
+   The numbers are worked out from the font files. */
+@font-face {
+  font-family: 'Like Anek';
+  font-weight: 300;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 91.8%;
+  ascent-override: 98.0%;
+  descent-override: 21.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Like Anek';
+  font-weight: 400 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 93.1%;
+  ascent-override: 96.7%;
+  descent-override: 21.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Like Anek';
+  font-weight: 600 700;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  size-adjust: 91.5%;
+  ascent-override: 98.4%;
+  descent-override: 21.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Like Anek Android';
+  font-weight: 300;
+  src: local('Roboto'), local('Roboto Regular');
+  size-adjust: 92.4%;
+  ascent-override: 97.4%;
+  descent-override: 21.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Like Anek Android';
+  font-weight: 400 500;
+  src: local('Roboto'), local('Roboto Regular');
+  size-adjust: 93.7%;
+  ascent-override: 96.1%;
+  descent-override: 21.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Like Anek Android';
+  font-weight: 600 700;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 97.5%;
+  ascent-override: 92.3%;
+  descent-override: 20.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Like Anek Tamil';
+  font-weight: 300 500;
+  src: local('Noto Sans Tamil'), local('NotoSansTamil-Regular');
+  size-adjust: 96.4%;
+  ascent-override: 101.8%;
+  descent-override: 44.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Like Anek Tamil';
+  font-weight: 600 700;
+  src: local('Noto Sans Tamil Bold'), local('NotoSansTamil-Bold');
+  size-adjust: 92.2%;
+  ascent-override: 106.4%;
+  descent-override: 46.2%;
+  line-gap-override: 0%;
+}
+
 /* The app's colours. Use them as bg-page, text-ink, border-line and so on. */
 :root {
   color-scheme: light;
@@ -46,7 +121,7 @@
   --color-outside: var(--outside);
   --color-accent: #ff5b1f; /* main buttons, always with text-on-accent */
   --color-on-accent: #14110f;
-  --font-sans: 'Anek Latin', 'Anek Tamil', 'Anek Devanagari', system-ui, sans-serif;
+  --font-sans: 'Anek Latin', 'Like Anek', 'Like Anek Android', 'Anek Tamil', 'Like Anek Tamil', 'Anek Devanagari', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
@@ -67,6 +142,7 @@
 @layer base {
   /* Whatever is scrolled to, or reached with Tab, stops clear of the menu at the bottom of a phone */
   html {
+    scrollbar-gutter: stable; /* on a laptop, nothing moves sideways when a scrollbar appears */
     @apply max-lg:scroll-pt-14 max-lg:scroll-pb-24;
   }
   body {

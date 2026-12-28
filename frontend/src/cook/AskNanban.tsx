@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { askWhileCooking, problemCode, type Schemas } from '../api/client'
+import { BusyWords } from '../components/BusyWords'
 import { words as en } from '../text'
 import { MicButton } from '../voice/MicButton'
 import { unlockSound } from './sound'
@@ -74,7 +75,7 @@ export function AskNanban({ dish, step, onCommand, onSpeak, onQuiet }: Props) {
             className="h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4 text-lg text-ink"
           />
           <button type="submit" disabled={busy} className="h-13 shrink-0 rounded-full border border-sub px-6 font-medium text-ink disabled:opacity-60">
-            {busy ? text.asking : text.ask}
+            <BusyWords busy={busy} words={text.ask} working={text.asking} />
           </button>
         </div>
         {problem && (

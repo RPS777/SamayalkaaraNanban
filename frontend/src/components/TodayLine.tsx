@@ -73,18 +73,19 @@ export function TodayLine({ message: first = '', onToday }: { message?: string; 
         {warning && <p className="rounded-xl border border-alert bg-panel px-5 py-4 text-2xl font-medium text-alert">{warning}</p>}
       </div>
       <div className="card grid gap-3 px-5 py-4 text-ink">
-        {today === 'loading' && <p className="text-sub">{en.server.checking}</p>}
-        {today === 'failed' && (
-          <p role="alert">
-            {text.failed}{' '}
-            <button type="button" onClick={() => setShown('loading')} className="min-h-12 underline underline-offset-4">
-              {en.server.retry}
-            </button>
-          </p>
-        )}
-        {typeof today === 'object' && (
-          <>
-            <div>
+        {/* As tall as a usual day, so nothing below moves when the numbers arrive */}
+        <div className="min-h-20">
+          {today === 'loading' && <p className="text-sub">{en.server.checking}</p>}
+          {today === 'failed' && (
+            <p role="alert">
+              {text.failed}{' '}
+              <button type="button" onClick={() => setShown('loading')} className="min-h-12 underline underline-offset-4">
+                {en.server.retry}
+              </button>
+            </p>
+          )}
+          {typeof today === 'object' && (
+            <>
               <p className="text-2xl font-medium">{today.kcal_left >= 0 ? text.left(whole(today.kcal_left)) : text.over}</p>
               <p className="text-[17px] text-sub">{text.eaten(whole(today.kcal_eaten), whole(today.kcal_target))}</p>
               {tasteCounts(today).map(({ taste, isFull, line }) => (
@@ -93,56 +94,56 @@ export function TodayLine({ message: first = '', onToday }: { message?: string; 
                 </p>
               ))}
               {today.meals_without_kcal > 0 && <p className="text-[17px] text-sub">{text.unknown(today.meals_without_kcal)}</p>}
-            </div>
-            {today.meals.length > 0 && (
-              <details>
-                <summary className="min-h-12 cursor-pointer py-2.5 font-medium">{text.meals(today.meals.length)}</summary>
-                <ul>
-                  {today.meals.map((meal) => (
-                    <li key={meal.id} className="grid gap-2 border-t border-line py-2.5">
-                      <div className="flex items-center justify-between gap-4">
-                        <span className="min-w-0">
-                          <span className="block wrap-anywhere">{meal.name}</span>
-                          <span className="block text-[17px] text-sub">{meal.kcal === null ? text.noKcal : text.kcal(whole(meal.kcal), meal.kcal_is_estimate)}</span>
-                        </span>
-                        {undoing !== meal.id && (
-                          <button
-                            type="button"
-                            aria-label={`${text.undo} ${meal.name}`}
-                            onClick={() => {
-                              setUndoing(meal.id)
-                              setProblem('')
-                            }}
-                            className="min-h-12 shrink-0 px-2 underline underline-offset-4"
-                          >
-                            {text.undo}
-                          </button>
-                        )}
+            </>
+          )}
+        </div>
+        {typeof today === 'object' && today.meals.length > 0 && (
+          <details>
+            <summary className="min-h-12 cursor-pointer py-2.5 font-medium">{text.meals(today.meals.length)}</summary>
+            <ul>
+              {today.meals.map((meal) => (
+                <li key={meal.id} className="grid gap-2 border-t border-line py-2.5">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="min-w-0">
+                      <span className="block wrap-anywhere">{meal.name}</span>
+                      <span className="block text-[17px] text-sub">{meal.kcal === null ? text.noKcal : text.kcal(whole(meal.kcal), meal.kcal_is_estimate)}</span>
+                    </span>
+                    {undoing !== meal.id && (
+                      <button
+                        type="button"
+                        aria-label={`${text.undo} ${meal.name}`}
+                        onClick={() => {
+                          setUndoing(meal.id)
+                          setProblem('')
+                        }}
+                        className="min-h-12 shrink-0 px-2 underline underline-offset-4"
+                      >
+                        {text.undo}
+                      </button>
+                    )}
+                  </div>
+                  {undoing === meal.id && (
+                    <>
+                      <p>{text.undoSure(meal.name)}</p>
+                      <div className="flex flex-wrap gap-2.5">
+                        <button type="button" disabled={busy} onClick={() => undo(meal)} className="min-h-12 rounded-full bg-accent px-6 font-medium text-on-accent disabled:opacity-60">
+                          {text.undoYes}
+                        </button>
+                        <button type="button" disabled={busy} onClick={() => setUndoing(null)} className={pill}>
+                          {en.groceries.cancel}
+                        </button>
                       </div>
-                      {undoing === meal.id && (
-                        <>
-                          <p>{text.undoSure(meal.name)}</p>
-                          <div className="flex flex-wrap gap-2.5">
-                            <button type="button" disabled={busy} onClick={() => undo(meal)} className="min-h-12 rounded-full bg-accent px-6 font-medium text-on-accent disabled:opacity-60">
-                              {text.undoYes}
-                            </button>
-                            <button type="button" disabled={busy} onClick={() => setUndoing(null)} className={pill}>
-                              {en.groceries.cancel}
-                            </button>
-                          </div>
-                          {problem && (
-                            <p role="alert" className="text-alert">
-                              {problem}
-                            </p>
-                          )}
-                        </>
+                      {problem && (
+                        <p role="alert" className="text-alert">
+                          {problem}
+                        </p>
                       )}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
         {adding ? (
           <OutsideFood

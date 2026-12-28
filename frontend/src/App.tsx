@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useLocation, useNavigationType } from 're
 import { getProfile, getSampleKitchen, type Schemas } from './api/client'
 import { useAuth } from './auth/auth'
 import { Layout } from './components/Layout'
+import { hadSample, keepSample } from './home/keptSample'
 import { SampleLabel } from './home/SampleLabel'
 import { Intro } from './intro/Intro'
 import { afterSignOut, firstOpening, skipNextOpening } from './intro/when'
@@ -81,13 +82,15 @@ function SignedIn({ email }: { email: string }) {
   const isPrivacy = useLocation().pathname === '/privacy'
 
   // Every screen says so while there are samples. The number makes screens load again when they come or go.
-  const [hasSample, setHasSample] = useState(false)
+  const [hasSample, setHasSample] = useState(() => hadSample(email))
   const [sampleChanges, setSampleChanges] = useState(0)
   const changeSample = useCallback((isOn: boolean) => {
     setHasSample(isOn)
     setSampleChanges((changes) => changes + 1)
     setCooking(nothingCooking)
   }, [])
+
+  useEffect(() => keepSample(email, hasSample), [email, hasSample])
 
   useEffect(forgetKeptList, [])
 

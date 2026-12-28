@@ -59,7 +59,7 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
 
   if (typeof dish === 'string')
     return (
-      <Screen heading="cook">
+      <Screen heading="cook" title={ideas.find((idea) => idea.id === id)?.name}>
         {dish === 'loading' ? (
           <p role="status">{text.opening}</p>
         ) : (
@@ -103,7 +103,7 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
 
       {stopped && <EnoughToday dish={dish} ideas={ideas} onAnyway={() => setAnyway(true)} />}
       {!stopped && !checking && (
-        <Link to={`/cook/${id}/steps`} onClick={unlockSound} className="mt-6 flex min-h-20 w-full max-w-2xl items-center justify-center gap-4 rounded-3xl bg-accent px-6 text-2xl font-bold text-on-accent">
+        <Link to={`/cook/${id}/steps`} state={{ name: dish.name }} onClick={unlockSound} className="mt-6 flex min-h-20 w-full max-w-2xl items-center justify-center gap-4 rounded-3xl bg-accent px-6 text-2xl font-bold text-on-accent">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-9 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
           </svg>
