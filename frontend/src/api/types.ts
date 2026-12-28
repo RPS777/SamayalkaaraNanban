@@ -843,6 +843,16 @@ export interface components {
              * @description Rough price in rupees, only for to_buy. From what the user paid last time, or null
              */
             about_price?: number | null;
+            /**
+             * Why Buy
+             * @description Only for to_buy. no_date: meat or fish without a date is never used
+             */
+            why_buy?: ("not_at_home" | "not_enough" | "expired" | "no_date" | "unknown_amount") | null;
+            /**
+             * Grams At Home
+             * @description Only when why_buy is not_enough
+             */
+            grams_at_home?: number | null;
         };
         /**
          * DishNote
@@ -1606,6 +1616,8 @@ export interface components {
              * @default []
              */
             left_out: components["schemas"]["LeftOut"][];
+            /** @description Only when they asked for a dish by name, or for something sweet or spicy */
+            wish?: components["schemas"]["WishResult"] | null;
         };
         /** TalkReply */
         TalkReply: {
@@ -1797,6 +1809,30 @@ export interface components {
              * @description In the item's own unit
              */
             quantity: number;
+        };
+        /**
+         * WishResult
+         * @description What we understood from the wish, and what came of it. The app explains it in words.
+         */
+        WishResult: {
+            /**
+             * Dish
+             * @description The dish they named, in their own words. Null if they only named a taste
+             */
+            dish?: string | null;
+            /**
+             * Taste
+             * @description The taste every dish has, because they asked for it
+             * @default neither
+             * @enum {string}
+             */
+            taste: "sweet" | "spicy" | "neither";
+            /**
+             * Result
+             * @description not_for_you: it goes against their diet, allergies or foods to avoid
+             * @enum {string}
+             */
+            result: "ready" | "needs_shopping" | "not_for_you" | "not_found";
         };
     };
     responses: never;

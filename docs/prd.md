@@ -92,6 +92,8 @@ The app suggests about three dishes, looking at:
 **When something is missing,** Nanban asks: "This needs curd, about ₹30. Will you buy it, or shall I suggest something else?"
 - **Yes:** continue with that dish.
 - **No:** show dishes that use only what is in stock.
+- **A dish asked for by name, such as biryani:** say openly that it can't be made yet, with what is at home and everything that is missing. Never swap in another dish. "Show what I can make now" gives other ideas.
+- **Something sweet or spicy:** only dishes of that taste.
 - **Nothing possible:** say so kindly and offer a very short shopping list.
 
 > Example: "Sorry, I can't make a proper dish with what's here today. Pick up two eggs and an onion, and we'll have egg bhurji in 10 minutes!"

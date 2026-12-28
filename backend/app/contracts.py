@@ -300,6 +300,8 @@ class DishIngredient(Model):
     unit_label: str | None = None
     quantity_left: float | None = Field(None, description="All there is of that item")
     about_price: float | None = Field(None, description="Rough price in rupees, only for to_buy. From what the user paid last time, or null")
+    why_buy: Literal["not_at_home", "not_enough", "expired", "no_date", "unknown_amount"] | None = Field(None, description="Only for to_buy. no_date: meat or fish without a date is never used")
+    grams_at_home: float | None = Field(None, description="Only when why_buy is not_enough")
 
 
 class TasteCheck(Model):
@@ -345,12 +347,20 @@ class LeftOut(Model):
     add_as: Literal["g", "ml"] = Field(description="The unit to add it again in")
 
 
+class WishResult(Model):
+    """What we understood from the wish, and what came of it. The app explains it in words."""
+    dish: str | None = Field(None, description="The dish they named, in their own words. Null if they only named a taste")
+    taste: Taste = Field("neither", description="The taste every dish has, because they asked for it")
+    result: Literal["ready", "needs_shopping", "not_for_you", "not_found"] = Field(description="not_for_you: it goes against their diet, allergies or foods to avoid")
+
+
 class Suggestions(Model):
     outcome: Literal["dishes", "empty_kitchen", "nothing_possible"] = Field(description="The app has the words for each")
     dishes: list[Dish] = Field(max_length=3, description="Empty when nothing is possible")
     shopping_list: list[str] = Field(description="A very short list, only when dishes is empty")
     basics: list[Basic] = Field(description="The kitchen basics this person can have. 'Missing something?' opens this list")
     left_out: list[LeftOut] = Field([], description="Not used, because we don't know how much there is")
+    wish: WishResult | None = Field(None, description="Only when they asked for a dish by name, or for something sweet or spicy")
 
 
 class Answer(Model):

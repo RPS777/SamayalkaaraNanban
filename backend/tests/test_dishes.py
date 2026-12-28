@@ -72,13 +72,15 @@ def cook(pretend_sarvam, monkeypatch):
 
     from app import sarvam
 
-    def answers(*all_answers):
+    def answers(*all_answers, wish=None):
         left = list(all_answers)
 
         def reply(request):
             if request.url.path != "/v2/chat/completions":
                 return pretend_sarvam(request)
             pretend_sarvam.requests.append(request)
+            if json.loads(request.content)["response_format"]["json_schema"]["name"] == "Wish":
+                return httpx.Response(200, json=chat_answer({"dish": None, "dish_as_said": None, "taste": "neither", **(wish or {})}))
             if json.loads(request.content)["response_format"]["json_schema"]["name"] == "LocalNames":
                 names = json.loads(request.content)["messages"][1]["content"].split("\n")
                 return httpx.Response(200, json=chat_answer({"names": [pretend_sarvam.local(name) for name in names]}))
@@ -407,6 +409,139 @@ def test_long_recipes_go_in_parts(pretend_sarvam):
     pretend_sarvam.translate = tamil
     assert len(dishes.translate_steps(["Stir well. " * 30] * 7, "ta-IN")) == 7
     assert all(len(json.loads(r.content)["input"]) <= 1000 for r in pretend_sarvam.requests) and len(pretend_sarvam.requests) == 4
+
+
+# ---------- What they asked for ----------
+SWEET = dish("Rice payasam", {"Rice": 50, "Milk": 200, "Sugar": 20}, ["Boil the rice in milk.", "Add sugar and eat."], taste="sweet")
+BIRYANI = dish("Chicken biryani", {"Rice": 75, "Chicken": 150, "Curd": 50, "Onions": 100, "Mint": 10, "Cooking oil": 10},
+               ["Fry the onions, mint and chicken in oil for 10 minutes.", "Add curd and rice, and cook for 20 minutes."])
+A_BIRYANI = {"dish": "biryani", "dish_as_said": "biryani"}
+
+
+def bought(d) -> dict:
+    return {i["name"]: i["why_buy"] for i in d["ingredients"] if i["status"] == "to_buy"}
+
+
+def test_something_sweet_never_gives_another_taste(kitchen, cook, pretend_sarvam):
+    buy("Milk", 500, "ml")
+    cook(Answers(dish(), SWEET), wish={"taste": "sweet"})
+    r = suggest(wish="something sweet I need")
+    assert [d["name"] for d in r["dishes"]] == ["Rice payasam"] and r["wish"] == {"dish": None, "taste": "sweet", "result": "ready"}
+
+
+def test_the_label_decides_not_the_chat_model(kitchen, cook, pretend_sarvam):
+    pretend_sarvam.prism = lambda name: (0.9, 0.0) if "payasam" in name else (0.1, 0.2)
+    cook(Answers(dish(taste="sweet")), Answers(SWEET), wish={"taste": "sweet"})
+    assert [d["name"] for d in suggest(wish="sweet")["dishes"]] == ["Rice payasam"]
+    assert "Not sweet: Tomato rice" in sent(pretend_sarvam)
+
+
+def test_sweet_that_needs_shopping_says_what_to_buy(kitchen, cook):
+    cook(Answers(dish(), SWEET), wish={"taste": "sweet"})
+    r = suggest(wish="something sweet")
+    assert r["wish"]["result"] == "needs_shopping" and bought(r["dishes"][0]) == {"Milk": "not_at_home"}
+
+
+def test_no_sweet_dish_is_said_openly(kitchen, cook):
+    cook(Answers(dish()), wish={"taste": "sweet"})
+    r = suggest(wish="something sweet")
+    assert (r["outcome"], r["dishes"], r["wish"]["result"]) == ("nothing_possible", [], "not_found")
+
+
+def test_a_named_dish_lists_everything_it_needs(kitchen, cook, pretend_sarvam):
+    cook(Answers(dish(), BIRYANI), wish=A_BIRYANI)
+    r = suggest(wish="I need biryani")
+    assert [d["name"] for d in r["dishes"]] == ["Chicken biryani"] and r["wish"] == {"dish": "biryani", "taste": "neither", "result": "needs_shopping"}
+    assert bought(r["dishes"][0]) == dict.fromkeys(["Chicken", "Curd", "Onions", "Mint"], "not_at_home")
+    assert [i["name"] for i in r["dishes"][0]["ingredients"] if i["status"] == "in_stock"] == ["Rice"]
+
+
+def test_a_named_dish_with_everything_at_home(kitchen, cook):
+    buy("Chicken", 500), buy("Curd", 400), buy("Onions"), buy("Mint", 50)
+    cook(Answers(BIRYANI), wish=A_BIRYANI)
+    r = suggest(wish="I need biryani")
+    assert r["wish"]["result"] == "ready" and bought(r["dishes"][0]) == {}
+
+
+def test_why_something_on_the_shelf_must_be_bought(kitchen, cook, key_server):
+    buy("Chicken", 500, days=None), buy("Onions", 40), buy("Mint", 1, "piece", unit_label="handful")
+    key_server.items[buy("Curd", 400)]["expires_on"] = "2020-01-01"
+    cook(Answers(BIRYANI), wish=A_BIRYANI)
+    d = suggest(wish="biryani")["dishes"][0]
+    assert bought(d) == {"Chicken": "no_date", "Curd": "expired", "Onions": "not_enough", "Mint": "unknown_amount"}
+    assert [i["grams_at_home"] for i in d["ingredients"] if i["name"] == "Onions"] == [40]
+
+
+def test_a_named_dish_they_cant_have(key_server, cook, pretend_sarvam):
+    person(key_server, diet="veg")
+    buy("Rice")
+    cook(Answers(BIRYANI), wish={"dish": "chicken biryani", "dish_as_said": "chicken biryani"})
+    r = suggest(wish="chicken biryani")
+    assert r["dishes"] == [] and r["wish"] == {"dish": "chicken biryani", "taste": "neither", "result": "not_for_you"}
+    assert len(pretend_sarvam.requests) == 1  # no recipe was asked for
+
+
+def test_a_named_dish_never_brings_forbidden_food(key_server, cook):
+    person(key_server, diet="veg")
+    buy("Rice")
+    cook(Answers(BIRYANI), wish=A_BIRYANI)
+    r = suggest(wish="biryani")
+    assert r["dishes"] == [] and r["wish"]["result"] == "not_found"
+
+
+def test_words_that_were_not_said_are_not_shown(kitchen, cook):
+    cook(Answers(BIRYANI), wish={"dish": "biryani", "dish_as_said": "<b>pizza</b>"})
+    assert suggest(wish="பிரியாணி வேணும்")["wish"]["dish"] == "biryani"
+
+
+def test_enough_sweets_beats_an_old_wish(kitchen, cook, pretend_sarvam):
+    cook(Answers(dish()), wish={"taste": "sweet"})
+    r = suggest(wish="something sweet", skip_taste="sweet")
+    assert [d["name"] for d in r["dishes"]] == ["Tomato rice"] and r["wish"] is None
+
+
+def test_other_wishes_keep_the_short_list(kitchen, cook):
+    cook(Answers(BIRYANI, dish()))
+    r = suggest(wish="something quick")
+    assert [d["name"] for d in r["dishes"]] == ["Tomato rice"] and r["wish"] is None
+
+
+def test_a_named_dish_gets_a_third_try(kitchen, cook, pretend_sarvam):
+    wrong = {**BIRYANI, "steps": [*BIRYANI["steps"], "Add carrots."]}
+    cook(Answers(wrong), Answers(wrong), Answers(BIRYANI), wish=A_BIRYANI)
+    assert len(suggest(wish="biryani")["dishes"]) == 1
+    assert "Not in the ingredients: carrot. The name or steps have it, so list it" in sent(pretend_sarvam)
+
+
+def test_a_forgotten_flavouring_joins_the_list(kitchen, cook):
+    cook(Answers({**BIRYANI, "steps": [*BIRYANI["steps"], "Add the ginger and mustard seeds."]}), wish=A_BIRYANI)
+    lines = {i["name"]: (i["grams"], i["status"]) for i in suggest(wish="biryani")["dishes"][0]["ingredients"]}
+    assert lines["Ginger"] == (5, "to_buy") and lines["Mustard seeds"] == (1, "staple")
+
+
+def test_a_forgotten_flavouring_is_still_checked(key_server, cook):
+    person(key_server, allergies=["mustard"])
+    buy("Rice")
+    cook(Answers({**BIRYANI, "steps": [*BIRYANI["steps"], "Add the mustard seeds."]}), wish=A_BIRYANI)
+    assert suggest(wish="biryani")["dishes"] == []
+
+
+def test_curd_rice_is_not_a_biryani(kitchen, cook):
+    buy("Curd", 400)
+    curd = dish("Curd rice biryani", {"Rice": 75, "Curd": 100}, ["Boil the rice.", "Mix in the curd."])
+    cook(Answers(curd, BIRYANI), wish=A_BIRYANI)
+    assert [d["name"] for d in suggest(wish="biryani")["dishes"]] == ["Chicken biryani"]
+
+
+def test_the_usual_version_comes_first(kitchen, cook):
+    egg = dish("Egg biryani", {"Rice": 75, "Eggs": 100, "Cooking oil": 5}, ["Boil the rice.", "Fry the eggs for 4 minutes and mix."])
+    cook(Answers(BIRYANI, egg), wish=A_BIRYANI)
+    assert [d["name"] for d in suggest(wish="biryani")["dishes"]] == ["Chicken biryani", "Egg biryani"]
+
+
+def test_nothing_of_a_food_is_not_an_ingredient(kitchen, cook):
+    cook(Answers(dish(ingredients={"Rice": 75, "Tomatoes": 91, "Cooking oil": 5, "Toor dal": 0})))
+    assert len(suggest()["dishes"][0]["ingredients"]) == 3
 
 
 # ---------- A spoken wish ----------

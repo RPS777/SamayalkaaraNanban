@@ -4,7 +4,7 @@ import { finishBasic, haveBasic, problemCode, suggestDishes, voiceToText, type S
 import { Screen } from '../components/Screen'
 import { TodayLine } from '../components/TodayLine'
 import { checkOf, tasteLine } from '../cook/taste'
-import { kcalOf, noteInWords, priceOf, toBuy } from '../cook/inWords'
+import { amountOf, gramsOf, kcalOf, noteInWords, priceOf, toBuy } from '../cook/inWords'
 import { rupees } from '../groceries/amounts'
 import { nameOf, useKnown } from '../groceries/useKnown'
 import { words as en } from '../text'
@@ -46,16 +46,16 @@ export function Cook({ cooking, onCooking }: Props) {
     if (timesAsked) results.current?.scrollIntoView({ block: 'start' })
   }, [timesAsked])
 
-  async function ask(how: { somethingElse?: boolean; onlyStock?: boolean; skipTaste?: Skip; using?: Using | null } = {}) {
+  async function ask(how: { somethingElse?: boolean; onlyStock?: boolean; skipTaste?: Skip; using?: Using | null; fromHome?: boolean } = {}) {
     const must = how.using === undefined ? using : how.using
-    const saidWish = how.using ? '' : wish // an old wish may not fit with it
+    const saidWish = how.using || how.fromHome ? '' : wish // an old wish may not fit with it
     if (must !== using || saidWish !== wish) onCooking((now) => ({ ...now, wish: saidWish, using: must }))
     setState('asking')
     try {
       const answer = await suggestDishes({
         wish: saidWish.trim() || null,
         must_use_item_ids: must ? [must.id] : [],
-        only_in_stock: Boolean(how.onlyStock),
+        only_in_stock: Boolean(how.onlyStock || how.fromHome),
         skip_taste: how.skipTaste ?? null,
         skip_dish_ids: how.somethingElse ? seen.slice(-30) : [],
       })
@@ -94,6 +94,14 @@ export function Cook({ cooking, onCooking }: Props) {
       setState('offline')
     }
   }
+
+  const wished = found?.wish
+  const missing = wished?.result === 'needs_shopping'
+  const whatNow = (
+    <button type="button" disabled={asking} onClick={() => ask({ fromHome: true, using: null })} className={pill}>
+      {text.wished.now}
+    </button>
+  )
 
   return (
     <Screen heading="cook">
@@ -136,18 +144,31 @@ export function Cook({ cooking, onCooking }: Props) {
           {found.outcome === 'dishes' ? (
             <>
               <h2 id="ideas" className="mb-3 text-2xl font-medium text-ink">
-                {text.found(found.dishes.length)}
+                {missing ? (wished?.dish ? text.wished.cant(wished.dish) : text.wished.cantTaste[wished?.taste ?? 'neither']) : text.found(found.dishes.length)}
               </h2>
+              {missing && <p className="mb-4 max-w-2xl text-ink">{text.wished.why}</p>}
               {using && !asking && !found.dishes.some((dish) => uses(dish, using)) && <p className="mb-3">{text.notUsed(using.name)}</p>}
               <ul className="grid items-start gap-4 lg:grid-cols-3">
                 {inOrder(found.dishes, today).map((dish) => (
-                  <DishCard key={dish.id} dish={dish} check={checkOf(dish, today)} asking={asking} onOnlyStock={() => ask({ onlyStock: true })} />
+                  <DishCard key={dish.id} dish={dish} check={checkOf(dish, today)} asking={asking} explain={missing} onOnlyStock={() => ask({ onlyStock: true })} />
                 ))}
               </ul>
-              <button type="button" disabled={asking} onClick={() => ask({ somethingElse: true })} className={`mt-5 ${pill}`}>
-                {text.somethingElse}
-              </button>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                {(missing || wished?.dish) && whatNow}
+                {!wished?.dish && (
+                  <button type="button" disabled={asking} onClick={() => ask({ somethingElse: true })} className={pill}>
+                    {text.somethingElse}
+                  </button>
+                )}
+              </div>
             </>
+          ) : wished ? (
+            <div id="ideas" className="max-w-2xl text-ink">
+              <p className="mb-5 break-words">
+                {!wished.dish ? text.wished.notFoundTaste[wished.taste] : wished.result === 'not_for_you' ? text.wished.notForYou(wished.dish) : text.wished.notFound(wished.dish)}
+              </p>
+              {whatNow}
+            </div>
           ) : (
             <div id="ideas" className="max-w-2xl text-ink">
               <p>{found.outcome === 'empty_kitchen' ? text.empty : text.nothing}</p>
@@ -201,7 +222,8 @@ const uses = (dish: Schemas['Dish'], { id, ingredientId }: Using) =>
 const inOrder = (dishes: Schemas['Dish'][], today: Schemas['Today'] | null) =>
   dishes.toSorted((a, b) => Number(checkOf(a, today).result === 'block') - Number(checkOf(b, today).result === 'block'))
 
-function DishCard({ dish, check, asking, onOnlyStock }: { dish: Schemas['Dish']; check: Schemas['TasteCheck']; asking: boolean; onOnlyStock: () => void }) {
+/** `explain`: they asked for this one, so say exactly why it can't be cooked yet. */
+function DishCard({ dish, check, asking, explain, onOnlyStock }: { dish: Schemas['Dish']; check: Schemas['TasteCheck']; asking: boolean; explain: boolean; onOnlyStock: () => void }) {
   const buy = toBuy(dish)
   const locked = check.result === 'block'
   const price = priceOf(buy)
@@ -221,17 +243,41 @@ function DishCard({ dish, check, asking, onOnlyStock }: { dish: Schemas['Dish'];
             {noteInWords(note)}
           </p>
         ))}
-      {buy.length > 0 && <p className="text-alert">{text.needs(buy.map(({ name }) => name).join(', '), price === null ? null : rupees(price))}</p>}
+      {explain && <Missing dish={dish} />}
+      {buy.length > 0 && !explain && <p className="text-alert">{text.needs(buy.map(({ name }) => name).join(', '), price === null ? null : rupees(price))}</p>}
       <div className="flex flex-wrap gap-2.5">
         <Link to={`/cook/${dish.id}`} aria-label={`${locked ? en.taste.why : text.open}: ${dish.name}`} className={`inline-flex min-h-12 items-center rounded-full px-6 font-medium ${locked ? 'border border-sub' : 'bg-accent text-on-accent'}`}>
           {locked ? en.taste.why : text.open}
         </Link>
-        {buy.length > 0 && !locked && (
+        {buy.length > 0 && !locked && !explain && (
           <button type="button" disabled={asking} onClick={onOnlyStock} className={pill}>
             {text.onlyStock}
           </button>
         )}
       </div>
     </li>
+  )
+}
+
+/** What they have, and everything that is missing, with the reason when it is on their shelf. */
+function Missing({ dish }: { dish: Schemas['Dish'] }) {
+  const buy = toBuy(dish)
+  const have = [...new Set(dish.ingredients.filter(({ status }) => status === 'in_stock').map(({ name }) => name))]
+  return (
+    <div className="grid gap-2">
+      {have.length > 0 && <p>{text.wished.have(have.join(', '))}</p>}
+      <p className="font-medium text-alert">{text.wished.missing(buy.length)}</p>
+      <ul className="grid list-disc gap-1.5 pl-5">
+        {buy.map((food, i) => {
+          const more = [text.wished.reasons[food.why_buy ?? 'not_at_home'](gramsOf(food.grams_at_home ?? null)), food.about_price == null ? '' : text.wished.price(rupees(food.about_price))].filter(Boolean)
+          return (
+            <li key={i}>
+              {food.name}, {amountOf(food)}
+              {more.length > 0 && <span className="block text-[17px] text-sub">{more.join(' · ')}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }

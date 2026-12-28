@@ -58,6 +58,13 @@ Real Sarvam with a pretend database: `.agents/artifacts/practice/measure-dishes.
 - **Translate gets dish names wrong:** "egg bhurji" became "egg biryani". The chat model writes names well, so it does those.
 - **Numbers must match after translating,** or the recipe stays in English.
 
+### Following the wish (Dec 28)
+Before: "something sweet I need" gave egg fry and dal, and "I need biryani" gave egg curry. The wish was one line that nothing enforced.
+- **Ask what the wish means first,** in a short request of its own (0.2 to 1.5 seconds). It understood English, Tamil and Tanglish wishes.
+- **It gives curd rice the name "Curd rice biryani"** when curd is at home, whatever the instructions say. A fixed rule refuses it.
+- **It forgets to list ginger, garlic and mustard seeds** that its steps use. For a dish asked for by name or taste, our code adds small flavourings to the list, after the allergy check.
+- Last run: 7 of 7 kitchens got a proper biryani, in 1.5 to 3.2 seconds. Gulab jamun isn't possible, because milk powder isn't on our grocery list.
+
 ### Still to try
 - [ ] Someone who reads Tamil: a few recipes. One said "ulundhu" (urad dal) where it meant toor dal
 - [ ] 10 common dishes compared with trusted calorie values from outside

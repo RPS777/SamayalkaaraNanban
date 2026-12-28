@@ -3066,6 +3066,37 @@
             ],
             "title": "About Price",
             "description": "Rough price in rupees, only for to_buy. From what the user paid last time, or null"
+          },
+          "why_buy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_at_home",
+                  "not_enough",
+                  "expired",
+                  "no_date",
+                  "unknown_amount"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why Buy",
+            "description": "Only for to_buy. no_date: meat or fish without a date is never used"
+          },
+          "grams_at_home": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grams At Home",
+            "description": "Only when why_buy is not_enough"
           }
         },
         "additionalProperties": false,
@@ -5104,6 +5135,17 @@
             "title": "Left Out",
             "description": "Not used, because we don't know how much there is",
             "default": []
+          },
+          "wish": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WishResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only when they asked for a dish by name, or for something sweet or spicy"
           }
         },
         "additionalProperties": false,
@@ -5567,6 +5609,51 @@
           "quantity"
         ],
         "title": "UsedItem"
+      },
+      "WishResult": {
+        "properties": {
+          "dish": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish",
+            "description": "The dish they named, in their own words. Null if they only named a taste"
+          },
+          "taste": {
+            "type": "string",
+            "enum": [
+              "sweet",
+              "spicy",
+              "neither"
+            ],
+            "title": "Taste",
+            "description": "The taste every dish has, because they asked for it",
+            "default": "neither"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "needs_shopping",
+              "not_for_you",
+              "not_found"
+            ],
+            "title": "Result",
+            "description": "not_for_you: it goes against their diet, allergies or foods to avoid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "title": "WishResult",
+        "description": "What we understood from the wish, and what came of it. The app explains it in words."
       }
     },
     "securitySchemes": {

@@ -76,6 +76,8 @@ If the app goes to real users later, add daily limits then.
 - The monthly budget is optional, and `null` until the user sets it. It covers groceries and outside food. Money saved was dropped.
 
 - **Suggestions** carry an `outcome` (dishes, empty_kitchen, nothing_possible) and dishes carry `notes` by kind. The words are in the app, so they can be translated.
+- **A wish is followed, or explained** (Dec 28). If they name a dish, or ask for something sweet or spicy, the answer carries `wish` with a `result`: `ready`, `needs_shopping`, `not_for_you` (against their diet, allergies or foods to avoid) or `not_found`. Our code drops every dish that isn't what they asked for. Other wishes, such as "quick", only guide Sarvam.
+- **Things to buy:** at most 2 in a normal suggestion. A dish asked for by name lists everything it needs, and so does a sweet or spicy one when nothing at home will do. `why_buy` says why something on the shelf can't be used: too little, expired, meat without a date, or an unknown amount.
 - **`left_out`** names things that can't be weighed, such as a packet of milk, and the unit to add them again in.
 - **Opening a dish** checks stock, diet and allergies again. If it no longer fits the profile, the answer is 404.
 - **Undo** works until midnight, India time. Codes: `meal_too_old`, and `item_thrown` if something from the meal was thrown away since. Things bought for the dish stay in the kitchen.
