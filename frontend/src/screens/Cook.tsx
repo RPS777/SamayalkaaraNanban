@@ -106,7 +106,9 @@ export function Cook({ cooking, onCooking }: Props) {
 
   return (
     <Screen heading="cook">
-      <TodayLine message={message} onToday={onToday} />
+      <div className="mb-5">
+        <TodayLine message={message} onToday={onToday} />
+      </div>
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault()

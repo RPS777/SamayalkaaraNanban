@@ -20,7 +20,7 @@ export function SampleLabel({ onCleared }: { onCleared: () => void }) {
   }
 
   return (
-    <section aria-label={text.label} className="mb-6 grid gap-3 rounded-xl border border-alert bg-panel px-5 py-3 text-lg">
+    <section aria-label={text.label} className="mb-6 grid gap-3 rounded-[1.25rem] border border-alert bg-panel px-5 py-3 text-lg">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <p>
           <span className="font-medium text-alert">{text.label}.</span> {text.about}

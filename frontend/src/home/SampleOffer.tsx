@@ -19,8 +19,8 @@ export function SampleOffer({ onStarted }: { onStarted: () => void }) {
   }
 
   return (
-    <section aria-labelledby="sample" className="grid max-w-2xl justify-items-start gap-2 rounded-xl border border-line bg-panel px-5 py-4">
-      <h2 id="sample" className="text-xl font-medium text-ink">
+    <section aria-labelledby="sample" className="card grid justify-items-start gap-2 p-5">
+      <h2 id="sample" className="text-2xl font-medium text-ink">
         {text.offer}
       </h2>
       <p className="text-[17px]">{text.offerAbout}</p>

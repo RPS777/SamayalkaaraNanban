@@ -18,7 +18,7 @@ function partOfDay(hour: number): keyof typeof text.hello {
   return hour < 4 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
 }
 
-/** The mic first, then what to use soon, today, and cooking. Opening it never costs Sarvam credits. */
+/** The mic and cooking first, then what to use soon and today, beside them on a laptop. Opening it never costs Sarvam credits. */
 export function Home({ name, ideas, hasSample, onSample }: Props) {
   const known = useKnown()
   const [kitchen, setKitchen] = useState<Schemas['Kitchen'] | null>(null)
@@ -45,50 +45,54 @@ export function Home({ name, ideas, hasSample, onSample }: Props) {
 
   return (
     <Screen heading="home" title={[text.hello[part], text.name(name, part === 'night')]}>
-      <div className="grid gap-9">
-        <div className="grid max-w-2xl gap-2">
-          <Link
-            to="/add"
-            state={{ listen: true }}
-            className="flex min-h-28 items-center justify-center gap-4 rounded-3xl bg-accent px-6 py-5 text-center text-2xl font-medium text-on-accent"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-11 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-5">
+          <div className="card p-5">
+            <Link
+              to="/add"
+              state={{ listen: true }}
+              className="flex min-h-32 items-center justify-center gap-4 rounded-3xl bg-accent px-6 py-5 text-center text-2xl font-bold text-on-accent"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-12 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+              {text.mic}
+            </Link>
+            <p className="mt-3 text-[17px]">{text.micExample}</p>
+            <Link to="/add" className="inline-flex min-h-12 items-center text-ink underline underline-offset-4">
+              {text.type}
+            </Link>
+          </div>
+
+          <Link to={idea ? `/cook/${idea.id}` : '/cook'} className="flex min-h-18 items-center justify-center gap-3 rounded-3xl bg-ink px-6 py-3 text-center text-xl font-medium text-page">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12H5M19 12h2.5M9 6.5V4M12 6.5V3M15 6.5V4" />
             </svg>
-            {text.mic}
-          </Link>
-          <p className="text-[17px]">{text.micExample}</p>
-          <Link to="/add" className="inline-flex min-h-12 items-center justify-self-start text-ink underline underline-offset-4">
-            {text.type}
+            <span className="min-w-0 break-words">{idea ? text.lastIdea(idea.name) : en.cook.ask}</span>
           </Link>
         </div>
 
-        {failed && (
-          <p role="alert">
-            {text.failed}{' '}
-            <button type="button" onClick={load} className="min-h-12 underline underline-offset-4">
-              {en.server.retry}
-            </button>
-          </p>
-        )}
-        {!kitchen && !failed && <p role="status">{en.server.checking}</p>}
-        {isEmpty && !hasSample && <SampleOffer onStarted={onSample} />}
-        {kitchen && !isEmpty && (
-          <div className="grid max-w-3xl gap-3">
-            <UseSoon items={kitchen.use_soon} known={known} />
-            {kitchen.expired.length > 0 && (
-              <Link to="/kitchen" className="inline-flex min-h-12 items-center text-alert underline underline-offset-4">
-                {text.expired(kitchen.expired.length)}
-              </Link>
-            )}
-          </div>
-        )}
-
-        <div>
+        <div className="grid min-w-0 gap-5">
+          {failed && (
+            <p role="alert">
+              {text.failed}{' '}
+              <button type="button" onClick={load} className="min-h-12 underline underline-offset-4">
+                {en.server.retry}
+              </button>
+            </p>
+          )}
+          {!kitchen && !failed && <p role="status">{en.server.checking}</p>}
+          {isEmpty && !hasSample && <SampleOffer onStarted={onSample} />}
+          {kitchen && kitchen.expired.length > 0 && (
+            <Link to="/kitchen" className="flex min-h-14 items-center gap-3.5 rounded-[1.25rem] border-2 border-danger bg-danger/8 px-5 py-3 text-lg font-bold text-danger">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-8 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4 2.8 20h18.4ZM12 10v4.5M12 17.3v.1" />
+              </svg>
+              {text.expired(kitchen.expired.length)}
+            </Link>
+          )}
+          {kitchen && !isEmpty && <UseSoon items={kitchen.use_soon} known={known} />}
           <TodayLine onToday={onToday} />
-          <Link to={idea ? `/cook/${idea.id}` : '/cook'} className="flex min-h-15 max-w-2xl items-center justify-center rounded-full border border-alert px-6 py-3 text-center text-xl font-medium text-alert">
-            {idea ? text.lastIdea(idea.name) : en.cook.ask}
-          </Link>
         </div>
       </div>
     </Screen>

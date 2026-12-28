@@ -67,7 +67,7 @@ export function TodayLine({ message: first = '', onToday }: { message?: string; 
   }
 
   return (
-    <section ref={top} aria-label={text.title} className="mb-8 max-w-2xl scroll-mt-24">
+    <section ref={top} aria-label={text.title} className="min-w-0 max-w-2xl scroll-mt-4">
       <div role="status" className={message ? 'mb-3 grid gap-3 text-ink' : ''}>
         {message && <p>{message}</p>}
         {warning && <p className="rounded-xl border border-alert bg-panel px-5 py-4 text-2xl font-medium text-alert">{warning}</p>}
