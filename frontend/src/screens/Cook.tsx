@@ -131,6 +131,7 @@ export function Cook({ cooking, onCooking }: Props) {
                 placeholder={text.wishExample}
                 maxLength={300}
                 autoComplete="off"
+                enterKeyHint="search"
                 className="h-15 w-full min-w-0 rounded-full border border-sub bg-panel pr-16 pl-5 text-ellipsis text-ink placeholder:text-[17px]"
               />
             }
@@ -165,7 +166,7 @@ export function Cook({ cooking, onCooking }: Props) {
                 className={
                   missing || found.dishes.length === 1
                     ? 'grid items-start gap-4 lg:grid-cols-3'
-                    : 'relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-6 max-lg:*:w-[85%] max-lg:*:max-w-96 max-lg:*:shrink-0 max-lg:*:snap-start lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0'
+                    : 'relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pt-1 pb-6 max-lg:*:w-[85%] max-lg:*:max-w-96 max-lg:*:shrink-0 max-lg:*:snap-start lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0'
                 }
               >
                 {inOrder(found.dishes, today).map((dish) => (

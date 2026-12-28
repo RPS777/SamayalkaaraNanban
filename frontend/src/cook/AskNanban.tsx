@@ -72,6 +72,7 @@ export function AskNanban({ dish, step, onCommand, onSpeak, onQuiet }: Props) {
             placeholder={text.typeExample}
             maxLength={300}
             autoComplete="off"
+            enterKeyHint="send"
             className="h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4 text-lg text-ink"
           />
           <button type="submit" disabled={busy} className="h-13 shrink-0 rounded-full border border-sub px-6 font-medium text-ink disabled:opacity-60">

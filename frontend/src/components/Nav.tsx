@@ -14,7 +14,7 @@ export function Nav() {
   return (
     <nav
       aria-label={en.mainMenu}
-      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-page pb-[env(safe-area-inset-bottom)] lg:static lg:flex lg:gap-7 lg:border-0 lg:pb-0"
+      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-page pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:static lg:flex lg:gap-7 lg:border-0 lg:p-0"
     >
       {links.map((link) => (
         <NavLink

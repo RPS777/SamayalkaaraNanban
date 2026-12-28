@@ -74,6 +74,7 @@ export function OutsideFood({ checks, onSaved, onCancel }: { checks: Schemas['Ta
           placeholder={text.example}
           maxLength={120}
           autoComplete="off"
+          enterKeyHint="next"
           className={box}
         />
       </label>

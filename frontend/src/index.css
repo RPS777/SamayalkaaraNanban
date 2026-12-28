@@ -143,14 +143,42 @@
   /* Whatever is scrolled to, or reached with Tab, stops clear of the menu at the bottom of a phone */
   html {
     scrollbar-gutter: stable; /* on a laptop, nothing moves sideways when a scrollbar appears */
-    @apply max-lg:scroll-pt-14 max-lg:scroll-pb-24;
+    -webkit-tap-highlight-color: transparent; /* no grey flash, because everything has its own pressed look below */
+    @apply max-lg:scroll-pt-14 max-lg:scroll-pb-[calc(6rem+env(safe-area-inset-bottom))];
   }
   body {
     /* A long name with no spaces breaks, instead of making the page wider than the phone */
     @apply bg-page font-sans text-lg wrap-anywhere text-ink;
+    /* Clear of the camera when a phone is on its side */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   button {
     cursor: pointer;
+  }
+  a,
+  button,
+  summary,
+  label {
+    touch-action: manipulation; /* a quick second tap is a tap, not a zoom */
+  }
+  button,
+  summary,
+  nav a {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Pressed: buttons shrink a little, everything else fades, the moment a finger lands */
+  :is(a, button)[class*='rounded-'] {
+    transition: scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  :is(a, button)[class*='rounded-']:not(:disabled):active {
+    scale: 0.97;
+  }
+  :is(a, button):not([class*='rounded-'], :disabled):active,
+  summary:active,
+  label:has(input[type='checkbox']:enabled):active {
+    opacity: 0.6;
   }
   :focus-visible {
     outline: 3px solid var(--alert);

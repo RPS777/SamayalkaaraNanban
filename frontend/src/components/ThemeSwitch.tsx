@@ -9,6 +9,8 @@ export function ThemeSwitch() {
     const next = !dark
     setDark(next)
     document.documentElement.dataset.theme = next ? 'dark' : 'light'
+    // The phone's own bar at the top follows the page
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).backgroundColor)
     try {
       localStorage.setItem('nanban-theme', next ? 'dark' : 'light')
     } catch {

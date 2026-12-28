@@ -48,6 +48,7 @@ function Typed({ question, value, busy, onAnswer, text = en.profile, calm }: Pro
           aria-invalid={problem}
           aria-describedby={problem ? id : undefined}
           autoComplete="off"
+          enterKeyHint="done"
           inputMode={question.kind === 'number' ? (question.whole ? 'numeric' : 'decimal') : 'text'}
           className={inputBox}
         />
@@ -147,6 +148,7 @@ function ManyChoices({ question, value, busy, onAnswer, options, text = en.profi
           placeholder={text.addYourOwn}
           maxLength={80}
           autoComplete="off"
+          enterKeyHint="done"
           className={inputBox}
         />
         <button type="submit" disabled={!typed.trim()} className="min-h-13 rounded-full border border-sub px-6 font-medium disabled:opacity-50">

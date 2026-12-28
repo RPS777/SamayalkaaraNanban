@@ -54,6 +54,7 @@ export function BudgetBox({ budget, profile, onProfile }: Props) {
               onChange={(event) => setTyped(event.target.value)}
               inputMode="decimal"
               autoComplete="off"
+              enterKeyHint="done"
               autoFocus
               className="h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4 text-lg text-ink"
             />

@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- The phone's own bar at the top, in the page's colour. ThemeSwitch changes it too -->
+    <meta name="theme-color" content="#efece6" />
     <meta name="description" content="Your cooking friend who knows your kitchen, your budget and your body." />
     <title>Anjaraipetti</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,7 +14,10 @@
     <script>
       // Set the saved theme before the page is drawn, so dark mode doesn't flash white
       try {
-        if (localStorage.getItem('nanban-theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+        if (localStorage.getItem('nanban-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.querySelector('meta[name="theme-color"]').content = '#0f0e0d'
+        }
       } catch {}
     </script>
   </head>
