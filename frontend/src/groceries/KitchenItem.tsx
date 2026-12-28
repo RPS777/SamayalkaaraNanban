@@ -78,7 +78,7 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
     <li className={`border-b last:border-0 ${isExpired ? 'border-danger/40' : 'border-line'}`}>
       <button type="button" aria-expanded={isOpen} onClick={onToggle} className="flex w-full items-center justify-between gap-4 px-5 py-2.5 text-left">
         <span className="min-w-0">
-          <span className="block font-medium break-words">{shownName}</span>
+          <span className="block font-medium wrap-anywhere">{shownName}</span>
           <span
             className={`text-[17px] ${isExpired ? 'my-0.5 inline-block rounded-lg bg-danger px-2.5 py-0.5 leading-snug font-bold text-on-danger' : isUrgent ? 'block font-medium text-alert' : 'block text-sub'}`}
           >

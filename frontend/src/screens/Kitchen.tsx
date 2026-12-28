@@ -91,7 +91,7 @@ export function Kitchen() {
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-9 shrink-0 text-danger" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 4 2.8 20h18.4ZM12 10v4.5M12 17.3v.1" />
             </svg>
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <h2 id="expired" className="text-2xl leading-tight font-bold text-danger">
                 {text.groups.expired.title} ({kitchen.expired.length})
               </h2>

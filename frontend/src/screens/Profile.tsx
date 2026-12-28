@@ -69,6 +69,7 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
   )
 
   const tile = (id: Question['id'], small = false) => ({ question: ask(id), value: profile[id], small })
+  const isShort = profile.name.length <= 14 // a long name gets a whole row, and then so does the weight
   const boxes = { onChange: edit, editing: editing?.id, editor }
 
   return (
@@ -114,7 +115,7 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
           <AnswerTiles
             id="about-you"
             title={text.boxes.you}
-            tiles={[tile('name', true), tile('birth_year', true), tile('height_cm', true), tile('weight_kg', true), tile('sex'), tile('activity')]}
+            tiles={[tile('name', isShort), tile('birth_year', true), tile('height_cm', true), tile('weight_kg', isShort), tile('sex'), tile('activity')]}
             {...boxes}
           />
         </div>
@@ -133,7 +134,7 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
           />
           <section className="card p-5">
             <p>{en.account.signedInAs}</p>
-            <p className="font-medium break-words text-ink">{auth.status === 'in' && auth.email}</p>
+            <p className="font-medium wrap-anywhere text-ink">{auth.status === 'in' && auth.email}</p>
             <button type="button" onClick={() => signOut()} className="mt-4 h-12 rounded-full border border-sub px-6 font-medium text-ink">
               {en.account.signOut}
             </button>

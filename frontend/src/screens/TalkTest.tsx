@@ -124,7 +124,7 @@ export function TalkTest() {
       )}
 
       {heard.map(({ words, times }, i) => (
-        <p key={i} className="w-full rounded-xl border border-line bg-panel px-5 py-4 text-left wrap-break-word">
+        <p key={i} className="w-full rounded-xl border border-line bg-panel px-5 py-4 text-left wrap-anywhere">
           {text.heard} <span className="font-medium text-ink">{words}</span>
           <span className="mt-1 block text-base text-sub">{times}</span>
         </p>

@@ -7,8 +7,10 @@ const text = en.budget
 const TALLEST = 120 // pixels
 type Props = { months: Schemas['Budget']['months']; open: string; onOpen: (month: string) => void }
 
-/** ₹850 or ₹12.4k, to fit above a column. The exact amounts are in the column's label, and above after a tap. */
-const short = (amount: number) => (amount < 999.5 ? rupees(Math.round(amount)) : `₹${(amount / 1000).toLocaleString('en-IN', { maximumFractionDigits: amount < 99_950 ? 1 : 0 })}k`)
+const tidy = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: n < 100 ? 1 : 0 })
+
+/** ₹850, ₹12.4k or ₹1.2L, to fit above a column. The exact amounts are in the column's label, and above after a tap. */
+const short = (amount: number) => (amount < 999.5 ? rupees(Math.round(amount)) : amount < 99_950 ? `₹${tidy(amount / 1000)}k` : `₹${tidy(amount / 100_000)}L`)
 
 /** One column a month, split in two. Tapping one opens that month. */
 export function MonthBars({ months, open, onOpen }: Props) {
@@ -39,7 +41,7 @@ export function MonthBars({ months, open, onOpen }: Props) {
                   {outside > 0 && <span className="w-6 rounded-t bg-outside" style={{ height: height(outside) }} />}
                   {groceries > 0 && <span className={`w-6 bg-groceries ${outside > 0 ? '' : 'rounded-t'}`} style={{ height: height(groceries) }} />}
                 </span>
-                <span className="w-full border-t border-line pt-1.5 text-[15px] leading-5 max-lg:[:lang(ta)_&]:text-[12px]">{monthInWords(month, 'short')}</span>
+                <span className="flex w-full justify-center border-t border-line pt-1.5 whitespace-nowrap text-[15px] leading-5 max-lg:[:lang(ta)_&]:text-[12px]">{monthInWords(month, 'short')}</span>
               </button>
             </li>
           )

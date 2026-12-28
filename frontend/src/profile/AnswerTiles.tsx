@@ -31,10 +31,10 @@ export function AnswerTiles({ id, title, tiles, onChange, editing, editor }: Pro
               className={`flex min-w-0 flex-col gap-1 rounded-2xl bg-page px-4 py-3 text-left ${small ? '' : 'col-span-2'}`}
             >
               <span className="flex w-full items-start justify-between gap-2 text-[17px] text-sub">
-                <span className="min-w-0">{label}</span>
+                <span className="min-w-0 wrap-anywhere">{label}</span>
                 <Pencil />
               </span>
-              <span className="w-full text-xl font-medium break-words">{inWords(question, value)}</span>
+              <span className="w-full text-xl font-medium wrap-anywhere">{inWords(question, value)}</span>
               <span className="sr-only">{text.change}</span>
             </button>
           )

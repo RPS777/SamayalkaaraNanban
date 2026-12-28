@@ -99,7 +99,7 @@ export function MicButton({ onClip, onStart, asks, quiet, startNow, inside }: Pr
         type="button"
         disabled={disabled}
         onClick={tap}
-        className={`flex w-full items-center justify-center gap-3 px-6 font-medium disabled:opacity-60 ${quiet ? 'min-h-18 rounded-full text-xl' : 'min-h-22 rounded-3xl text-2xl'} ${recording ? 'bg-ink text-page' : quiet ? 'border border-sub text-ink' : 'bg-accent text-on-accent'}`}
+        className={`flex w-full items-center justify-center gap-3 px-6 font-medium disabled:opacity-60 ${quiet ? 'min-h-18 rounded-full text-xl' : 'min-h-22 rounded-3xl text-2xl max-[359px]:text-xl'} ${recording ? 'bg-ink text-page' : quiet ? 'border border-sub text-ink' : 'bg-accent text-on-accent'}`}
       >
         {icon}
         {words}

@@ -21,12 +21,14 @@ export function Basics({ basics, known, onDone }: { basics: Basic[]; known: Know
   return (
     <details className="card group mt-7 overflow-hidden text-ink">
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
-        <h2 className="mr-auto text-2xl leading-tight font-medium">{text.title}</h2>
-        <span className="text-right text-[17px] font-medium">
-          {expired > 0 && <span className="block text-danger">{text.countExpired(expired)}</span>}
-          {finished > 0 && <span className="block text-alert">{text.countFinished(finished)}</span>}
-          {expired + finished === 0 && <span className="font-normal text-sub">{text.allHome}</span>}
-        </span>
+        <div className="mr-auto min-w-0">
+          <h2 className="text-2xl leading-tight font-medium">{text.title}</h2>
+          <p className="flex flex-wrap gap-x-4 text-[17px] font-medium">
+            {expired > 0 && <span className="text-danger">{text.countExpired(expired)}</span>}
+            {finished > 0 && <span className="text-alert">{text.countFinished(finished)}</span>}
+            {expired + finished === 0 && <span className="font-normal text-sub">{text.allHome}</span>}
+          </p>
+        </div>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -44,7 +46,7 @@ export function Basics({ basics, known, onDone }: { basics: Basic[]; known: Know
                 onClick={() => setOpen(isOpen ? null : basic.ingredient_id)}
                 className="flex min-h-12 w-full items-center justify-between gap-4 px-5 py-2 text-left"
               >
-                <span className="min-w-0 font-medium break-words">{grocery ? nameOf(grocery) : basic.name}</span>
+                <span className="min-w-0 font-medium wrap-anywhere">{grocery ? nameOf(grocery) : basic.name}</span>
                 <span className={`shrink-0 text-[17px] ${basic.at_home ? 'text-sub' : basic.expired ? 'text-danger' : 'text-alert'}`}>
                   {basic.at_home ? text.atHome : basic.expired ? text.expired(dateInWords(basic.item?.expires_on ?? '')) : text.finished}
                 </span>

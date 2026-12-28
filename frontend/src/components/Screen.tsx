@@ -12,7 +12,7 @@ export function Screen({ heading, title, children }: { heading: keyof typeof en.
   return (
     <>
       {/* Tamil words are long and have deep curves, so they need smaller letters and taller lines */}
-      <h1 className="text-[40px] leading-[1.06] font-light tracking-tight text-balance wrap-break-word max-lg:[:lang(ta)_&]:text-[34px] lg:text-6xl [:lang(ta)_&]:leading-[1.2]">
+      <h1 className="text-[40px] leading-[1.06] font-light tracking-tight text-balance wrap-anywhere max-lg:[:lang(ta)_&]:text-[34px] lg:text-6xl [:lang(ta)_&]:leading-[1.2]">
         {light} <span className="font-bold">{bold}</span>
       </h1>
       <div className="mt-6 text-xl text-sub">{children}</div>

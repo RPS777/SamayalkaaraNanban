@@ -34,11 +34,11 @@ export function UseSoon({ items, known }: { items: Schemas['Item'][]; known: Kno
             </Link>
           ))}
         </div>
-        <ul className="grid gap-2 text-ink">
+        <ul className="grid min-w-0 grid-cols-1 gap-2 text-ink">
           {shown.map(({ item, name, to }) => (
             <li key={item.id}>
               <Link to="/cook" state={to} aria-label={`${text.cookWith(name)}. ${lastDayInWords(item.expires_on, item.expiry_is_approx)}`} className="block min-h-14 rounded-2xl bg-page px-4 py-2">
-                <span className="block font-medium break-words">{name}</span>
+                <span className="block font-medium wrap-anywhere">{name}</span>
                 <span className="block text-[17px] text-sub">{lastDayInWords(item.expires_on, item.expiry_is_approx)}</span>
               </Link>
             </li>

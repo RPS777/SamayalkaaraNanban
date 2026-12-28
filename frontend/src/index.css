@@ -65,8 +65,13 @@
 }
 
 @layer base {
+  /* Whatever is scrolled to, or reached with Tab, stops clear of the menu at the bottom of a phone */
+  html {
+    @apply max-lg:scroll-pt-14 max-lg:scroll-pb-24;
+  }
   body {
-    @apply bg-page font-sans text-lg text-ink;
+    /* A long name with no spaces breaks, instead of making the page wider than the phone */
+    @apply bg-page font-sans text-lg wrap-anywhere text-ink;
   }
   button {
     cursor: pointer;

@@ -10,7 +10,7 @@ export function Layout({ label }: { label?: ReactNode }) {
   return (
     <>
       <header className="border-b border-line">
-        <div className="mx-auto flex max-w-[1240px] items-center gap-2.5 px-4 py-2.5 lg:gap-6 lg:px-8 lg:py-3.5">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-2.5 px-4 py-2.5 lg:gap-6 lg:px-8 lg:py-3.5">
           <Link to="/" className="mr-auto">
             <Logo short />
           </Link>

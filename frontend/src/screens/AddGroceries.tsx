@@ -114,7 +114,7 @@ export function AddGroceries({ list, onList }: Props) {
             {text.yourList(list.length)}
           </h2>
           {heard && (
-            <p role="status" className="mb-3 text-[17px] break-words">
+            <p role="status" className="mb-3 text-[17px] wrap-anywhere">
               {text.heard} “{heard}”
             </p>
           )}
@@ -142,7 +142,7 @@ export function AddGroceries({ list, onList }: Props) {
                       </div>
                     ) : (
                       <>
-                        <p className={`font-medium break-words ${alertIf(draft, 'name')}`}>{draft.name || text.noName}</p>
+                        <p className={`font-medium wrap-anywhere ${alertIf(draft, 'name')}`}>{draft.name || text.noName}</p>
                         <p className="text-[17px] text-sub">
                           <span className={isBasic(draft) ? '' : alertIf(draft, 'quantity', 'unit')}>
                             {isBasic(draft) ? en.basics.noAmount : draft.quantity === null || !draft.unit ? text.noAmount : amountInWords(draft.quantity, draft.unit, draft.unit_label)}

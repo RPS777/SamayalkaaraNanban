@@ -51,7 +51,7 @@ export function Home({ name, ideas, hasSample, onSample }: Props) {
             <Link
               to="/add"
               state={{ listen: true }}
-              className="flex min-h-32 items-center justify-center gap-4 rounded-3xl bg-accent px-6 py-5 text-center text-2xl font-bold text-on-accent"
+              className="flex min-h-32 items-center justify-center gap-4 rounded-3xl bg-accent px-6 py-5 text-center text-2xl max-[359px]:gap-3 max-[359px]:px-4 max-[359px]:text-xl font-bold text-on-accent"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-12 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" />
@@ -68,7 +68,7 @@ export function Home({ name, ideas, hasSample, onSample }: Props) {
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12H5M19 12h2.5M9 6.5V4M12 6.5V3M15 6.5V4" />
             </svg>
-            <span className="min-w-0 break-words">{idea ? text.lastIdea(idea.name) : en.cook.ask}</span>
+            <span className="min-w-0 wrap-anywhere">{idea ? text.lastIdea(idea.name) : en.cook.ask}</span>
           </Link>
         </div>
 

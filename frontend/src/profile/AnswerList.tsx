@@ -14,7 +14,7 @@ export function AnswerList({ rows, onChange, text = en.profile }: Props) {
           <div key={question.id} className="border-b border-line px-5 py-3 last:border-0">
             <dt className="text-[17px] text-sub">{label}</dt>
             <dd className="flex items-center justify-between gap-4">
-              <span className="min-w-0 font-medium break-words">{inWords(question, value, text)}</span>
+              <span className="min-w-0 font-medium wrap-anywhere">{inWords(question, value, text)}</span>
               <button
                 type="button"
                 onClick={() => onChange(question)}

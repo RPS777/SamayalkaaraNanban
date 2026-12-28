@@ -102,7 +102,7 @@ export function TodayLine({ message: first = '', onToday }: { message?: string; 
                     <li key={meal.id} className="grid gap-2 border-t border-line py-2.5">
                       <div className="flex items-center justify-between gap-4">
                         <span className="min-w-0">
-                          <span className="block break-words">{meal.name}</span>
+                          <span className="block wrap-anywhere">{meal.name}</span>
                           <span className="block text-[17px] text-sub">{meal.kcal === null ? text.noKcal : text.kcal(whole(meal.kcal), meal.kcal_is_estimate)}</span>
                         </span>
                         {undoing !== meal.id && (

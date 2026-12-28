@@ -22,7 +22,7 @@ export function Nav() {
           to={link.to}
           end={link.to === '/'}
           className={({ isActive }) =>
-            `flex h-[70px] flex-col items-center justify-center gap-1 border-t-3 text-[15px] leading-none lg:h-11 lg:border-t-0 lg:border-b-2 lg:text-lg lg:font-medium ${
+            `flex h-[70px] flex-col items-center justify-center gap-1 border-t-3 text-[15px] leading-none whitespace-nowrap max-[359px]:[:lang(ta)_&]:text-[13px] lg:h-11 lg:border-t-0 lg:border-b-2 lg:text-lg lg:font-medium ${
               isActive ? 'border-accent font-bold' : 'border-transparent'
             }`
           }

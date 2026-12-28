@@ -13,7 +13,7 @@ export function SpentCard({ budget }: { budget: Schemas['Budget'] }) {
   return (
     <section aria-labelledby="spent" className="card p-5">
       <h2 id="spent">{text.spent}</h2>
-      <p className="text-6xl font-bold tracking-tight break-words text-ink">{rupees(spent)}</p>
+      <p className={`font-bold tracking-tight wrap-anywhere text-ink ${rupees(spent).length > 10 ? 'text-4xl' : 'text-6xl'}`}>{rupees(spent)}</p>
 
       <div aria-hidden="true" className="relative mt-4">
         <div className="flex h-5 gap-0.5 overflow-hidden rounded-full bg-line">
@@ -29,17 +29,17 @@ export function SpentCard({ budget }: { budget: Schemas['Budget'] }) {
         </p>
       )}
 
-      <dl className="mt-4 grid grid-cols-2 gap-2.5 text-ink">
+      <dl className="mt-4 flex flex-wrap gap-2.5 text-ink">
         {[
           { name: text.groceries, amount: groceries, colour: 'bg-groceries' },
           { name: text.outside, amount: outside, colour: 'bg-outside' },
         ].map(({ name, amount, colour }) => (
-          <div key={name} className="rounded-2xl bg-page px-4 py-3">
+          <div key={name} className="flex-[1_0_calc(50%-0.625rem)] rounded-2xl bg-page px-4 py-3">
             <dt className="flex items-center gap-2 text-[17px] text-sub">
               <span aria-hidden="true" className={`size-3 shrink-0 rounded-sm ${colour}`} />
               {name}
             </dt>
-            <dd className="font-medium break-words">{rupees(amount)}</dd>
+            <dd className="font-medium whitespace-nowrap">{rupees(amount)}</dd>
           </div>
         ))}
       </dl>

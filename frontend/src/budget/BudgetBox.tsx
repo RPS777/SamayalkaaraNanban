@@ -43,7 +43,7 @@ export function BudgetBox({ budget, profile, onProfile }: Props) {
           {text.title}
         </h2>
         {(limit === null || open) && <p className="text-[17px] text-sub">{text.about}</p>}
-        {limit !== null && !open && <p className="font-medium break-words">{rupees(limit)}</p>}
+        {limit !== null && !open && <p className="font-medium wrap-anywhere">{rupees(limit)}</p>}
       </div>
       {open ? (
         <form onSubmit={submit} noValidate className="grid w-full gap-3">

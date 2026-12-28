@@ -183,7 +183,7 @@ export function Cook({ cooking, onCooking }: Props) {
             </>
           ) : wished ? (
             <div id="ideas" className="max-w-2xl text-ink">
-              <p className="mb-5 break-words">
+              <p className="mb-5 wrap-anywhere">
                 {!wished.dish ? text.wished.notFoundTaste[wished.taste] : wished.result === 'not_for_you' ? text.wished.notForYou(wished.dish) : text.wished.notFound(wished.dish)}
               </p>
               {whatNow}
@@ -248,7 +248,7 @@ function DishCard({ dish, check, asking, explain, onOnlyStock }: { dish: Schemas
   const price = priceOf(buy)
   return (
     <li className="card flex flex-col gap-3 p-5 text-ink">
-      <h3 className="text-[26px] leading-tight font-bold break-words">{dish.name}</h3>
+      <h3 className="text-[26px] leading-tight font-bold wrap-anywhere">{dish.name}</h3>
       <DishFacts dish={dish} />
       {locked && <p className="font-medium text-alert">{en.taste.locked}</p>}
       {check.result === 'nudge' && <p className="text-alert">{tasteLine(dish.taste, check, 'card')}</p>}

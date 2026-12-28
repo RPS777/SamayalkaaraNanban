@@ -130,7 +130,7 @@ function Recipe({ id, ideas, onChanged, onCooked }: Props & { id: string }) {
                     className="size-6 shrink-0 accent-accent"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className={`block font-medium break-words ${ticked.includes(i) ? 'text-sub line-through' : ''}`}>{food.name}</span>
+                    <span className={`block font-medium wrap-anywhere ${ticked.includes(i) ? 'text-sub line-through' : ''}`}>{food.name}</span>
                     {food.status !== 'in_stock' && (
                       <span className={`block text-[17px] ${food.status === 'to_buy' ? 'text-alert' : 'text-sub'}`}>
                         {text.status[food.status]}

@@ -87,7 +87,7 @@ export function CookedCheck({ dish, onDone, onCancel }: { dish: Schemas['Dish'];
       {stock.map((food, i) => (
         <label key={food.item_id} className="grid grid-cols-[1fr_8.5rem] items-center gap-x-4">
           <span className="min-w-0">
-            <span className="block font-medium break-words">{food.name}</span>
+            <span className="block font-medium wrap-anywhere">{food.name}</span>
             <span className="block text-[17px] text-sub">{text.of(amountInWords(food.quantity_left ?? 0, food.unit as Unit, food.unit_label))}</span>
           </span>
           <span className="flex items-center gap-2">
