@@ -108,3 +108,41 @@ Recipes suggested by Sarvam itself, in the practice app.
 - Some are close to the 50% line: dal tadka 49% spicy, fish curry 51%. A person may see these as wrong, so one tap corrects them.
 - Outside food said in Tamil, Hindi, or Tamil in English letters: 6 of 6 as expected.
 - If Prism doesn't answer within 4 seconds, the chat model's own label is used.
+
+## Talking without tapping (character, part 1, Dec 28)
+
+The hidden page `/talk-test`, in a desktop browser with a pretend mic that played Sarvam-made voices. **No real person or phone yet.**
+
+| What | Result |
+|---|---|
+| End of talking to the words on screen | About 1.2 s of silence, then 0.4 s |
+| English, then a Tamil answer with a pause of about 1 s in the middle | Both heard in full |
+| Nobody speaks | He asks again after 8 s |
+| Noticing the end of speech, 11 pretend rooms, 20 times each | All right, noisy kitchen included |
+
+### Still to try
+- [ ] Android Chrome and iPhone Safari: does his voice stay loud after the mic was used, and does the mic open again by itself?
+- [ ] A real noisy room, and people who pause while thinking
+
+## Meeting Nanban (character, part 2, Dec 28)
+
+`.agents/artifacts/practice/measure-talk.py`, text only, in English, Tamil and Tanglish. Then whole conversations in the browser, with Sarvam-made voices and a pretend mic.
+
+| What | Result |
+|---|---|
+| 32 sentences used while building | 32 right at the end |
+| 25 others, kept aside | 21 right the first time. 2 of the 4 misses only made him ask again, one named an allergy twice, one changed the wrong answer. After fixes for these: 24. The last one asks "allergic to fish?" when someone only dislikes fish, which is safe |
+| An allergy lost, or "no allergies" made up | None |
+| Working out what someone meant | Usually 0.3 s, slowest 3.7 s |
+| One question and answer, with his voice | About 10 s, most of it talking |
+
+### What we learned
+- **It fills the fields in the order they are listed.** With `age` after `diet`, "I'm Rudra, 22, veg" lost the diet. Moving `age` next to `name` fixed it.
+- **It guesses things nobody said,** such as activity. An answer nobody asked for now needs its own word or number in what was said.
+- **Allergies are also searched for by our own word list,** and always said back before they count.
+- **Its friendly sentences can be tactless:** "a pretty sedentary day". So it never comments on age, sex, height, weight or activity, and never on allergies.
+- In Tamil, "இல்ல" after "You have no allergies, right?" can mean "right, none" or "no, wrong". He asks once more.
+
+### Still to try
+- [ ] Real voices, a real phone, a noisy room
+- [ ] A Tamil reader: `backend/app/lines.py`, allergies first

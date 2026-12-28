@@ -16,12 +16,12 @@ from postgrest import APIError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import ask, budget, dishes, ingredients, kitchen, meals, sample_kitchen, sarvam, spoken
+from . import ask, budget, dishes, ingredients, kitchen, meals, sample_kitchen, sarvam, spoken, talk
 from .auth import current_user
 from .calories import estimate_kcal
 from .contracts import (
     Answer, Basic, Budget, CookRequest, Dish, DishChanges, DraftList, ErrorResponse, Item, ItemChanges, ItemList, Kitchen,
-    KnownGroceries, Language, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SampleKitchen, SaveItems, SuggestRequest, Suggestions, ThrownItem,
+    KnownGroceries, Language, MealSaved, OutsideFood, OutsideFoodRequest, OutsideGuess, Profile, ProfileInput, SampleKitchen, SaveItems, SuggestRequest, Suggestions, TalkReply, TalkTurn, ThrownItem,
     Today, Transcript,
 )
 from .database import Database, SignedIn
@@ -125,8 +125,14 @@ def save_profile(body: ProfileInput, database: Database, user: SignedIn) -> Prof
 
 
 def profile_from_row(row: dict) -> Profile:
-    answers = ProfileInput(**{name: row[name] for name in ProfileInput.model_fields})
+    answers = ProfileInput(**{name: row[name] for name in ProfileInput.model_fields if name in row})
     return Profile(**answers.model_dump(), estimated_kcal=estimate_kcal(answers))
+
+
+@api.post("/talk/profile", tags=["Profile"], operation_id="talkProfile", responses=errors(413, *AI))
+def talk_profile(body: TalkTurn) -> TalkReply:
+    """One turn of the conversation where Nanban gets to know a new person. Stores nothing: save the answers with PUT /profile."""
+    return talk.profile_turn(body)
 
 
 @api.delete("/account", tags=["Profile"], operation_id="deleteAccount", status_code=204)

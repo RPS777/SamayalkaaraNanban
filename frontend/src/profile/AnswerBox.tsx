@@ -1,13 +1,21 @@
 import { useId, useState, type FormEvent } from 'react'
 import { readNumber } from '../readNumber'
-import { words as en } from '../text'
+import { words as en, type Words } from '../text'
 import type { AnswerValue, Question } from './questions'
 
-const text = en.profile
 const mainButton = 'min-h-13 rounded-full bg-accent px-7 text-lg font-medium text-on-accent disabled:opacity-60'
 const inputBox = 'h-13 min-w-0 flex-1 rounded-lg border border-sub bg-panel px-4 text-ink'
 
-type Props = { question: Question; value?: AnswerValue; busy?: boolean; onAnswer: (value: AnswerValue) => void }
+type Props = {
+  question: Question
+  value?: AnswerValue
+  busy?: boolean
+  onAnswer: (value: AnswerValue) => void
+  /** The words, if not in the language of the screens. */
+  text?: Words['profile']
+  /** Don't open the keyboard at once. */
+  calm?: boolean
+}
 
 /** The right kind of box for a question: typing, one choice, or several. Give it a key, so each question starts fresh. */
 export function AnswerBox(props: Props) {
@@ -16,7 +24,7 @@ export function AnswerBox(props: Props) {
   return <Typed {...props} />
 }
 
-function Typed({ question, value, busy, onAnswer }: Props) {
+function Typed({ question, value, busy, onAnswer, text = en.profile, calm }: Props) {
   const [typed, setTyped] = useState(value === undefined ? '' : String(value))
   const [problem, setProblem] = useState(false)
   const id = useId()
@@ -32,7 +40,7 @@ function Typed({ question, value, busy, onAnswer }: Props) {
     <form onSubmit={submit} className="grid grid-cols-1 gap-2">
       <div className="flex gap-2.5">
         <input
-          autoFocus
+          autoFocus={!calm}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           aria-label={text.labels[question.id]}
@@ -65,7 +73,7 @@ function check(question: Question, typed: string): AnswerValue | null {
   return Math.round(number * 10) / 10
 }
 
-function OneChoice({ question, value, busy, onAnswer, options }: Props & { options: Record<string, string> }) {
+function OneChoice({ question, value, busy, onAnswer, options, text = en.profile }: Props & { options: Record<string, string> }) {
   return (
     <div role="group" aria-label={text.labels[question.id]} className="flex flex-wrap gap-2.5">
       {Object.entries(options).map(([key, name]) => (
@@ -77,7 +85,7 @@ function OneChoice({ question, value, busy, onAnswer, options }: Props & { optio
   )
 }
 
-function ManyChoices({ question, value, busy, onAnswer, options }: Props & { options: Record<string, string> }) {
+function ManyChoices({ question, value, busy, onAnswer, options, text = en.profile }: Props & { options: Record<string, string> }) {
   const [picked, setPicked] = useState((value as string[] | undefined) ?? [])
   const [typed, setTyped] = useState('')
   const names = [...new Set([...Object.keys(options), ...picked])]

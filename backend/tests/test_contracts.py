@@ -32,6 +32,7 @@ CASES = [
     ("GET", "/profile", {}, 404, c.ErrorResponse),  # a new person. test_profile.py covers the rest
     ("PUT", "/profile", {"json": PROFILE}, 200, c.Profile),
     ("DELETE", "/account", {}, 204, None),
+    ("POST", "/talk/profile", {"json": {}}, 200, c.TalkReply),
     ("GET", "/sample-kitchen", {}, 200, c.SampleKitchen),
     ("POST", "/sample-kitchen", {}, 404, c.ErrorResponse),  # no profile yet. test_sample_kitchen.py covers the rest
     ("DELETE", "/sample-kitchen", {}, 204, None),

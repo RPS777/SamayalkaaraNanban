@@ -3,7 +3,7 @@
 Written on Dec 28, 2026, in the morning, just after the app went online.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** thirteen features are built, counting the Tamil screens: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Photo (12) was dropped by the user on Dec 27. **The app is online at https://nanban-sepia.vercel.app**, and every push to `main` changes it. Nobody has reported a sign-in on the live app yet. Next, the user wants to improve each feature's design, one by one. **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
+**In one line:** thirteen features are built, counting the Tamil screens: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Photo (12) was dropped by the user on Dec 27. **The app is online at https://nanban-sepia.vercel.app**, and every push to `main` changes it. Nobody has reported a sign-in on the live app yet. **On Dec 28 the user chose a talking character, Nanban, instead of polishing first.** Meeting him replaces the profile chat. **Start with section 8, "Nanban, the character".** **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -33,7 +33,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | # | Feature | State |
 |---|---|---|
 | 1 | Login | **Works** with real Google sign-in. Email sign-in was removed on Dec 28, so judges need the Google login to be published |
-| 3 | Profile, as a chat | **Works.** A real profile was saved |
+| 3 | Profile, now by talking to Nanban (feature 15) | **Works** with the real Sarvam and the practice database, in English, Tamil and Tanglish. The user tried it by voice on Dec 28 and liked it. Not yet tried in the real app or on a phone |
 | 4 | Kitchen, with typed groceries | **Works.** Real saves and one "Spoiled" went through. Change, Finished it, Delete and "Still good?" were tested only with the practice setup |
 | 13 | Languages | **Works** in the practice setup, at 360 pixels: a picker in Profile, and every screen in Tamil. **Nobody who reads Tamil has checked the words yet.** That must happen before the link is shared. Hindi isn't written |
 | 6 | Ingredient list | **Works.** 83 groceries in the real database. The user ran `0004` and `0005`, and saw a suggestion for "thakkali" |
@@ -106,7 +106,7 @@ The front address of the backend says "We couldn't find that." That is normal. T
 | FastAPI checks logins with Supabase's public keys (ES256) | Fast, and needs no secret | Asking Supabase on every request |
 | Google is the only login. Judges are treated like every other user. The user's choice on Dec 28 | Everyone gets their own account and kitchen. Supabase's built-in email reaches only the project's team | Email sign-up; one shared account for judges, which any of them could delete |
 | Login doesn't check `iat` (when it was made) | The user's computer clock was about 12 s slow, so real logins got 401 | The strict default check |
-| Profile is a **scripted** chat | Exact, instant and free | A form; an AI chat, which could misread an allergy |
+| Profile is a **conversation with Nanban** (Dec 28, the user's choice). Our code decides what to ask and checks every answer. Sarvam only works out which answers were said. An allergy counts only after a yes | Feels like a friend, hands-free | The scripted chat it replaced; letting AI lead the conversation |
 | Calories: Mifflin-St Jeor × activity, rounded to 50. Male and female only | Published formula, fixed code. The user's choice | AI; "Prefer not to say" |
 | Groceries: build a list, check it, save all at once | Voice and photo reuse the same list | Saving one by one; parsing "1 kg rice 60" |
 | Shelf life from our fixed list, always marked approx. | Free, instant, same answer each time | Making people guess; asking AI for everything |
@@ -211,6 +211,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `app/budget.py` | Puts the months together from the database's totals, and decides the budget warning |
 | `app/ask.py` | Cook with me: the command words, questions and their checks, and the hand-written safety sentences. Voices are in `sarvam.py`, `VOICES` |
 | `app/meals.py` | "I cooked this", undo, outside food and today's totals. The stock changes happen in the database functions of `0006` |
+| `app/talk.py`, `app/lines.py` | Meeting Nanban: understanding answers, what he asks next, and everything he says in each language |
 | `app/calories.py`, `app/dates.py`, `app/errors.py` | Calorie formula, India's date, `ApiError` |
 | `app/sample_kitchen.py` | The pretend groceries, meals and spending, chosen by the diet and allergy rules |
 | `tests/conftest.py` | Stand-ins for Supabase and Sarvam. Tests never use the internet or the real key |
@@ -228,6 +229,9 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `api/types.ts` | Generated. Never edit by hand |
 | `text/en.ts`, `text/ta.ts` | Every visible word, in English and Tamil. A new line must go in both, or the build fails |
 | `text/index.ts` | Picks the words for the chosen language. Screens import from here: `import { words as en } from '../text'`. To add a language, make its file and add it to `ready` |
+| `nanban/` | The character, copied from the teammate's `nanban-character/`. `<Nanban mood width view />`, seven moods |
+| `voice/useTurn.ts`, `voice/speechEnd.ts` | He speaks, the mic opens by itself, and closes when they stop talking |
+| `screens/TalkTest.tsx`, `text/talkTest.ts` | The hidden page `/talk-test`, for trying hands-free talking on phones. Remove it, and `public/voice/`, when phones are tested |
 | `voice/useRecorder.ts`, `voice/MicButton.tsx` | Records up to 25 seconds, and the mic button with its messages. `startNow` listens at once, for the mic on Home |
 | `screens/` | One file per screen |
 | `profile/` | Chat questions, answer boxes and the answer list |
@@ -246,7 +250,7 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `cook/inWords.ts` | A dish's amounts, prices and notes in words |
 | `readNumber.ts` | Reads "1,000" as a thousand and "1,5" as one and a half |
 
-**Database, `supabase/migrations/`,** all six are run in the real project. Never edit them. The next is `0007`.
+**Database, `supabase/migrations/`,** all seven are run in the real project. Never edit them. The next is `0008`.
 
 | File | What it does |
 |---|---|
@@ -255,8 +259,9 @@ Plan folders: `languages`, `ingredients`, `voice`, `dishes`, `cooked`, `cook-wit
 | `0004_columns_for_all_features.sql` | Columns for features 6, 7, 10, 11, 12 and 14. For dishes: `dishes.translations` |
 | `0005_ingredient_rows.sql` | The 83 groceries, one line each |
 | `0006_cooking_and_basics.sql` | `finished_basics`, `cook_meal()` (replaces `cook_dish`), `undo_meal()`, outside spending, `clear_sample_kitchen()` |
+| `0007_nanban.sql` | `profiles.nanban_language` and `profiles.nanban_on` |
 
-`supabase/check_setup.sql` changes nothing. It should show 11 rows of PASS.
+`supabase/check_setup.sql` changes nothing. It should show 12 rows of PASS.
 
 ## 6. Run and test
 
@@ -366,7 +371,26 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 ## 8. Next steps, in order
 
-1. **The very next action: the welcome page.** The user asked whether Sign up and Sign in should differ. The answer given: they do the same thing with Google, so replace both with one **"Continue with Google"** button, under "Come on in", with one line saying it's the same button for new and returning people. Ask "Shall I make this change?" If yes: `screens/Welcome.tsx` and the `welcome` part of `text/en.ts` only. `ta.ts` reuses the English words there.
+### Nanban, the character
+
+The plan is `.agents/artifacts/character/03-design-and-structure-character.md`, approved on Dec 28. The user accepted finishing after the freeze.
+
+| Part | State |
+|---|---|
+| 1. Talking without tapping | Built. Works on the user's computer. **Not tried on a phone:** the risk is quiet sound on an iPhone after the mic was used |
+| 2. Meeting him, for the profile | Built, in English, Tamil and Tanglish |
+| 3. Cook with me, with him as the voice | **Next.** Always on. He speaks each step, listens for 30 seconds, then rests |
+| 4. Home, Kitchen, Cook and Budget | A small Nanban with one useful tip. Tap him to talk. He can be switched off (`nanban_on`) |
+| 5. Hindi | The user has a Hindi reader. It stays hidden until they have checked the lines |
+
+- **Before the link is shared:** a Tamil reader for `backend/app/lines.py`, allergies first, and Sarvam's no-retention setting, because people now say their allergies aloud.
+- The teammate's README mentions `frontend/src/pet/`, which isn't on GitHub. Ask whether it is needed.
+- If practice sign-in says "That sign-in didn't work", use an Incognito window. It happened once in the user's normal Chrome, and the cause wasn't found.
+- `measure-talk.py [new]` in the practice folder measures how well he understands.
+
+### The rest
+
+1. **The welcome page.** Not answered yet. The user asked whether Sign up and Sign in should differ. The answer given: they do the same thing with Google, so replace both with one **"Continue with Google"** button, under "Come on in", with one line saying it's the same button for new and returning people. Ask "Shall I make this change?" If yes: `screens/Welcome.tsx` and the `welcome` part of `text/en.ts` only. `ta.ts` reuses the English words there.
 2. **Ask how the live app went,** on the computer and on phones. Fix those problems before any design work, and keep a clear block of time for it.
 3. **Polish the features one by one.** The user calls the current ones a "basic scrappy idea" and wants a better, more unique way of presenting each. For each one: ask what feels plain or annoying, show two or three ideas, let them pick, build, test in English and Tamil at 360 pixels, push, and let them try it on a phone. Suggested order, not yet confirmed: Home, voice, dishes and recipe, Cook with me, Kitchen, Budget, the rest.
 4. **A Tamil reader checks the words** in `text/ta.ts`, before the link is shared.

@@ -128,6 +128,7 @@ This order replaces the feature order in section 6. The details in section 6 sti
 | 12 | Add by photo | Not now | Dropped on Dec 27 to leave time for going online and polishing. The plan is kept |
 | 13 | Tamil and Hindi | Dec 28 | Language picker and Tamil screens built on Dec 27, before photo (the user's choice). Tried at 360 pixels in the practice setup. **Waiting for:** someone who reads Tamil to check every line, before going online. Hindi words come later |
 | 14 | Home, privacy page, delete account, sample kitchen | Dec 27 | Built on Dec 27, before photo (the user's choice). Works in the practice setup. The sample rows, clearing and deleting were also tried in a real Postgres with our SQL files. **Still to do:** the public email address, and a phone |
+| 15 | Nanban, the talking character | Dec 28 | The user's choice. Meeting him (replaces the profile chat) built on Dec 28 in English, Tamil and Tanglish. Works with the real Sarvam and the practice database. The user ran file `0007` on Dec 28, and tried a conversation in the practice app. **Waiting for:** a real phone, and a Tamil reader for `backend/app/lines.py`. **Next:** Cook with me, then the other screens, then Hindi |
 | 2 | Go online | Dec 28, after the features | The files and `docs/go-online.md` are ready. **Waiting for:** the clicks in Vercel, Supabase and Google. After that, features are polished one by one |
 
 ### Build order and plans (approved Dec 27)
@@ -155,6 +156,7 @@ Every feature is now planned. They are built one at a time in this order, which 
 |---|---|---|
 | Before 6 | `0004`, `0005` | New columns for features 6, 7, 10, 11, 12 and 14, and the ingredient list |
 | Before 8 | `0006` | Finished kitchen basics, cooking with bought items, undo, outside spending, clearing the sample kitchen |
+| Before 15 | `0007` | What Nanban speaks, and whether he shows on every screen |
 
 **Before going live:** the mic and camera must be tried on a real phone, and the Google login must be published. Both need the live link, so leave time for them on Dec 28.
 

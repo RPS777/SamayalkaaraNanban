@@ -164,6 +164,93 @@
         ]
       }
     },
+    "/v1/talk/profile": {
+      "post": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Talk Profile",
+        "description": "One turn of the conversation where Nanban gets to know a new person. Stores nothing: save the answers with PUT /profile.",
+        "operationId": "talkProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TalkTurn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TalkReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sarvam is busy or out of credits, or the sign-in can't be checked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The AI failed after one retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/account": {
       "delete": {
         "tags": [
@@ -4386,7 +4473,25 @@
               "te-IN"
             ],
             "title": "Language",
+            "description": "The words on the screens",
             "default": "en-IN"
+          },
+          "nanban_language": {
+            "type": "string",
+            "enum": [
+              "en-IN",
+              "ta-IN",
+              "tanglish"
+            ],
+            "title": "Nanban Language",
+            "description": "What Nanban speaks",
+            "default": "en-IN"
+          },
+          "nanban_on": {
+            "type": "boolean",
+            "title": "Nanban On",
+            "description": "Show Nanban on every screen. Meeting him and Cook with me always have him",
+            "default": true
           },
           "counted_tastes": {
             "items": {
@@ -4475,6 +4580,167 @@
           "estimated_kcal"
         ],
         "title": "Profile"
+      },
+      "ProfileDraft": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "veg",
+                  "egg",
+                  "non_veg"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet"
+          },
+          "allergies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergies"
+          },
+          "avoid_foods": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avoid Foods"
+          },
+          "favourite_tastes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favourite Tastes"
+          },
+          "birth_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2008.0,
+                "minimum": 1920.0,
+                "description": "The app is for adults, 18 and over"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Year"
+          },
+          "sex": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female"
+                ],
+                "description": "Used only by the calorie formula"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sex"
+          },
+          "height_cm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 250.0,
+                "minimum": 100.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Cm"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "light",
+                  "moderate",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileDraft",
+        "description": "The answers so far. Null means not answered yet. An empty list means none."
       },
       "ProfileInput": {
         "properties": {
@@ -4594,7 +4860,25 @@
               "te-IN"
             ],
             "title": "Language",
+            "description": "The words on the screens",
             "default": "en-IN"
+          },
+          "nanban_language": {
+            "type": "string",
+            "enum": [
+              "en-IN",
+              "ta-IN",
+              "tanglish"
+            ],
+            "title": "Nanban Language",
+            "description": "What Nanban speaks",
+            "default": "en-IN"
+          },
+          "nanban_on": {
+            "type": "boolean",
+            "title": "Nanban On",
+            "description": "Show Nanban on every screen. Meeting him and Cook with me always have him",
+            "default": true
           },
           "counted_tastes": {
             "items": {
@@ -4831,6 +5115,258 @@
           "basics"
         ],
         "title": "Suggestions"
+      },
+      "TalkReply": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/TalkState"
+          },
+          "heard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard",
+            "description": "What the person said"
+          },
+          "say": {
+            "type": "string",
+            "title": "Say",
+            "description": "What Nanban says, to show"
+          },
+          "sound": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sound",
+            "description": "The same, read aloud: MP3 as base64. Null if the voice failed"
+          },
+          "save": {
+            "type": "boolean",
+            "title": "Save",
+            "description": "They agreed to everything, so save the profile now",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "say"
+        ],
+        "title": "TalkReply"
+      },
+      "TalkState": {
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en-IN",
+                  "ta-IN",
+                  "tanglish"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "Null until they have chosen one"
+          },
+          "answers": {
+            "$ref": "#/components/schemas/ProfileDraft",
+            "default": {}
+          },
+          "asking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "language",
+                  "review"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "diet",
+                  "allergies",
+                  "avoid_foods",
+                  "favourite_tastes",
+                  "birth_year",
+                  "sex",
+                  "height_cm",
+                  "weight_kg",
+                  "activity"
+                ]
+              }
+            ],
+            "title": "Asking",
+            "description": "Review means that everything is answered, and he asks whether to save",
+            "default": "language"
+          },
+          "confirming": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirming",
+            "description": "The allergies he heard, until the person says yes. An empty list means none"
+          },
+          "said_none": {
+            "type": "boolean",
+            "title": "Said None",
+            "description": "They said they have no allergies, but not yes to it. Saying it again is enough",
+            "default": false
+          },
+          "missed": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": 0.0,
+            "title": "Missed",
+            "description": "How many times in a row he didn't understand",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TalkState",
+        "description": "Where the conversation is. The phone keeps it and sends it back each time. The server stores nothing."
+      },
+      "TalkTurn": {
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TalkState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leave empty to start"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2700000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio",
+            "description": "One recording, up to 25 seconds, as base64"
+          },
+          "audio_type": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Audio Type",
+            "default": "audio/webm"
+          },
+          "tapped": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileDraft"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An answer given with a button or typed. Needs no AI"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en-IN",
+                  "ta-IN",
+                  "tanglish"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "yes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yes",
+            "description": "The buttons under his question about allergies"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "diet",
+                  "allergies",
+                  "avoid_foods",
+                  "favourite_tastes",
+                  "birth_year",
+                  "sex",
+                  "height_cm",
+                  "weight_kg",
+                  "activity"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "Ask this one again"
+          },
+          "nobody": {
+            "type": "boolean",
+            "title": "Nobody",
+            "description": "He listened, and nobody spoke",
+            "default": false
+          },
+          "quiet": {
+            "type": "boolean",
+            "title": "Quiet",
+            "description": "They tap and type, so nothing is read aloud and nothing goes to Sarvam",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TalkTurn",
+        "description": "What the person did. Only one of the fields after state. None of them: say the question again."
       },
       "TasteCheck": {
         "properties": {

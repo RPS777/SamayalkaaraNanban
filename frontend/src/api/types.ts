@@ -48,6 +48,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/talk/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Talk Profile
+         * @description One turn of the conversation where Nanban gets to know a new person. Stores nothing: save the answers with PUT /profile.
+         */
+        post: operations["talkProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account": {
         parameters: {
             query?: never;
@@ -1323,10 +1343,24 @@ export interface components {
             favourite_tastes: string[];
             /**
              * Language
+             * @description The words on the screens
              * @default en-IN
              * @enum {string}
              */
             language: "en-IN" | "ta-IN" | "hi-IN" | "bn-IN" | "gu-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "te-IN";
+            /**
+             * Nanban Language
+             * @description What Nanban speaks
+             * @default en-IN
+             * @enum {string}
+             */
+            nanban_language: "en-IN" | "ta-IN" | "tanglish";
+            /**
+             * Nanban On
+             * @description Show Nanban on every screen. Meeting him and Cook with me always have him
+             * @default true
+             */
+            nanban_on: boolean;
             /**
              * Counted Tastes
              * @default [
@@ -1367,6 +1401,32 @@ export interface components {
              * @description What the formula gives, so the user can go back to it
              */
             estimated_kcal: number;
+        };
+        /**
+         * ProfileDraft
+         * @description The answers so far. Null means not answered yet. An empty list means none.
+         */
+        ProfileDraft: {
+            /** Name */
+            name?: string | null;
+            /** Diet */
+            diet?: ("veg" | "egg" | "non_veg") | null;
+            /** Allergies */
+            allergies?: string[] | null;
+            /** Avoid Foods */
+            avoid_foods?: string[] | null;
+            /** Favourite Tastes */
+            favourite_tastes?: string[] | null;
+            /** Birth Year */
+            birth_year?: number | null;
+            /** Sex */
+            sex?: ("male" | "female") | null;
+            /** Height Cm */
+            height_cm?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+            /** Activity */
+            activity?: ("low" | "light" | "moderate" | "high") | null;
         };
         /** ProfileInput */
         ProfileInput: {
@@ -1419,10 +1479,24 @@ export interface components {
             favourite_tastes: string[];
             /**
              * Language
+             * @description The words on the screens
              * @default en-IN
              * @enum {string}
              */
             language: "en-IN" | "ta-IN" | "hi-IN" | "bn-IN" | "gu-IN" | "kn-IN" | "ml-IN" | "mr-IN" | "od-IN" | "pa-IN" | "te-IN";
+            /**
+             * Nanban Language
+             * @description What Nanban speaks
+             * @default en-IN
+             * @enum {string}
+             */
+            nanban_language: "en-IN" | "ta-IN" | "tanglish";
+            /**
+             * Nanban On
+             * @description Show Nanban on every screen. Meeting him and Cook with me always have him
+             * @default true
+             */
+            nanban_on: boolean;
             /**
              * Counted Tastes
              * @default [
@@ -1532,6 +1606,111 @@ export interface components {
              * @default []
              */
             left_out: components["schemas"]["LeftOut"][];
+        };
+        /** TalkReply */
+        TalkReply: {
+            state: components["schemas"]["TalkState"];
+            /**
+             * Heard
+             * @description What the person said
+             */
+            heard?: string | null;
+            /**
+             * Say
+             * @description What Nanban says, to show
+             */
+            say: string;
+            /**
+             * Sound
+             * @description The same, read aloud: MP3 as base64. Null if the voice failed
+             */
+            sound?: string | null;
+            /**
+             * Save
+             * @description They agreed to everything, so save the profile now
+             * @default false
+             */
+            save: boolean;
+        };
+        /**
+         * TalkState
+         * @description Where the conversation is. The phone keeps it and sends it back each time. The server stores nothing.
+         */
+        TalkState: {
+            /**
+             * Language
+             * @description Null until they have chosen one
+             */
+            language?: ("en-IN" | "ta-IN" | "tanglish") | null;
+            /** @default {} */
+            answers: components["schemas"]["ProfileDraft"];
+            /**
+             * Asking
+             * @description Review means that everything is answered, and he asks whether to save
+             * @default language
+             */
+            asking: ("language" | "review") | ("name" | "diet" | "allergies" | "avoid_foods" | "favourite_tastes" | "birth_year" | "sex" | "height_cm" | "weight_kg" | "activity");
+            /**
+             * Confirming
+             * @description The allergies he heard, until the person says yes. An empty list means none
+             */
+            confirming?: string[] | null;
+            /**
+             * Said None
+             * @description They said they have no allergies, but not yes to it. Saying it again is enough
+             * @default false
+             */
+            said_none: boolean;
+            /**
+             * Missed
+             * @description How many times in a row he didn't understand
+             * @default 0
+             */
+            missed: number;
+        };
+        /**
+         * TalkTurn
+         * @description What the person did. Only one of the fields after state. None of them: say the question again.
+         */
+        TalkTurn: {
+            /** @description Leave empty to start */
+            state?: components["schemas"]["TalkState"] | null;
+            /**
+             * Audio
+             * @description One recording, up to 25 seconds, as base64
+             */
+            audio?: string | null;
+            /**
+             * Audio Type
+             * @default audio/webm
+             */
+            audio_type: string;
+            /** @description An answer given with a button or typed. Needs no AI */
+            tapped?: components["schemas"]["ProfileDraft"] | null;
+            /** Language */
+            language?: ("en-IN" | "ta-IN" | "tanglish") | null;
+            /**
+             * Yes
+             * @description The buttons under his question about allergies
+             */
+            yes?: boolean | null;
+            /**
+             * Change
+             * @description Ask this one again
+             */
+            change?: ("name" | "diet" | "allergies" | "avoid_foods" | "favourite_tastes" | "birth_year" | "sex" | "height_cm" | "weight_kg" | "activity") | null;
+            /**
+             * Nobody
+             * @description He listened, and nobody spoke
+             * @default false
+             */
+            nobody: boolean;
+            /**
+             * Quiet
+             * @description They tap and type, so nothing is read aloud and nothing goes to Sarvam
+             * @default false
+             */
+            quiet: boolean;
         };
         /**
          * TasteCheck
@@ -1747,6 +1926,75 @@ export interface operations {
                 };
             };
             /** @description The sign-in can't be checked right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    talkProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TalkTurn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TalkReply"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description File too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Something in the request is wrong */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The AI failed after one retry */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Sarvam is busy or out of credits, or the sign-in can't be checked */
             503: {
                 headers: {
                     [name: string]: unknown;

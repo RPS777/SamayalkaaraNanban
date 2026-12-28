@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const LONGEST = 25 // seconds. Sarvam takes up to 30
-const KINDS = ['audio/webm;codecs=opus', 'audio/mp4'] // Android and computers, then iPhone
+export const LONGEST = 25 // seconds. Sarvam takes up to 30
+export const KINDS = ['audio/webm;codecs=opus', 'audio/mp4'] // Android and computers, then iPhone
 export type MicProblem = 'refused' | 'noMic' | 'unsupported'
+
+/** Why the mic didn't open. */
+export function micProblem(error: unknown): MicProblem {
+  const name = error instanceof DOMException ? error.name : ''
+  return name === 'NotAllowedError' ? 'refused' : name === 'NotFoundError' || name === 'NotReadableError' ? 'noMic' : 'unsupported'
+}
 
 /** Records one short clip. It is handed over once, when it stops, and never kept. Leaving the screen throws it away. */
 export function useRecorder(onClip: (clip: Blob) => void, onProblem: (problem: MicProblem) => void) {
@@ -65,8 +71,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onProblem: (problem: M
       setState('recording')
     } catch (error) {
       finish()
-      const name = error instanceof DOMException ? error.name : ''
-      if (!left.current) onProblem(name === 'NotAllowedError' ? 'refused' : name === 'NotFoundError' || name === 'NotReadableError' ? 'noMic' : 'unsupported')
+      if (!left.current) onProblem(micProblem(error))
     }
   }
 

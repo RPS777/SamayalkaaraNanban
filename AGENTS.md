@@ -19,7 +19,7 @@ Do not use Next.js. Do not add another framework, database or AI provider withou
 - `supabase/migrations/`: database files. Add a new numbered file for each change. Don't edit one that has already been run.
 
 Request and response shapes live only in `backend/app/contracts.py`. After changing them, follow `backend/README.md` to refresh `openapi.json` and `frontend/src/api/types.ts`. Never edit those two by hand.
-In `frontend/src`, only `api/client.ts` calls FastAPI, and all visible words go in `text/`.
+In `frontend/src`, only `api/client.ts` calls FastAPI, and all visible words go in `text/`. One exception: what Nanban, the character, says is in `backend/app/lines.py`, because the server speaks it.
 
 ## How to work
 1. Build **one feature at a time**, the one you were asked for.

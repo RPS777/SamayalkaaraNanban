@@ -48,5 +48,8 @@ with app_tables(name) as (
        from pg_proc where pronamespace = 'public'::regnamespace
        and proname in ('cook_meal', 'undo_meal', 'clear_sample_kitchen')), false)
     and coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.finished_basics')), false)
+  union all
+  select 12, 'File 0007 was run (Nanban, the character)',
+    (select count(*) = 2 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name in ('nanban_language', 'nanban_on'))
 )
 select step, what, case when ok then 'PASS' else 'FAIL' end as result from checks order by step;

@@ -16,6 +16,7 @@ Draft 1, Dec 26, 2026. The exact shapes are in `backend/app/contracts.py`. FastA
 |---|---|---|---|
 | Get the profile | `GET /profile` | Profile. 404 means show the sign-up questions | |
 | Save the profile | `PUT /profile` | Profile | |
+| Meet Nanban, one turn | `POST /talk/profile` | What he says, his voice, and the conversation so far. The phone keeps it, the server stores nothing. An allergy counts only after a yes | Sarvam, unless `quiet` |
 | Delete the account | `DELETE /account` | Nothing. Everything is really deleted | |
 | Is there a sample kitchen? | `GET /sample-kitchen` | Yes or no | |
 | Try a sample kitchen | `POST /sample-kitchen` | Yes. 409 `kitchen_not_empty` over real food | |

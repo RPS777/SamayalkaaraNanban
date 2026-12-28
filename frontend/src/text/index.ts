@@ -3,6 +3,8 @@ import type { Schemas } from '../api/client'
 import { en, type Words } from './en'
 import { ta } from './ta'
 
+export type { Words }
+
 type Language = Schemas['Profile']['language']
 
 /** The picker's choices, each in its own letters. Hindi joins once someone who reads it has checked it. */
@@ -30,6 +32,9 @@ function remembered(): string {
 /** The language of the words on screen: the chosen one, or English until that one is ready. */
 export const screenLanguage = ready.has(remembered()) ? remembered() : 'en-IN'
 export const words: Words = ready.get(screenLanguage) ?? en
+
+/** The words of a language, whatever the screens use. For the first conversation, where the language changes halfway. */
+export const wordsIn = (language: string): Words => ready.get(language) ?? en
 document.documentElement.lang = screenLanguage
 
 /** The language for grocery names, which can be ready before the screens are. English unless the picker offers it. */

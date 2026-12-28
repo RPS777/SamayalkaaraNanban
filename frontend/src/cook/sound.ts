@@ -36,8 +36,13 @@ export function unlockSound() {
 
 /** Call this inside a tap, so that the timer may beep later. */
 export function unlockBeep() {
+  soundTools().resume().catch(() => {})
+}
+
+/** The browser's sound tools, for beeping and for hearing how loud the mic is. One for the whole app. */
+export function soundTools() {
   beeper ??= new AudioContext()
-  beeper.resume().catch(() => {})
+  return beeper
 }
 
 export function beep() {

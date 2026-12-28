@@ -8,7 +8,7 @@ Draft 1, Dec 26, 2026. Built from `prd.md` and the wireframes. The tables themse
 
 | Noun | Table | What it is |
 |---|---|---|
-| User's details | `profiles` | Body, diet, allergies, taste limit, language |
+| User's details | `profiles` | Body, diet, allergies, taste limit, language, and from file `0007` what Nanban speaks and whether he shows on every screen |
 | Grocery item | `items` | One thing bought: quantity, price, expiry, status |
 | Ingredient | `ingredients` | Our shared starter list of 83: names per language, allergens, nutrition, unit conversion, shelf life |
 | Dish | `dishes` | A saved recipe with its nutrition |

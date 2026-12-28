@@ -18,6 +18,8 @@ AddedBy = Literal["voice", "photo", "typed"]
 NutritionTag = Literal["from_label", "calculated", "ai_estimate", "not_available"]
 # The 11 languages Sarvam can both understand and speak
 Language = Literal["en-IN", "ta-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "te-IN"]
+# What Nanban, the character, speaks. Tanglish is Tamil mixed with English, shown in English letters. Add Hindi once a reader has checked it
+TalkLanguage = Literal["en-IN", "ta-IN", "tanglish"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
 
@@ -73,19 +75,29 @@ class LabelNutrition(Model):
 
 
 # ---------- Profile ----------
+PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+BirthYear = Annotated[int, Field(ge=1920, le=2008, description="The app is for adults, 18 and over")]
+Sex = Annotated[Literal["male", "female"], Field(description="Used only by the calorie formula")]
+Height = Annotated[float, Field(ge=100, le=250)]
+Weight = Annotated[float, Field(ge=30, le=300)]
+Activity = Literal["low", "light", "moderate", "high"]
+
+
 class ProfileInput(Model):
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
-    birth_year: int = Field(ge=1920, le=2008, description="The app is for adults, 18 and over")
-    sex: Literal["male", "female"] = Field(description="Used only by the calorie formula")
-    height_cm: float = Field(ge=100, le=250)
-    weight_kg: float = Field(ge=30, le=300)
-    activity: Literal["low", "light", "moderate", "high"]
+    name: PersonName
+    birth_year: BirthYear
+    sex: Sex
+    height_cm: Height
+    weight_kg: Weight
+    activity: Activity
     maintenance_kcal: int | None = Field(None, ge=1000, le=6000, description="Leave empty to use the app's estimate")
     diet: Diet
     allergies: Words = []
     avoid_foods: Words = []
     favourite_tastes: Words = []
-    language: Language = "en-IN"
+    language: Language = Field("en-IN", description="The words on the screens")
+    nanban_language: TalkLanguage = Field("en-IN", description="What Nanban speaks")
+    nanban_on: bool = Field(True, description="Show Nanban on every screen. Meeting him and Cook with me always have him")
     counted_tastes: CountedTastes = ["sweet", "spicy"]
     taste_mode: Literal["nudge", "block"] = "nudge"
     taste_limit: int = Field(3, ge=1, le=10, description="3 means Nanban acts on the third dish. Sweet and spicy are counted apart")
@@ -97,6 +109,55 @@ class ProfileInput(Model):
 class Profile(ProfileInput):
     maintenance_kcal: int
     estimated_kcal: int = Field(description="What the formula gives, so the user can go back to it")
+
+
+# ---------- Meeting Nanban ----------
+TalkField = Literal["name", "diet", "allergies", "avoid_foods", "favourite_tastes", "birth_year", "sex", "height_cm", "weight_kg", "activity"]
+
+
+class ProfileDraft(Model):
+    """The answers so far. Null means not answered yet. An empty list means none."""
+    name: PersonName | None = None
+    diet: Diet | None = None
+    allergies: Words | None = None
+    avoid_foods: Words | None = None
+    favourite_tastes: Words | None = None
+    birth_year: BirthYear | None = None
+    sex: Sex | None = None
+    height_cm: Height | None = None
+    weight_kg: Weight | None = None
+    activity: Activity | None = None
+
+
+class TalkState(Model):
+    """Where the conversation is. The phone keeps it and sends it back each time. The server stores nothing."""
+    language: TalkLanguage | None = Field(None, description="Null until they have chosen one")
+    answers: ProfileDraft = ProfileDraft()
+    asking: Literal["language", "review"] | TalkField = Field("language", description="Review means that everything is answered, and he asks whether to save")
+    confirming: Words | None = Field(None, description="The allergies he heard, until the person says yes. An empty list means none")
+    said_none: bool = Field(False, description="They said they have no allergies, but not yes to it. Saying it again is enough")
+    missed: int = Field(0, ge=0, le=99, description="How many times in a row he didn't understand")
+
+
+class TalkTurn(Model):
+    """What the person did. Only one of the fields after state. None of them: say the question again."""
+    state: TalkState | None = Field(None, description="Leave empty to start")
+    audio: str | None = Field(None, max_length=2_700_000, description="One recording, up to 25 seconds, as base64")
+    audio_type: str = Field("audio/webm", max_length=100)
+    tapped: ProfileDraft | None = Field(None, description="An answer given with a button or typed. Needs no AI")
+    language: TalkLanguage | None = None
+    yes: bool | None = Field(None, description="The buttons under his question about allergies")
+    change: TalkField | None = Field(None, description="Ask this one again")
+    nobody: bool = Field(False, description="He listened, and nobody spoke")
+    quiet: bool = Field(False, description="They tap and type, so nothing is read aloud and nothing goes to Sarvam")
+
+
+class TalkReply(Model):
+    state: TalkState
+    heard: str | None = Field(None, description="What the person said")
+    say: str = Field(description="What Nanban says, to show")
+    sound: str | None = Field(None, description="The same, read aloud: MP3 as base64. Null if the voice failed")
+    save: bool = Field(False, description="They agreed to everything, so save the profile now")
 
 
 # ---------- Groceries ----------

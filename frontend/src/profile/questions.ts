@@ -1,6 +1,6 @@
 // What Nanban asks, in order. The words are in text/. The rules match backend/app/contracts.py.
 import type { Schemas } from '../api/client'
-import { words as en } from '../text'
+import { words as en, type Words } from '../text'
 
 export type Answers = Pick<
   Schemas['ProfileInput'],
@@ -15,9 +15,8 @@ export type Question = { id: keyof Answers | 'maintenance_kcal' } & (
   | { kind: 'many'; options: Record<string, string> }
 )
 
-const { options } = en.profile
-
-export const questions: (Question & { id: keyof Answers })[] = [
+/** The questions with their choices, in the words of one language. */
+export const questionsIn = ({ options }: Words['profile']): (Question & { id: keyof Answers })[] => [
   { id: 'name', kind: 'text', max: 60 },
   { id: 'diet', kind: 'choice', options: options.diet },
   { id: 'allergies', kind: 'many', options: options.allergies },
@@ -29,16 +28,17 @@ export const questions: (Question & { id: keyof Answers })[] = [
   { id: 'weight_kg', kind: 'number', min: 30, max: 300, whole: false },
   { id: 'activity', kind: 'choice', options: options.activity },
 ]
+export const questions = questionsIn(en.profile)
 
 export const caloriesQuestion: Question = { id: 'maintenance_kcal', kind: 'number', min: 1000, max: 6000, whole: true }
 
 /** An answer in words, such as "172 cm" or "Peanuts, Milk". */
-export function inWords(question: Question, value: AnswerValue): string {
+export function inWords(question: Question, value: AnswerValue, text = en.profile): string {
   if (question.kind === 'choice') return question.options[String(value)]
   if (question.kind === 'many') {
     const words = value as string[]
-    return words.length ? words.map((word) => question.options[word] ?? word).join(', ') : en.profile.none
+    return words.length ? words.map((word) => question.options[word] ?? word).join(', ') : text.none
   }
   if (question.kind === 'text' || question.id === 'birth_year') return String(value)
-  return `${Number(value).toLocaleString('en-IN')} ${en.profile.units[question.id as keyof typeof en.profile.units]}`
+  return `${Number(value).toLocaleString('en-IN')} ${text.units[question.id as keyof typeof text.units]}`
 }

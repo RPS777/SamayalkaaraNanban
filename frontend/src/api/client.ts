@@ -19,7 +19,7 @@ class Refused extends Error {
 const isUpload = (body: unknown) => body instanceof FormData
 
 /** AI answers need longer. */
-const isSlow = (path: string, body: unknown) => isUpload(body) || path.startsWith('/v1/dishes') || path.endsWith('/guess')
+const isSlow = (path: string, body: unknown) => isUpload(body) || path.startsWith('/v1/dishes') || path.startsWith('/v1/talk') || path.endsWith('/guess')
 
 function send(method: string, path: string, body: unknown, token: string | null) {
   const headers: Record<string, string> = {}
@@ -98,6 +98,21 @@ export const getToday = () => ask<Schemas['Today']>('GET', '/v1/today')
 export const finishBasic = (id: number) => ask<Schemas['Basic']>('POST', `/v1/basics/${id}/finish`)
 /** It is at home after all. To buy one, save it as an item, so its price counts. */
 export const haveBasic = (id: number) => ask<Schemas['Basic']>('POST', `/v1/basics/${id}/have`)
+/** One turn of meeting Nanban: a recording, a button, or nothing to start. Nothing is saved. */
+export async function talkProfile({ clip, ...turn }: Partial<Omit<Schemas['TalkTurn'], 'audio' | 'audio_type'>> & { clip?: Blob }) {
+  const recording = clip && { audio: await asBase64(clip), audio_type: clip.type || 'audio/webm' }
+  return ask<Schemas['TalkReply']>('POST', '/v1/talk/profile', { ...turn, ...recording })
+}
+
+function asBase64(clip: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(clip)
+  })
+}
+
 /** Only the words of a recording. Nothing is saved. */
 export function voiceToText(clip: Blob) {
   const form = new FormData()

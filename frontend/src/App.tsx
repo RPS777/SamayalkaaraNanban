@@ -16,6 +16,7 @@ import { NotFound } from './screens/NotFound'
 import { Privacy } from './screens/Privacy'
 import { Profile } from './screens/Profile'
 import { ProfileChat } from './screens/ProfileChat'
+import { TalkTest } from './screens/TalkTest'
 import { Welcome } from './screens/Welcome'
 import { rememberLanguage, words as en } from './text'
 
@@ -118,6 +119,7 @@ function SignedIn({ email }: { email: string }) {
           <Route path="profile" element={<Profile profile={profile} onChange={setProfile} />} />
           <Route path="add" element={<AddGroceries list={groceryList} onList={setGroceryList} />} />
           <Route path="privacy" element={<Privacy />} />
+          <Route path="talk-test" element={<TalkTest />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
