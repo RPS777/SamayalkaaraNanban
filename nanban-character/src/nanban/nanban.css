@@ -1,0 +1,335 @@
+/* How Nanban moves. Each mood first sets a still pose, then adds movement to it.
+   Turning points are in the picture's own coordinates, the same ones NanbanDrawing.tsx draws in. */
+
+.nanban {
+  display: block;
+  flex-shrink: 0;
+}
+.nanban svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* room to jump and wave */
+}
+.nanban-face {
+  overflow: hidden;
+  border-radius: 50%;
+  background: #ffe3c4;
+}
+
+.nanban [data-part] {
+  transform-box: view-box;
+  transition: transform 0.25s ease-out;
+}
+.nanban [data-part='all'] {
+  transform-origin: 400px 1410px; /* the ground */
+}
+.nanban [data-part='upper'] {
+  transform-origin: 440px 860px; /* the waist */
+}
+.nanban [data-part='head'] {
+  transform-origin: 400px 430px; /* the neck */
+}
+.nanban [data-part='open-arm'],
+.nanban [data-part='open-sleeve'] {
+  transform-origin: 585px 510px; /* the shoulder */
+}
+.nanban [data-part='towel'] {
+  transform-origin: 500px 430px;
+}
+.nanban [data-part='mouth'] {
+  transform-origin: 435px 334px; /* just under the moustache */
+}
+.nanban [data-part='eyebrow-left'] {
+  transform-origin: 332px 208px;
+}
+.nanban [data-part='eyebrow-right'] {
+  transform-origin: 454px 166px;
+}
+
+/* Pieces that only some moods show */
+.nanban [data-part='eyes-shut'],
+.nanban [data-part='eyes-happy'],
+.nanban [data-part='mouth-smile'],
+.nanban [data-part='mouth-flat'],
+.nanban [data-part='mouth-sad'],
+.nanban [data-part='ear-arm'],
+.nanban [data-part='thought'] {
+  opacity: 0;
+}
+
+/* Every mood: breathing and blinking */
+.nanban [data-part='upper'] {
+  animation: nanban-breathe 3.2s ease-in-out infinite;
+}
+.nanban [data-part='eyes'] {
+  animation: nanban-eyes-open 4.2s linear infinite;
+}
+.nanban [data-part='eyes-shut'] {
+  animation: nanban-eyes-shut 4.2s linear infinite;
+}
+@keyframes nanban-breathe {
+  50% {
+    transform: translateY(5px);
+  }
+}
+@keyframes nanban-eyes-open {
+  0%,
+  94%,
+  98%,
+  100% {
+    opacity: 1;
+  }
+  94.1%,
+  97.9% {
+    opacity: 0;
+  }
+}
+@keyframes nanban-eyes-shut {
+  0%,
+  94%,
+  98%,
+  100% {
+    opacity: 0;
+  }
+  94.1%,
+  97.9% {
+    opacity: 1;
+  }
+}
+
+/* Idle: a slow sway */
+.nanban[data-mood='idle'] [data-part='head'] {
+  animation: nanban-sway 5s ease-in-out infinite;
+}
+@keyframes nanban-sway {
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+/* Hello: the open arm goes up and waves */
+.nanban[data-mood='hello'] [data-part='open-arm'],
+.nanban[data-mood='hello'] [data-part='open-sleeve'] {
+  transform: rotate(-24deg);
+  animation: nanban-wave 0.7s ease-in-out infinite;
+}
+.nanban[data-mood='hello'] [data-part='head'] {
+  transform: rotate(4deg);
+  animation: nanban-nod 1.4s ease-in-out infinite;
+}
+@keyframes nanban-wave {
+  0%,
+  100% {
+    transform: rotate(-32deg);
+  }
+  50% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes nanban-nod {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(-2deg);
+  }
+}
+
+/* Talking: the mouth opens and closes unevenly, like speech */
+.nanban[data-mood='talking'] [data-part='mouth'] {
+  animation: nanban-talk 0.9s ease-in-out infinite;
+}
+.nanban[data-mood='talking'] [data-part='head'] {
+  animation: nanban-talk-head 1.8s ease-in-out infinite;
+}
+.nanban[data-mood='talking'] [data-part='open-arm'],
+.nanban[data-mood='talking'] [data-part='open-sleeve'] {
+  animation: nanban-explain 1.8s ease-in-out infinite;
+}
+@keyframes nanban-talk {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  18% {
+    transform: scaleY(1);
+  }
+  36% {
+    transform: scaleY(0.5);
+  }
+  52% {
+    transform: scaleY(0.85);
+  }
+  68% {
+    transform: scaleY(0.3);
+  }
+  84% {
+    transform: scaleY(0.95);
+  }
+}
+@keyframes nanban-talk-head {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes nanban-explain {
+  0%,
+  100% {
+    transform: rotate(5deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+/* Happy: a jump, with smiling eyes */
+.nanban[data-mood='happy'] [data-part='all'] {
+  animation: nanban-jump 0.8s ease-in-out infinite;
+}
+.nanban[data-mood='happy'] [data-part='open-arm'],
+.nanban[data-mood='happy'] [data-part='open-sleeve'] {
+  transform: rotate(-26deg);
+}
+.nanban[data-mood='happy'] [data-part='towel'] {
+  animation: nanban-swing 0.8s ease-in-out infinite;
+}
+.nanban[data-mood='happy'] :is([data-part='eyes'], [data-part='eyes-shut']) {
+  opacity: 0;
+  animation: none;
+}
+.nanban[data-mood='happy'] [data-part='eyes-happy'] {
+  opacity: 1;
+}
+@keyframes nanban-jump {
+  0%,
+  100% {
+    transform: scale(1.03, 0.96);
+  }
+  45% {
+    transform: translateY(-60px) scale(0.99, 1.02);
+  }
+  85% {
+    transform: none;
+  }
+}
+@keyframes nanban-swing {
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+/* Sorry: head and arm down, worried eyebrows */
+.nanban[data-mood='sorry'] [data-part='head'] {
+  transform: rotate(7deg) translateY(8px);
+  animation: nanban-shake 1.6s ease-in-out infinite;
+}
+.nanban[data-mood='sorry'] [data-part='open-arm'],
+.nanban[data-mood='sorry'] [data-part='open-sleeve'] {
+  transform: rotate(13deg);
+}
+.nanban[data-mood='sorry'] [data-part='eyebrow-left'] {
+  transform: rotate(-20deg) translateY(-4px);
+}
+.nanban[data-mood='sorry'] [data-part='eyebrow-right'] {
+  transform: rotate(24deg) translateY(-4px);
+}
+.nanban[data-mood='sorry'] [data-part='pupils'] {
+  transform: translateY(6px);
+}
+@keyframes nanban-shake {
+  0%,
+  100% {
+    transform: rotate(7deg) translateY(8px);
+  }
+  50% {
+    transform: rotate(3deg) translateY(8px);
+  }
+}
+
+/* Listening: a hand behind the ear, leaning in */
+.nanban[data-mood='listening'] [data-part='head'] {
+  transform: rotate(-4deg);
+  animation: nanban-listen 2.2s ease-in-out infinite;
+}
+.nanban[data-mood='listening'] [data-part='hip-arm'] {
+  opacity: 0;
+}
+.nanban[data-mood='listening'] [data-part='ear-arm'] {
+  opacity: 1;
+}
+.nanban[data-mood='listening'] [data-part='open-arm'],
+.nanban[data-mood='listening'] [data-part='open-sleeve'] {
+  transform: rotate(10deg);
+}
+.nanban[data-mood='listening'] :is([data-part='eyebrow-left'], [data-part='eyebrow-right']) {
+  transform: translateY(-6px);
+}
+@keyframes nanban-listen {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(-1deg);
+  }
+}
+
+/* Thinking: looking up, with thought bubbles */
+.nanban[data-mood='thinking'] [data-part='head'] {
+  transform: rotate(-3deg);
+}
+.nanban[data-mood='thinking'] [data-part='pupils'] {
+  transform: translate(8px, -14px);
+}
+.nanban[data-mood='thinking'] [data-part='eyebrow-right'] {
+  transform: translateY(-10px) rotate(-6deg);
+}
+.nanban[data-mood='thinking'] [data-part='open-arm'],
+.nanban[data-mood='thinking'] [data-part='open-sleeve'] {
+  transform: rotate(10deg);
+}
+.nanban[data-mood='thinking'] [data-part='thought'] {
+  opacity: 1;
+}
+.nanban[data-mood='thinking'] [data-part='thought'] circle {
+  animation: nanban-bubble 1.5s ease-in-out infinite;
+}
+.nanban[data-mood='thinking'] [data-part='thought'] circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.nanban[data-mood='thinking'] [data-part='thought'] circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes nanban-bubble {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* The mouth for each quiet mood */
+.nanban:is([data-mood='sorry'], [data-mood='listening'], [data-mood='thinking']) [data-part='mouth'] {
+  opacity: 0;
+}
+.nanban[data-mood='sorry'] [data-part='mouth-sad'],
+.nanban[data-mood='listening'] [data-part='mouth-smile'],
+.nanban[data-mood='thinking'] [data-part='mouth-flat'] {
+  opacity: 1;
+}
+
+/* Still for people who turned animations off. Each mood keeps its pose. */
+@media (prefers-reduced-motion: reduce) {
+  .nanban :is([data-part], circle) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

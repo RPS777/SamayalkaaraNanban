@@ -1,0 +1,65 @@
+body {
+  margin: 0;
+  font: 17px/1.4 system-ui, sans-serif;
+}
+main {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 16px max(16px, calc(50vw - 260px)) 32px;
+  background: #fffaf3;
+  color: #2b2320;
+}
+main.dark {
+  background: #1c1815;
+  color: #f6ece2;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+.stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-top: 56px;
+}
+.small {
+  display: grid;
+  gap: 20px;
+}
+figure {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+}
+figcaption {
+  font-size: 13px;
+}
+p {
+  min-height: 48px;
+}
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+button {
+  min-height: 52px;
+  border: 2px solid #b9a899;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+button[aria-pressed='true'] {
+  border-color: #db4a45;
+  background: #db4a45;
+  color: #fff;
+}
+button.main {
+  grid-column: 1 / -1;
+  border-color: #fdb506;
+  background: #fdb506;
+  color: #2b2320;
+}
