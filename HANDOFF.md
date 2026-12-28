@@ -1,9 +1,9 @@
 # Handoff: Samayalkaara Nanban
 
-Written on Dec 27, 2026, in the evening, while going online.
+Written on Dec 28, 2026, in the morning, just after the app went online.
 Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build-plan.md`.
 
-**In one line:** thirteen features are built, counting the Tamil screens: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Photo (12) was dropped by the user on Dec 27. Going online (2) is under way: the files are ready, and the clicks in `docs/go-online.md` are the user's. After that, the user wants to improve each feature's design, one by one. **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
+**In one line:** thirteen features are built, counting the Tamil screens: login, profile, kitchen, language picker, ingredient list, voice groceries, dishes with nutrition, "I cooked this" with outside food, Cook with me, the budget, taste control, and Home with the sample kitchen, privacy page and account deletion. Photo (12) was dropped by the user on Dec 27. **The app is online at https://nanban-sepia.vercel.app**, and every push to `main` changes it. Nobody has reported a sign-in on the live app yet. Next, the user wants to improve each feature's design, one by one. **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
 
 ## 1. Goal
 
@@ -35,7 +35,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 1 | Login | **Works** with real Google sign-in. Email sign-in was removed on Dec 28, so judges need the Google login to be published |
 | 3 | Profile, as a chat | **Works.** A real profile was saved |
 | 4 | Kitchen, with typed groceries | **Works.** Real saves and one "Spoiled" went through. Change, Finished it, Delete and "Still good?" were tested only with the practice setup |
-| 13 | Languages | **Works** in the practice setup, at 360 pixels: a picker in Profile, and every screen in Tamil. **Nobody who reads Tamil has checked the words yet.** That must happen before going online. Hindi isn't written |
+| 13 | Languages | **Works** in the practice setup, at 360 pixels: a picker in Profile, and every screen in Tamil. **Nobody who reads Tamil has checked the words yet.** That must happen before the link is shared. Hindi isn't written |
 | 6 | Ingredient list | **Works.** 83 groceries in the real database. The user ran `0004` and `0005`, and saw a suggestion for "thakkali" |
 | 5 | Voice groceries | **Works** with the real Sarvam. The user tried it in Tamil, found a bug, and it is fixed |
 | 7 | Dishes and nutrition | **Works** with the real Sarvam and the practice database. Not yet tried in the real app |
@@ -45,9 +45,19 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 11 | Taste control: count, limit, remind or block, correct a label | **Works.** The user tried it in the real app on Dec 27 and saw no warning: it was at the top, out of view. Fixed in the practice app. The user hasn't confirmed it in the real one |
 | 14 | Home, sample kitchen, delete account, privacy page | **Works** in the practice setup. Not yet tried in the real app. The email address on the privacy page is still empty |
 | 12 | Photo | **Dropped on Dec 27.** The made-up endpoint and `samples.py` are removed. The plan is kept |
-| 2 | Go online | **Files ready:** `vercel.json` in both folders, `.python-version`, `docs/go-online.md`. Nothing is live until the user finishes that guide |
+| 2 | Go online | **Online since Dec 28.** Steps 1 to 4 of `docs/go-online.md` are done. Checked from outside: pages open, `/kitchen` survives a refresh, no login gives 401, only the live app may call the backend, Google sign-in starts, and the Sarvam key isn't in the public code. **Not checked:** a finished sign-in, saving, and Sarvam on the live app |
+
+**Live addresses**
+
+| Part | Address | Vercel project |
+|---|---|---|
+| The app | https://nanban-sepia.vercel.app | `nanban`, folder `frontend` |
+| The backend | https://nanban-api.vercel.app (try `/health`) | `nanban-api`, folder `backend`, runs in Seoul (`icn1`) |
+
+The front address of the backend says "We couldn't find that." That is normal. The database is in Seoul too. The keys are typed into Vercel, and only the user can see or change them.
 
 **Partial**
+- The welcome page has Sign up and Sign in, and both do the same thing. The user asked about it on Dec 28. One "Continue with Google" button was suggested, and they haven't answered yet, see section 8.
 - With Tamil chosen, these stay in English: sign-in, foods typed by hand, sample outside food, and a recipe's steps if translating fails. A new person on a phone already set to Tamil gets the first chat in Tamil, and stays in Tamil.
 - The privacy page shows no email address until `CONTACT_EMAIL` in `screens/Privacy.tsx` is filled in. It already names Vercel.
 - "Start my own" removes meals cooked with samples. Real food used in those meals isn't put back.
@@ -62,11 +72,11 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 
 **Broken:** nothing known. Weak spot: Sarvam often misses the date in Hindi "एक्सपायरी डेट 30 दिसंबर है". The app leaves it empty and highlights it.
 
-**Last checks, Dec 27:** pytest `782 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
+**Last checks, Dec 28:** pytest `781 passed`, lint and build exit 0. The build warns "Some chunks are larger than 500 kB after minification", which is harmless.
 
 **Not tested**
 - In Tamil: dish suggestion cards, taste messages and most error messages were not seen on screen, only built. The real app wasn't tried in Tamil.
-- A real phone, a real iPhone, and the live site. Also whether an iPhone starts the mic straight from Home, and the timer's beep.
+- Signing in on the live app, and a real Android phone or iPhone. Also whether an iPhone starts the mic straight from Home, and the timer's beep.
 - Deleting an account in the real project. It was tried in the practice app and in a local Postgres with our SQL files. **Never try it in the user's own account.**
 - The real app for most of features 7 to 10 and 14.
 - Saving an item in the **real** app since the ingredient list was added. The practice setup does it correctly: "thakkali" shows as "Tomatoes". Ask the user to try it.
@@ -76,12 +86,14 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 - **Sarvam's dashboard, before recording other people:** set Settings > Workspace > Data policy to no retention, and turn off Settings > Organisation > General > Model training. Until then, Sarvam keeps the data indefinitely. The user was asked several times and hasn't confirmed.
 - The team's check of the Tamil names, and of the numbers marked "(ours)", in `docs/ingredient-check.md`. `0005` has been run, so corrections go in a new numbered file.
 - Someone who reads Hindi (nobody yet).
-- 5 to 10 real food packets, a public email address for the privacy page, a Vercel account, an Android phone and an iPhone.
+- **Trying the live app** on a computer, an Android phone and an iPhone. The checklists are in `docs/go-online.md`, steps 5 and 6.
+- A public email address for the privacy page. Needed before the Google login is published.
+- In Supabase: switch **Email** sign-in off, and delete the judges' account if one was made (`docs/supabase-setup.md`, step 7).
 - **The voices:** listen to `.agents/artifacts/cook-with-me/voices/listen.html` and choose one English and one Tamil voice. Until then `VOICES` in `app/sarvam.py` uses Shubh and Vijay.
 - **A Tamil reader** for about an hour: `frontend/src/text/ta.ts`, read in the app, starting with allergies and expiry. Then the three hand-written safety sentences near the top of `app/ask.py`.
-- The Google app is in **Testing**, so only listed test users can expect to sign in.
+- The Google app is in **Testing**, so only listed test users can expect to sign in. **Judges sign in with Google too, so it must be published before submitting.**
 
-**Git:** branch `main`, remote `RPS777/SamayalkaaraNanban`. The repo is public, so never commit a key. The last pushed commit when this was written was `04a5895`, "Add Home, sample kitchen, account deletion and privacy page". This version of the file came after it.
+**Git:** branch `main`, remote `RPS777/SamayalkaaraNanban`. The repo is public, so never commit a key. The last pushed commit when this was written was `5f988c9`, "Remove email sign-in, so everyone uses Google". Other Claude sessions and a teammate push here too, so **run `git fetch` and `git status -sb` before starting**. If it says "behind", run `git pull --ff-only origin main`.
 
 ## 3. Key decisions, and what we rejected
 
@@ -109,7 +121,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | Fields Sarvam may leave out have defaults in our shape | When it had to write every empty field, it sometimes printed blank space until it was cut off | Making every field required; `json_object` mode, which failed our shape almost every time |
 | India time is a fixed +5:30 | Windows Python fails with `No time zone found with key Asia/Kolkata` | `ZoneInfo` |
 
-### Features 7 to 14, going online and languages (12, 13 part 2 and 2 aren't built)
+### Features 7 to 14, languages and going online (photo, 12, isn't built)
 
 | Feature | Decision and why | Rejected |
 |---|---|---|
@@ -137,6 +149,7 @@ A single feature is done when it meets `docs/build-plan.md` section 9.
 | 2 Go online | Before polishing the design, so changes can be judged on a real phone. Only `main` is put online, for both projects | Polishing everything first |
 | 14 Home | Built before photo. The user's choice on Dec 27, because everyone sees Home first | Photo first |
 | 2 Go online | After localhost works. No daily AI limit. Every push to `main` goes live | Going online early; 60 AI uses a day |
+| 2 Go online | The backend runs in Seoul, because the Supabase project turned out to be there | Mumbai, as planned; moving the database |
 
 **Nutrition rules:** fibre is part of carbs. Protein + carbs + fat is at most 100 g, and fibre no more than carbs. The 20% calorie rule allows a small gap for foods with very few calories. Numbers come from USDA FoodData Central (public domain), not the Indian Food Composition Tables 2017, whose copyright notice forbids it.
 
@@ -276,11 +289,23 @@ cd frontend; npm run lint; npm run build
 
 After changing `contracts.py`, refresh `openapi.json` and `types.ts` with the two commands in `backend/README.md`.
 
-**Practice setup:** a full copy of the app with a pretend login and database, at http://localhost:5174. It signed in with the email form, which was removed on Dec 28, so **its pretend login probably needs changing before it works again**. In Git Bash:
+**Practice setup:** a full copy of the app with a pretend login and database, at http://localhost:5174. Tap **Sign in with Google**: nothing goes to Google, and you are `google@example.com`. Tried on Dec 28. In Git Bash:
 
 ```bash
 bash .agents/artifacts/practice/run.sh
 ```
+
+Fill that person's kitchen while it runs, with `ta-IN` instead of `en-IN` for Tamil:
+
+```bash
+backend/.venv/Scripts/python .agents/artifacts/practice/seed.py en-IN google@example.com
+```
+
+```bash
+backend/.venv/Scripts/python .agents/artifacts/practice/seed-dish.py google@example.com
+```
+
+If it says "Can't reach the kitchen right now", the browser kept a login from an earlier run. Clear the site data for `localhost:5174` and sign in again.
 
 It handles only profiles, groceries, the ingredient list, dishes and meals, and it allows some things real Postgres wouldn't. Its Sarvam key is empty.
 To use the real Sarvam with the pretend database, run `run-real-sarvam.sh` from the same folder. That costs a little credit.
@@ -310,6 +335,7 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 | `Sarvam /v2/chat/completions: 429` | Over 60 requests in a minute. Wait a minute |
 | `Sarvam answered in the wrong shape` | It is asked once more by itself. Twice in a row gives 502 `ai_failed` |
 | `404 profile_missing` | Normal for a new person. The chat opens |
+| On the live app, "Can't reach the kitchen right now" on every screen | `FRONTEND_ORIGINS` in the `nanban-api` project must be exactly `https://nanban-sepia.vercel.app`, then Redeploy. More in the table in `docs/go-online.md` |
 | `gh: command not found` | The GitHub command line tool isn't installed. Plain `git` works |
 
 ## 7. The user's preferences and constraints
@@ -327,6 +353,7 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 **How to talk**
 - Simple words, short sections, step-by-step instructions. Explain a new feature from first principles. The user may be new to coding.
 - When something is wrong, the user sends a screenshot. Reproduce it with the exact words first, then fix it and make it a test.
+- In Vercel, Supabase and Google, give exact clicks and the exact value to paste, a few at a time. The user sends screenshots when a page looks different.
 - The user runs commands in the Terminal panel of the Claude app. Give each command its own block.
 - The user often dictates, so words get misheard: "Seven" or "server products" is Sarvam, "super base" is Supabase, "bill plan" is build plan, "Anthropic" was once anjarai petti.
 
@@ -339,36 +366,29 @@ backend\.venv\Scripts\python .agents/artifacts/practice/measure-voice.py all
 
 ## 8. Next steps, in order
 
-1. **The very next action: help the user through `docs/go-online.md`.** Ask which step they are on. When they send the two addresses, check `/health`, that `/v1/profile` without a login gives 401, that only the live address may call the backend, and that `/kitchen` survives a refresh.
-2. **A Tamil reader checks the words** in `text/ta.ts`, before the link is shared.
-3. **Polish the features one by one.** The user calls the current ones a scrappy first version, and wants better, more unique screens. For each: ask what bothers them, show two or three ideas, let them pick, build, test in English and Tamil, push. Suggested order: Home, voice, dishes, Cook with me, Kitchen, Budget, the rest.
-4. **Before publishing the Google login,** fill in `CONTACT_EMAIL`. The user hasn't given one yet.
-5. **Fix what real phones show.** Keep a clear block of time for it.
-6. **Dec 29:** try it with 2 or 3 bachelors, demo video, README, final submission by 6 PM.
+1. **The very next action: the welcome page.** The user asked whether Sign up and Sign in should differ. The answer given: they do the same thing with Google, so replace both with one **"Continue with Google"** button, under "Come on in", with one line saying it's the same button for new and returning people. Ask "Shall I make this change?" If yes: `screens/Welcome.tsx` and the `welcome` part of `text/en.ts` only. `ta.ts` reuses the English words there.
+2. **Ask how the live app went,** on the computer and on phones. Fix those problems before any design work, and keep a clear block of time for it.
+3. **Polish the features one by one.** The user calls the current ones a "basic scrappy idea" and wants a better, more unique way of presenting each. For each one: ask what feels plain or annoying, show two or three ideas, let them pick, build, test in English and Tamil at 360 pixels, push, and let them try it on a phone. Suggested order, not yet confirmed: Home, voice, dishes and recipe, Cook with me, Kitchen, Budget, the rest.
+4. **A Tamil reader checks the words** in `text/ta.ts`, before the link is shared.
+5. **Let everyone in** (`docs/go-online.md`, step 7): fill in `CONTACT_EMAIL`, fill in Google's Branding page, publish the Google login, and sign in with an account that was never on the test list.
+6. **Dec 29:** try it with 2 or 3 bachelors, demo video, README (its status line still says going online is next), final submission by 6 PM.
 7. **After submitting:** open the app every few days until judging ends, because free Supabase projects pause after about 7 quiet days. Check the Sarvam balance daily.
 
 **In between, when the user has a moment:** choose the voices, get the three Tamil sentences checked, and try features 7 to 14 in the real app.
 
 After each feature: run the checks, say how to test it, then offer to commit and push. The hackathon gives points for daily commits.
 
-**Time is the biggest risk.** Going online, phone fixes and polishing are left, and the freeze is Dec 28 at 10 PM. If it runs short, polish fewer features. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
+**Time is the biggest risk.** Phone fixes and polishing are left, and the freeze is Dec 28 at 10 PM. If it runs short, polish fewer features. Never cut voice, expiry, dishes, allergy checks, "I cooked this" or the budget screen.
 
-### The approved plan for going online, in short
+### Going online: what is done and what is left
 
-The full one is `.agents/artifacts/go-online/03-design-and-structure-go-online.md`, on this computer only.
+The steps are in `docs/go-online.md`. The user does everything in Vercel, Supabase and Google, and types the keys. Claude does the files, checks and instructions.
 
-- Two Vercel projects from this one repo, `frontend` and `backend`, on the free Hobby plan. The backend runs in Seoul (`icn1`), because the Supabase project turned out to be in Seoul (`ap-northeast-2`), not Mumbai.
-- Python 3.13 online, the same as here. Only the exact live address and localhost may call the backend (`FRONTEND_ORIGINS`), never a wildcard. No preview copies of the backend.
-- **The user does** everything in Vercel, Supabase and Google, with click-by-click steps, and types the keys. **Claude does** the files, checks and instructions.
-
-| Step | What |
+| Step of the guide | State |
 |---|---|
-| 1 | New `frontend/vercel.json` (page addresses, and headers for mic and camera), `backend/vercel.json`, `backend/.python-version` and `docs/go-online.md` |
-| 2 | Safety look: no keys in the repo or its history, `.env` files ignored, no made-up answers left in `main.py`, errors show no details |
-| 3 | Backend online: `/health` answers, and `/v1` without a login gives 401 |
-| 4 | Frontend online. Then put its address in `FRONTEND_ORIGINS`, Supabase and Google. Update the privacy page: the email address, and that Vercel hosts the app |
-| 5 | Android and iPhone: sign in, mic, the mic straight from Home, sound, timer beep, screen stays on, refresh on `/kitchen`, slow internet |
-| 6 | Fix what phones show. Then publish the Google login, and sign in with an account that isn't on the test list |
-| 7 | The full loop, by someone who has never seen the app |
+| 1 to 4: both Vercel projects, and the live address in Vercel, Supabase and Google | Done on Dec 28. Only a real sign-in shows whether Supabase's Redirect URLs are right |
+| 5: check on a computer | Waiting for the user |
+| 6: check on an Android phone and an iPhone | Waiting for the user |
+| 7: publish the Google login | After the phone fixes, before submitting |
 
-If something breaks, Vercel's "Instant Rollback" goes back to the last good version. Database files can't be rolled back.
+Only `main` goes online. If a push breaks the live app, Vercel's "Instant Rollback" goes back to the last good version. Database files can't be rolled back.
