@@ -11,6 +11,8 @@
   --ink: #161412;
   --sub: #5b554c;
   --alert: #b23a0a;
+  --danger: #b91c1c; /* only for expired food */
+  --on-danger: #ffffff;
   --groceries: #e04a10; /* the two bar colours, checked for colour blindness */
   --outside: #2a78d6;
 }
@@ -25,6 +27,8 @@
   --ink: #ede9e2;
   --sub: #aba59a;
   --alert: #ff7a47;
+  --danger: #ff7b7b;
+  --on-danger: #14110f;
   --groceries: #ff5b1f;
   --outside: #3987e5;
 }
@@ -36,6 +40,8 @@
   --color-ink: var(--ink);
   --color-sub: var(--sub);
   --color-alert: var(--alert); /* orange that is readable as text */
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
   --color-groceries: var(--groceries);
   --color-outside: var(--outside);
   --color-accent: #ff5b1f; /* main buttons, always with text-on-accent */

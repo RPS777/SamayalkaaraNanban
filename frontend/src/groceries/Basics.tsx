@@ -12,17 +12,27 @@ const pill = 'min-h-12 rounded-full border border-sub px-5 font-medium disabled:
 const box = 'h-13 w-full min-w-0 rounded-lg border border-sub bg-panel px-4 text-lg text-ink'
 type Basic = Schemas['Basic']
 
-/** Salt, oil and the like: at home or finished, never measured. */
+/** Salt, oil and the like: at home or finished, never measured. Closed at first, and its title says if something needs a look. */
 export function Basics({ basics, known, onDone }: { basics: Basic[]; known: Known[]; onDone: () => void }) {
   const [open, setOpen] = useState<number | null>(null)
   if (!basics.length) return null
+  const expired = basics.filter((basic) => basic.expired).length
+  const finished = basics.filter((basic) => !basic.at_home && !basic.expired).length
   return (
-    <section aria-labelledby="basics" className="mt-10 max-w-2xl">
-      <h2 id="basics" className="mb-1 text-2xl font-medium text-ink">
-        {text.title}
-      </h2>
-      <p className="mb-3 text-[17px]">{text.about}</p>
-      <ul className="overflow-hidden rounded-xl border border-line bg-panel text-ink">
+    <details className="card group mt-7 overflow-hidden text-ink">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
+        <h2 className="mr-auto text-2xl leading-tight font-medium">{text.title}</h2>
+        <span className="text-right text-[17px] font-medium">
+          {expired > 0 && <span className="block text-danger">{text.countExpired(expired)}</span>}
+          {finished > 0 && <span className="block text-alert">{text.countFinished(finished)}</span>}
+          {expired + finished === 0 && <span className="font-normal text-sub">{text.allHome}</span>}
+        </span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <p className="px-5 pb-3 text-[17px] text-sub">{text.about}</p>
+      <ul className="border-t border-line lg:grid lg:grid-cols-2 lg:gap-x-8">
         {basics.map((basic) => {
           const grocery = known.find(({ id }) => id === basic.ingredient_id)
           const isOpen = open === basic.ingredient_id
@@ -32,10 +42,10 @@ export function Basics({ basics, known, onDone }: { basics: Basic[]; known: Know
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? null : basic.ingredient_id)}
-                className="flex min-h-13 w-full items-center justify-between gap-4 px-5 py-3 text-left"
+                className="flex min-h-12 w-full items-center justify-between gap-4 px-5 py-2 text-left"
               >
                 <span className="min-w-0 font-medium break-words">{grocery ? nameOf(grocery) : basic.name}</span>
-                <span className={`shrink-0 text-[17px] ${basic.at_home ? 'text-sub' : 'text-alert'}`}>
+                <span className={`shrink-0 text-[17px] ${basic.at_home ? 'text-sub' : basic.expired ? 'text-danger' : 'text-alert'}`}>
                   {basic.at_home ? text.atHome : basic.expired ? text.expired(dateInWords(basic.item?.expires_on ?? '')) : text.finished}
                 </span>
               </button>
@@ -52,7 +62,7 @@ export function Basics({ basics, known, onDone }: { basics: Basic[]; known: Know
           )
         })}
       </ul>
-    </section>
+    </details>
   )
 }
 

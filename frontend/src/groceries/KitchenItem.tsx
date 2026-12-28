@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { deleteItem, editItem, finishItem, problemCode, throwItem, type Schemas } from '../api/client'
 import { words as en } from '../text'
 import { amountInWords, rupees } from './amounts'
-import { addDays, today, lastDayInWords } from './dates'
+import { addDays, daysFromToday, today, lastDayInWords } from './dates'
 import { GroceryForm, type Details, type Known } from './GroceryForm'
 import { nameOf } from './useKnown'
 
@@ -23,9 +23,11 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
   const grocery = known.find(({ id }) => id === item.ingredient_id)
   const shownName = grocery ? nameOf(grocery) : item.name
 
+  const isExpired = item.group === 'expired'
+  const isUrgent = item.expires_on != null && daysFromToday(item.expires_on) <= 1 // today or tomorrow
   const left = amountInWords(item.quantity_left, item.unit, item.unit_label)
   // Only a guessed date can be wrong. Meat and fish can be unsafe even if they look fine, so we never ask about those.
-  const askStillGood = item.group === 'expired' && item.expiry_is_approx && item.category !== 'meat_fish'
+  const askStillGood = isExpired && item.expiry_is_approx && item.category !== 'meat_fish'
 
   function show(next: typeof step) {
     setStep(next)
@@ -73,11 +75,15 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
     })
 
   return (
-    <li className="border-b border-line last:border-0">
-      <button type="button" aria-expanded={isOpen} onClick={onToggle} className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left">
+    <li className={`border-b last:border-0 ${isExpired ? 'border-danger/40' : 'border-line'}`}>
+      <button type="button" aria-expanded={isOpen} onClick={onToggle} className="flex w-full items-center justify-between gap-4 px-5 py-2.5 text-left">
         <span className="min-w-0">
           <span className="block font-medium break-words">{shownName}</span>
-          <span className={`block text-[17px] ${item.group === 'expired' ? 'text-alert' : 'text-sub'}`}>{lastDayInWords(item.expires_on, item.expiry_is_approx)}</span>
+          <span
+            className={`text-[17px] ${isExpired ? 'my-0.5 inline-block rounded-lg bg-danger px-2.5 py-0.5 leading-snug font-bold text-on-danger' : isUrgent ? 'block font-medium text-alert' : 'block text-sub'}`}
+          >
+            {lastDayInWords(item.expires_on, item.expiry_is_approx)}
+          </span>
         </span>
         <span className="shrink-0">{left}</span>
       </button>
