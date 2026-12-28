@@ -25,9 +25,9 @@ export function ThemeSwitch() {
       aria-checked={dark}
       aria-label={en.darkTheme}
       onClick={flip}
-      className={`flex h-11 w-15 shrink-0 items-center rounded-full border border-sub px-1.5 ${dark ? 'justify-end' : 'justify-start'}`}
+      className="flex h-11 w-15 shrink-0 items-center rounded-full border border-sub px-1.5"
     >
-      <span className="flex size-7 items-center justify-center rounded-full bg-ink text-page">
+      <span className={`flex size-7 items-center justify-center rounded-full bg-ink text-page motion-safe:transition-[translate] motion-safe:duration-200 motion-safe:ease-out ${dark ? 'translate-x-4.5' : ''}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-none stroke-current stroke-[2.4]" strokeLinecap="round" strokeLinejoin="round">
           {dark ? (
             <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />

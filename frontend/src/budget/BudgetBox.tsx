@@ -46,7 +46,7 @@ export function BudgetBox({ budget, profile, onProfile }: Props) {
         {limit !== null && !open && <p className="font-medium wrap-anywhere">{rupees(limit)}</p>}
       </div>
       {open ? (
-        <form onSubmit={submit} noValidate className="grid w-full gap-3">
+        <form onSubmit={submit} noValidate className="appear grid w-full gap-3">
           <label className="grid gap-1.5 text-[17px] text-sub">
             {text.box}
             <input

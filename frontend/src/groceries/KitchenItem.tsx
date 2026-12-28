@@ -89,7 +89,7 @@ export function KitchenItem({ item, known, isOpen, onToggle, onDone }: Props) {
       </button>
 
       {isOpen && (
-        <div className="grid gap-3 px-5 pb-5">
+        <div className="appear grid gap-3 px-5 pb-5">
           {step === 'edit' ? (
             <GroceryForm
               known={known}

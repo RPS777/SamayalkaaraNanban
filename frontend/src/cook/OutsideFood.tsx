@@ -62,7 +62,7 @@ export function OutsideFood({ checks, onSaved, onCancel }: { checks: Schemas['Ta
   }
 
   return (
-    <form onSubmit={next} noValidate className="grid gap-4">
+    <form onSubmit={next} noValidate className="appear grid gap-4">
       <label className="grid gap-1.5">
         {text.title}
         <input

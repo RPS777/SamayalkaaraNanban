@@ -152,7 +152,7 @@ export function Cook({ cooking, onCooking }: Props) {
       )}
 
       {found && (
-        <section ref={results} aria-labelledby="ideas" className={`mt-9 scroll-mt-6 ${asking ? 'opacity-60' : ''}`}>
+        <section ref={results} aria-labelledby="ideas" className={`mt-9 scroll-mt-6 transition-opacity duration-200 ${asking ? 'opacity-60' : ''}`}>
           {found.outcome === 'dishes' ? (
             <>
               <h2 id="ideas" className="mb-4 text-3xl font-bold text-ink">
@@ -169,8 +169,8 @@ export function Cook({ cooking, onCooking }: Props) {
                     : 'relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 pt-1 pb-6 max-lg:*:w-[85%] max-lg:*:max-w-96 max-lg:*:shrink-0 max-lg:*:snap-start lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0'
                 }
               >
-                {inOrder(found.dishes, today).map((dish) => (
-                  <DishCard key={dish.id} dish={dish} check={checkOf(dish, today)} asking={asking} explain={missing} onOnlyStock={() => ask({ onlyStock: true })} />
+                {inOrder(found.dishes, today).map((dish, i) => (
+                  <DishCard key={dish.id} place={i} dish={dish} check={checkOf(dish, today)} asking={asking} explain={missing} onOnlyStock={() => ask({ onlyStock: true })} />
                 ))}
               </ul>
               <div className="mt-5 flex flex-wrap gap-2.5">
@@ -243,12 +243,13 @@ const inOrder = (dishes: Schemas['Dish'][], today: Schemas['Today'] | null) =>
   dishes.toSorted((a, b) => Number(checkOf(a, today).result === 'block') - Number(checkOf(b, today).result === 'block'))
 
 /** `explain`: they asked for this one, so say exactly why it can't be cooked yet. */
-function DishCard({ dish, check, asking, explain, onOnlyStock }: { dish: Schemas['Dish']; check: Schemas['TasteCheck']; asking: boolean; explain: boolean; onOnlyStock: () => void }) {
+function DishCard({ dish, place, check, asking, explain, onOnlyStock }: { dish: Schemas['Dish']; place: number; check: Schemas['TasteCheck']; asking: boolean; explain: boolean; onOnlyStock: () => void }) {
   const buy = toBuy(dish)
   const locked = check.result === 'block'
   const price = priceOf(buy)
   return (
-    <li className="card flex flex-col gap-3 p-5 text-ink">
+    // One after another, a moment apart
+    <li style={{ transitionDelay: `${place * 50}ms` }} className="appear card flex flex-col gap-3 p-5 text-ink">
       <h3 className="text-[26px] leading-tight font-bold wrap-anywhere">{dish.name}</h3>
       <DishFacts dish={dish} />
       {locked && <p className="font-medium text-alert">{en.taste.locked}</p>}

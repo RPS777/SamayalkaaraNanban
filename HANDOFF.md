@@ -9,6 +9,8 @@ Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build
 
 **Redesign, Dec 28 afternoon:** Cook, the recipe page, Profile, Kitchen, Add groceries, Budget and Home have a new look, from the user's review notes. New screens use the `card` style in `index.css`, one large orange button, solid black for the second one, and `danger` red only for expired food. Profile changes go through `profile/useSaving.ts`, which saves them one after another. Only tested with made-up data, not on a phone.
 
+**Polish pass, Dec 28 evening:** long names, huge amounts, large text and Tamil on small phones no longer break a screen. Screens keep their space while they load: the sample label is remembered on the phone (`home/keptSample.ts`), and the `Like Anek` fonts in `index.css` are the phone's own letters resized to match ours, so don't change their numbers by hand. Everything shows when it is pressed (`index.css`, base layer), so new buttons need no press style of their own. `appear` is for something a tap just opened. `BusyWords` keeps a button's width while it works. Tested with made-up data on a computer, not on a phone.
+
 ## 1. Goal
 
 **What:** a mobile-friendly web app, "Nanban", a cooking friend. It tracks groceries, expiry, spending and calories, suggests dishes from what is already at home, and guides cooking by voice.

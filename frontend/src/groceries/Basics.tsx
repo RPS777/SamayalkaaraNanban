@@ -29,7 +29,7 @@ export function Basics({ basics, known, onDone }: { basics: Basic[]; known: Know
             {expired + finished === 0 && <span className="font-normal text-sub">{text.allHome}</span>}
           </p>
         </div>
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 group-open:rotate-180 motion-safe:transition-[rotate] motion-safe:duration-200 motion-safe:ease-out" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </summary>
