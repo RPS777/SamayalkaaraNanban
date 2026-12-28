@@ -25,6 +25,8 @@ type Props = {
   /** For an item already in the kitchen: its unit can't change, and it can't have more left than was bought. */
   bought?: number
   busy?: boolean
+  /** Each group in its own card, for a form that isn't already inside one. */
+  cards?: boolean
   submitLabel: string
   onSubmit: (details: Details) => void
   onCancel?: () => void
@@ -32,7 +34,7 @@ type Props = {
 }
 
 /** The details of one grocery. Used to add one, to fix one in the list, and to change one in the kitchen. */
-export function GroceryForm({ known, start, check = [], bought, busy, submitLabel, onSubmit, onCancel, onName }: Props) {
+export function GroceryForm({ known, start, check = [], bought, busy, cards, submitLabel, onSubmit, onCancel, onName }: Props) {
   const typedStart = start?.quantity != null && start.unit ? toTyped(start.quantity, start.unit) : null
   const [name, setName] = useState(start?.name ?? '')
   const [amount, setAmount] = useState(String(typedStart?.amount ?? start?.quantity ?? ''))
@@ -97,6 +99,9 @@ export function GroceryForm({ known, start, check = [], bought, busy, submitLabe
     })
   }
 
+  const group = cards ? 'card grid gap-5 p-5' : 'contents'
+  const title = cards ? 'text-xl font-medium text-ink' : ''
+
   const bad = (field: keyof typeof text.problems) => ({
     'aria-invalid': problem === field,
     'aria-describedby': problem === field ? problemId : undefined,
@@ -104,94 +109,100 @@ export function GroceryForm({ known, start, check = [], bought, busy, submitLabe
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-5 text-ink">
-      <Field label={text.name} check={check.includes('name')}>
-        <input value={name} onChange={(e) => changeName(e.target.value)} list={listId} maxLength={80} autoComplete="off" className={box} {...bad('name')} />
-        <datalist id={listId}>
-          {known.map((grocery) => (
-            <option key={grocery.id} value={nameOf(grocery)}>
-              {[grocery.name, ...grocery.other_names].filter((other) => other !== nameOf(grocery)).join(', ')}
-            </option>
-          ))}
-        </datalist>
-      </Field>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label={bought === undefined || !unit ? text.amount : text.amountLeft(amountInWords(bought, typedUnits[unit].stored, start?.unit_label))}
-          check={check.includes('quantity')}
-        >
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={box} {...bad(problem === 'tooMuch' ? 'tooMuch' : 'amount')} />
+      <div className={group}>
+        <Field label={text.name} title={title} check={check.includes('name')}>
+          <input value={name} onChange={(e) => changeName(e.target.value)} list={listId} maxLength={80} autoComplete="off" className={box} {...bad('name')} />
+          <datalist id={listId}>
+            {known.map((grocery) => (
+              <option key={grocery.id} value={nameOf(grocery)}>
+                {[grocery.name, ...grocery.other_names].filter((other) => other !== nameOf(grocery)).join(', ')}
+              </option>
+            ))}
+          </datalist>
         </Field>
-        <Field label={text.unit} check={check.includes('unit')}>
-          <select
-            value={unit}
-            onChange={(e) => {
-              setUnit(e.target.value as TypedUnit)
-              setChosen({ ...chosen, unit: true })
-            }}
-            className={box}
-            {...bad('unit')}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field
+            label={bought === undefined || !unit ? text.amount : text.amountLeft(amountInWords(bought, typedUnits[unit].stored, start?.unit_label))}
+            check={check.includes('quantity')}
           >
-            {!unit && <option value="">{text.chooseUnit}</option>}
-            {(Object.keys(typedUnits) as TypedUnit[])
-              .filter((key) => bought === undefined || typedUnits[key].stored === start?.unit)
-              .map((key) => (
-                <option key={key} value={key}>
-                  {key === 'piece' ? labelInWords(start?.unit_label ?? match?.unit_label ?? text.units.piece) : text.units[key]}
-                </option>
-              ))}
-          </select>
+            <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" className={box} {...bad(problem === 'tooMuch' ? 'tooMuch' : 'amount')} />
+          </Field>
+          <Field label={text.unit} check={check.includes('unit')}>
+            <select
+              value={unit}
+              onChange={(e) => {
+                setUnit(e.target.value as TypedUnit)
+                setChosen({ ...chosen, unit: true })
+              }}
+              className={box}
+              {...bad('unit')}
+            >
+              {!unit && <option value="">{text.chooseUnit}</option>}
+              {(Object.keys(typedUnits) as TypedUnit[])
+                .filter((key) => bought === undefined || typedUnits[key].stored === start?.unit)
+                .map((key) => (
+                  <option key={key} value={key}>
+                    {key === 'piece' ? labelInWords(start?.unit_label ?? match?.unit_label ?? text.units.piece) : text.units[key]}
+                  </option>
+                ))}
+            </select>
+          </Field>
+        </div>
+
+        <Field label={text.price} check={check.includes('price')}>
+          <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" autoComplete="off" className={box} {...bad('price')} />
         </Field>
       </div>
 
-      <Field label={text.price} check={check.includes('price')}>
-        <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" autoComplete="off" className={box} {...bad('price')} />
-      </Field>
+      <div className={group}>
+        <fieldset className="grid gap-2.5">
+          <legend className={`mb-1.5 ${title || 'text-[17px] text-sub'}`}>{text.lasts}</legend>
+          <p aria-live="polite" className="font-medium">
+            {lastDayInWords(date, isApprox)}
+            {match && !chosen.date && <span className="block text-[17px] font-normal text-sub">{text.guess(nameOf(match), match.shelf_life_days)}</span>}
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            {SHELF_LIVES.map((days) => {
+              const value = addDays(today(), days)
+              const on = isApprox && date === value
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => chooseDate(value, true)}
+                  className={`min-h-12 rounded-full border px-5 font-medium ${on ? 'border-ink bg-ink text-page' : 'border-sub'}`}
+                >
+                  {text.shelfLives[days]}
+                </button>
+              )
+            })}
+          </div>
+          <Field label={text.exactDate} check={check.includes('expires_on')}>
+            <input type="date" value={isApprox ? '' : date} onChange={(e) => chooseDate(e.target.value, false)} className={box} />
+          </Field>
+        </fieldset>
+      </div>
 
-      <fieldset className="grid gap-2.5">
-        <legend className="mb-1.5 text-[17px] text-sub">{text.lasts}</legend>
-        <p aria-live="polite" className="font-medium">
-          {lastDayInWords(date, isApprox)}
-          {match && !chosen.date && <span className="block text-[17px] font-normal text-sub">{text.guess(nameOf(match), match.shelf_life_days)}</span>}
-        </p>
-        <div className="flex flex-wrap gap-2.5">
-          {SHELF_LIVES.map((days) => {
-            const value = addDays(today(), days)
-            const on = isApprox && date === value
-            return (
-              <button
-                key={days}
-                type="button"
-                aria-pressed={on}
-                onClick={() => chooseDate(value, true)}
-                className={`min-h-12 rounded-full border px-5 font-medium ${on ? 'border-ink bg-ink text-page' : 'border-sub'}`}
-              >
-                {text.shelfLives[days]}
-              </button>
-            )
-          })}
-        </div>
-        <Field label={text.exactDate} check={check.includes('expires_on')}>
-          <input type="date" value={isApprox ? '' : date} onChange={(e) => chooseDate(e.target.value, false)} className={box} />
+      <div className={group}>
+        <Field label={text.category} title={title}>
+          <select
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value as Details['category'])
+              setChosen({ ...chosen, category: true })
+            }}
+            className={box}
+          >
+            {Object.entries(text.categories).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
         </Field>
-      </fieldset>
-
-      <Field label={text.category}>
-        <select
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value as Details['category'])
-            setChosen({ ...chosen, category: true })
-          }}
-          className={box}
-        >
-          {Object.entries(text.categories).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </Field>
+      </div>
 
       {problem && (
         <p id={problemId} role="alert" className="text-alert">
@@ -199,7 +210,7 @@ export function GroceryForm({ known, start, check = [], bought, busy, submitLabe
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <button type="submit" disabled={busy} className="min-h-13 rounded-full bg-accent px-8 text-lg font-medium text-on-accent disabled:opacity-60">
+        <button type="submit" disabled={busy} className={`rounded-full px-8 font-medium disabled:opacity-60 ${cards ? 'min-h-15 w-full bg-ink text-xl text-page' : 'min-h-13 bg-accent text-lg text-on-accent'}`}>
           {submitLabel}
         </button>
         {onCancel && (
@@ -212,10 +223,10 @@ export function GroceryForm({ known, start, check = [], bought, busy, submitLabe
   )
 }
 
-function Field({ label, check, children }: { label: string; check?: boolean; children: ReactNode }) {
+function Field({ label, title, check, children }: { label: string; title?: string; check?: boolean; children: ReactNode }) {
   return (
     <label className="grid content-start gap-1.5 text-[17px] text-sub">
-      <span>
+      <span className={title}>
         {label} {check && <span className="font-medium text-alert">{text.checkThis}</span>}
       </span>
       <span className="text-lg text-ink">{children}</span>

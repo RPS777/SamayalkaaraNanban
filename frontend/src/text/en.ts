@@ -256,7 +256,7 @@ export const en = {
     listening: "I'm listening...",
     time: (seconds: number, longest: number) => `${seconds} of ${longest} seconds`,
     example: 'Such as "1 kilo rice for 60 rupees, half a litre of milk". Any Indian language is fine.',
-    privacy: "Your recording goes to Sarvam AI to be written down. We don't keep it.",
+    privacy: "Sent to Sarvam AI to be written down. We don't keep it.",
     problems: {
       refused: "I can't hear you, because the mic is blocked. Allow it in your browser's settings for this page, or type below.",
       noMic: "I can't find a working mic. Check that no other app is using it, or type below.",

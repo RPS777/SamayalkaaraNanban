@@ -94,19 +94,19 @@ export function MicButton({ onClip, onStart, asks, quiet, startNow, inside }: Pr
     )
 
   return (
-    <section aria-label={asks?.title ?? text.title} className="grid justify-items-start gap-3 rounded-xl border border-line bg-panel px-5 py-5">
+    <section aria-label={asks?.title ?? text.title} className={`grid justify-items-start gap-3 p-5 ${quiet ? 'rounded-xl border border-line bg-panel' : 'card'}`}>
       <button
         type="button"
         disabled={disabled}
         onClick={tap}
-        className={`flex min-h-18 w-full items-center justify-center gap-3 rounded-full px-6 text-xl font-medium disabled:opacity-60 ${recording ? 'bg-ink text-page' : quiet ? 'border border-sub text-ink' : 'bg-accent text-on-accent'}`}
+        className={`flex w-full items-center justify-center gap-3 px-6 font-medium disabled:opacity-60 ${quiet ? 'min-h-18 rounded-full text-xl' : 'min-h-22 rounded-3xl text-2xl'} ${recording ? 'bg-ink text-page' : quiet ? 'border border-sub text-ink' : 'bg-accent text-on-accent'}`}
       >
         {icon}
         {words}
       </button>
       {listening || <p>{asks?.example ?? text.example}</p>}
       {wentWrong}
-      <p className="text-[17px]">{text.privacy}</p>
+      <p className="text-[15px] leading-snug">{text.privacy}</p>
     </section>
   )
 }

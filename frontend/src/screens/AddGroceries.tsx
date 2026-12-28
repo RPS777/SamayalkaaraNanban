@@ -44,6 +44,15 @@ export function AddGroceries({ list, onList }: Props) {
 
   const listTop = useRef<HTMLElement>(null)
 
+  // On a phone the list is below the form. Until it is on screen, a bar above the menu leads to it.
+  const [listSeen, setListSeen] = useState(true)
+  useEffect(() => {
+    if (!listTop.current) return
+    const watcher = new IntersectionObserver(([list]) => setListSeen(list.isIntersecting), { rootMargin: '0px 0px -140px 0px' })
+    watcher.observe(listTop.current)
+    return () => watcher.disconnect()
+  }, [])
+
   // After the new items are drawn. On a phone the list is below the form, so people wouldn't see them.
   useEffect(() => {
     if (timesSpoken) listTop.current?.scrollIntoView({ block: 'start' })
@@ -92,14 +101,15 @@ export function AddGroceries({ list, onList }: Props) {
 
   return (
     <Screen heading="add">
-      <div className="mb-8 max-w-2xl">
-        <MicButton onClip={addSpoken} startNow={listen} />
-      </div>
-      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
-        {/* A new key after each item gives an empty form */}
-        <GroceryForm key={list.length} known={known} submitLabel={text.add} onSubmit={add} onName={setHalfTyped} />
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8">
+        <div className="grid min-w-0 gap-5">
+          <MicButton onClip={addSpoken} startNow={listen} />
+          {/* A new key after each item gives an empty form */}
+          <GroceryForm key={list.length} cards known={known} submitLabel={text.add} onSubmit={add} onName={setHalfTyped} />
+        </div>
 
-        <section ref={listTop} aria-labelledby="your-list" className="scroll-mt-24">
+        {/* On a laptop it stays in view beside the form, and a long list scrolls inside it */}
+        <section ref={listTop} aria-labelledby="your-list" className="card flex min-w-0 scroll-mt-4 flex-col p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)]">
           <h2 id="your-list" className="mb-3 text-2xl font-medium text-ink">
             {text.yourList(list.length)}
           </h2>
@@ -112,7 +122,7 @@ export function AddGroceries({ list, onList }: Props) {
             <p>{text.emptyList}</p>
           ) : (
             <>
-              <ul className="overflow-hidden rounded-xl border border-line bg-panel text-ink">
+              <ul className="-mx-5 border-y border-line text-ink lg:min-h-0 lg:overflow-y-auto">
                 {list.map((draft) => (
                   <li key={draft.id} className="border-b border-line px-5 py-3 last:border-0">
                     {editing === draft.id ? (
@@ -172,7 +182,7 @@ export function AddGroceries({ list, onList }: Props) {
                 type="button"
                 onClick={save}
                 disabled={saving === 'busy' || editing !== null}
-                className="mt-4 h-15 w-full rounded-full bg-accent text-xl font-medium text-on-accent disabled:opacity-60"
+                className="mt-4 h-15 w-full shrink-0 rounded-full bg-accent text-xl font-medium text-on-accent disabled:opacity-60"
               >
                 {saving === 'busy' ? text.saving : text.saveAll(list.length)}
               </button>
@@ -180,6 +190,18 @@ export function AddGroceries({ list, onList }: Props) {
           )}
         </section>
       </div>
+      {list.length > 0 && !listSeen && (
+        <button
+          type="button"
+          onClick={() => listTop.current?.scrollIntoView({ block: 'start' })}
+          className="fixed inset-x-4 bottom-[calc(83px+env(safe-area-inset-bottom))] z-10 flex min-h-14 items-center justify-center gap-3 rounded-full bg-ink px-6 text-lg font-medium text-page shadow-lg lg:hidden"
+        >
+          {text.yourList(list.length)}
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+        </button>
+      )}
     </Screen>
   )
 }
