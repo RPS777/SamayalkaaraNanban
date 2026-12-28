@@ -243,6 +243,7 @@ export const en = {
     changeThis: (label: string) => `Change ${label}`,
     cancel: 'Cancel',
     language: 'Language',
+    boxes: { you: 'About you', food: 'Food and allergies' },
     useEstimate: (kcal: string) => `Use the estimate, ${kcal} kcal`,
     estimateNote: 'Calories are estimates, not medical advice. If you have a medical condition, ask a doctor or dietitian.',
   },
@@ -529,6 +530,7 @@ export const en = {
     },
     settings: {
       title: 'Sweet and spicy',
+      saved: 'Saved',
       count: 'What should I count?',
       counted: { sweet: 'Sweet', spicy: 'Spicy', both: 'Both' },
       limit: 'How many a day?',

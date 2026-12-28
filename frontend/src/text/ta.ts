@@ -226,6 +226,7 @@ export const ta: Words = {
     changeThis: (label) => `மாத்து: ${label}`,
     cancel: 'வேண்டாம்',
     language: 'மொழி (Language)',
+    boxes: { you: 'உங்களைப் பத்தி', food: 'சாப்பாடும் அலர்ஜியும்' },
     useEstimate: (kcal) => `என் மதிப்பீட்டையே வச்சுக்கோ, ${kcal} kcal`,
     estimateNote: 'கலோரி எல்லாம் ஒரு மதிப்பீடுதான், மருத்துவ ஆலோசனை இல்ல. உங்களுக்கு உடல்நலப் பிரச்சனை இருந்தா, டாக்டர் அல்லது டயட்டீஷியன்கிட்ட கேளுங்க.',
   },
@@ -509,6 +510,7 @@ export const ta: Words = {
     },
     settings: {
       title: 'இனிப்பும் காரமும்',
+      saved: 'சேவ் ஆயிடுச்சு',
       count: 'நான் எதை எண்ணணும்?',
       counted: { sweet: 'இனிப்பு', spicy: 'காரம்', both: 'ரெண்டும்' },
       limit: 'ஒரு நாளைக்கு எத்தனை?',

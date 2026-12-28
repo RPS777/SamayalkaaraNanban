@@ -51,6 +51,13 @@
   box-shadow: var(--shadow);
 }
 
+/* A number that just changed */
+@keyframes pop {
+  from {
+    transform: scale(1.25);
+  }
+}
+
 @layer base {
   body {
     @apply bg-page font-sans text-lg text-ink;

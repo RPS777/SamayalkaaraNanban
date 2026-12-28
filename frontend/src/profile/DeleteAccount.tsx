@@ -32,7 +32,7 @@ export function DeleteAccount() {
     )
   }
   return (
-    <form onSubmit={remove} aria-labelledby="delete" className="grid gap-4 rounded-xl border border-alert bg-panel px-5 py-5 text-ink">
+    <form onSubmit={remove} aria-labelledby="delete" className="grid gap-4 rounded-[1.25rem] border border-alert bg-panel px-5 py-5 text-ink">
       <h2 id="delete" className="text-2xl font-medium">
         {text.title}
       </h2>
