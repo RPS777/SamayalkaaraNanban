@@ -5,6 +5,8 @@ Read `AGENTS.md` first (its rules are binding), then this file, then `docs/build
 
 **In one line:** all planned features are built and online at https://nanban-sepia.vercel.app, and every push to `main` changes it. A new person now sets up their profile by **talking to Nanban**, a character who asks questions and listens without any tapping. He appears **only there**: the user decided on Dec 28 not to add him to Cook with me or other screens. Photo (12) was dropped on Dec 27. What is left: trying it on real phones, a few design improvements, and submitting. **Start with section 8, step 1.** **The user wants to see a summary and say yes before any code.**
 
+**Redesign, Dec 28 afternoon:** Cook, the recipe page, Profile, Kitchen, Add groceries and Budget have a new look, from the user's review notes. Home still has the old one. New screens use the `card` style in `index.css`, one large orange button, solid black for the second one, and `danger` red only for expired food. Profile changes go through `profile/useSaving.ts`, which saves them one after another. Only tested with made-up data, not on a phone.
+
 ## 1. Goal
 
 **What:** a mobile-friendly web app, "Nanban", a cooking friend. It tracks groceries, expiry, spending and calories, suggests dishes from what is already at home, and guides cooking by voice.

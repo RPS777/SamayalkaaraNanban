@@ -9,9 +9,9 @@ const text = en.budget.limit
 const link = 'min-h-12 underline underline-offset-4'
 type Props = { budget: Schemas['Budget']; profile: Schemas['Profile']; onProfile: (profile: Schemas['Profile']) => void }
 
-/** The optional monthly budget: how much is left, one gentle line, and a box to set it. */
+/** The optional monthly budget, and a box to set it. How much is left is on the card with the total. */
 export function BudgetBox({ budget, profile, onProfile }: Props) {
-  const { monthly_budget: limit, spent, warning, days_left } = budget
+  const { monthly_budget: limit } = budget
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,25 +37,16 @@ export function BudgetBox({ budget, profile, onProfile }: Props) {
   }
 
   return (
-    <section aria-labelledby="limit" className="grid gap-3 rounded-xl border border-line bg-panel px-5 py-4 text-ink">
+    <section aria-labelledby="limit" className="card flex flex-wrap items-center justify-between gap-3 p-5 text-ink">
       <div>
-        <h2 id="limit" className="text-xl font-medium">
+        <h2 id="limit" className="text-2xl font-medium">
           {text.title}
         </h2>
         {(limit === null || open) && <p className="text-[17px] text-sub">{text.about}</p>}
+        {limit !== null && !open && <p className="font-medium break-words">{rupees(limit)}</p>}
       </div>
-      {limit !== null && !open && (
-        <>
-          <div aria-hidden="true" className="h-3 overflow-hidden rounded bg-line">
-            <div className="h-full rounded-r bg-ink" style={{ width: `${Math.min(100, (spent / limit) * 100)}%` }} />
-          </div>
-          <p className={warning ? 'font-medium text-alert' : ''}>
-            {warning === 'over' ? text.over(rupees(spent - limit)) : warning === 'near' ? text.near(rupees(limit - spent), days_left ?? 1) : text.left(rupees(limit - spent), rupees(limit))}
-          </p>
-        </>
-      )}
       {open ? (
-        <form onSubmit={submit} noValidate className="grid gap-3">
+        <form onSubmit={submit} noValidate className="grid w-full gap-3">
           <label className="grid gap-1.5 text-[17px] text-sub">
             {text.box}
             <input
@@ -89,13 +80,13 @@ export function BudgetBox({ budget, profile, onProfile }: Props) {
             setProblem('')
             setOpen(true)
           }}
-          className={limit === null ? 'min-h-12 justify-self-start rounded-full border border-sub px-5 font-medium' : `${link} justify-self-start`}
+          className={limit === null ? 'min-h-15 w-full rounded-full bg-accent px-6 text-xl font-medium text-on-accent' : 'min-h-12 rounded-full border border-sub px-5 text-lg font-medium'}
         >
           {limit === null ? text.set : text.change}
         </button>
       )}
       {problem && (
-        <p role="alert" className="text-alert">
+        <p role="alert" className="w-full text-alert">
           {problem}
         </p>
       )}

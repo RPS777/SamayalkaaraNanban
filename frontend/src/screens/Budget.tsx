@@ -4,6 +4,7 @@ import { getBudget, type Schemas } from '../api/client'
 import { BudgetBox } from '../budget/BudgetBox'
 import { MonthBars } from '../budget/MonthBars'
 import { monthInWords } from '../budget/months'
+import { SpentCard } from '../budget/SpentCard'
 import { Screen } from '../components/Screen'
 import { rupees } from '../groceries/amounts'
 import { words as en } from '../text'
@@ -72,71 +73,53 @@ export function Budget({ profile, onProfile }: Props) {
     )
 
   const isPast = budget.days_left === null
-  const { groceries, outside, spent, wasted, without_price, categories } = budget
+  const { spent, wasted, without_price, categories, monthly_budget } = budget
   const isEmpty = !spent && !wasted && !without_price
   return (
     <Screen heading="budget" title={isPast ? monthInWords(budget.month, 'long') : undefined}>
-      <div className="grid max-w-2xl gap-8">
+      <div className="grid gap-5">
         {isPast && (
           <button type="button" onClick={() => open(null)} className="min-h-12 justify-self-start text-ink underline underline-offset-4">
             {text.thisMonth}
           </button>
         )}
-        {isEmpty ? (
-          <p>{text.nothing}</p>
-        ) : (
-          <section aria-labelledby="spent">
-            <h2 id="spent">{text.spent}</h2>
-            <p className="text-6xl font-bold tracking-tight break-words text-ink">{rupees(spent)}</p>
-            <dl className="mt-4 grid grid-cols-2 gap-3 text-ink">
-              {[
-                { name: text.groceries, amount: groceries, colour: 'bg-groceries' },
-                { name: text.outside, amount: outside, colour: 'bg-outside' },
-              ].map(({ name, amount, colour }) => (
-                <div key={name} className="rounded-lg border border-line bg-panel px-4 py-3">
-                  <dt className="flex items-center gap-2 text-[17px] text-sub">
-                    <span aria-hidden="true" className={`size-3 shrink-0 rounded-sm ${colour}`} />
-                    {name}
-                  </dt>
-                  <dd className="font-medium break-words">{rupees(amount)}</dd>
-                </div>
-              ))}
-            </dl>
-            {without_price > 0 && <p className="mt-3 text-[17px]">{text.noPrice(without_price)}</p>}
-          </section>
-        )}
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-5">
+            {isEmpty && <p>{text.nothing}</p>}
+            {(!isEmpty || (monthly_budget !== null && !isPast)) && <SpentCard budget={budget} />}
+            {!isPast && <BudgetBox budget={budget} profile={profile} onProfile={onProfile} />}
+            {!isEmpty && (
+              <section aria-labelledby="waste" className="card p-5">
+                <h2 id="waste" className="text-2xl font-medium text-ink">
+                  {text.waste}
+                </h2>
+                <p>{wasted ? text.wasted(rupees(wasted)) : text.noWaste}</p>
+              </section>
+            )}
+          </div>
 
-        {!isPast && <BudgetBox budget={budget} profile={profile} onProfile={onProfile} />}
-
-        {!isEmpty && (
-          <section aria-labelledby="waste">
-            <h2 id="waste" className="text-2xl font-medium text-ink">
-              {text.waste}
-            </h2>
-            <p>{wasted ? text.wasted(rupees(wasted)) : text.noWaste}</p>
-          </section>
-        )}
-
-        <MonthBars months={budget.months} open={budget.month} onOpen={open} />
-
-        {categories.length > 0 && (
-          <section aria-labelledby="kinds">
-            <h2 id="kinds" className="mb-3 text-2xl font-medium text-ink">
-              {text.kinds}
-            </h2>
-            <ul className="grid gap-4 text-ink">
-              {categories.map(({ category, spent }) => (
-                <li key={category}>
-                  <p className="flex justify-between gap-4">
-                    <span>{en.groceries.categories[category]}</span>
-                    <span className="tabular-nums">{rupees(spent)}</span>
-                  </p>
-                  <div aria-hidden="true" className="mt-1 h-2.5 rounded-r bg-groceries" style={{ width: `${(spent / categories[0].spent) * 100}%` }} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          <div className="grid min-w-0 gap-5">
+            <MonthBars months={budget.months} open={budget.month} onOpen={open} />
+            {categories.length > 0 && (
+              <section aria-labelledby="kinds" className="card p-5">
+                <h2 id="kinds" className="mb-3 text-2xl font-medium text-ink">
+                  {text.kinds}
+                </h2>
+                <ul className="grid gap-3 text-ink">
+                  {categories.map(({ category, spent }) => (
+                    <li key={category}>
+                      <p className="flex justify-between gap-4 text-lg">
+                        <span>{en.groceries.categories[category]}</span>
+                        <span className="tabular-nums">{rupees(spent)}</span>
+                      </p>
+                      <div aria-hidden="true" className="mt-1 h-2.5 rounded-r bg-groceries" style={{ width: `${(spent / categories[0].spent) * 100}%` }} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        </div>
       </div>
     </Screen>
   )
