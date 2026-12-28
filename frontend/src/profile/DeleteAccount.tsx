@@ -6,6 +6,8 @@ import { words as en } from '../text'
 
 const text = en.account.delete
 
+const bringIntoView = (form: HTMLFormElement | null) => form?.scrollIntoView({ block: 'start' })
+
 /** Says what goes, asks for a typed word, then deletes everything and signs out. */
 export function DeleteAccount() {
   const [open, setOpen] = useState(false)
@@ -33,7 +35,7 @@ export function DeleteAccount() {
     )
   }
   return (
-    <form onSubmit={remove} aria-labelledby="delete" className="grid gap-4 rounded-[1.25rem] border border-alert bg-panel px-5 py-5 text-ink">
+    <form ref={bringIntoView} onSubmit={remove} aria-labelledby="delete" className="grid gap-4 rounded-[1.25rem] border border-alert bg-panel px-5 py-5 text-ink">
       <h2 id="delete" className="text-2xl font-medium">
         {text.title}
       </h2>

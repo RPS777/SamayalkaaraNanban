@@ -28,6 +28,8 @@ export const en = {
     },
   },
   account: {
+    title: 'Account',
+    close: 'Close',
     signedInAs: 'Signed in as',
     signOut: 'Sign out',
     delete: {

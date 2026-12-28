@@ -13,6 +13,8 @@ export const ta: Words = {
   // Sign-in stays in English. The user's choice
   welcome: en.welcome,
   account: {
+    title: 'கணக்கு',
+    close: 'மூடு',
     signedInAs: 'உள்ளே இருக்கிற கணக்கு',
     signOut: 'வெளியேறு',
     delete: {

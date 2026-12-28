@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import type { Schemas } from '../api/client'
-import { signOut, useAuth } from '../auth/auth'
 import { Screen } from '../components/Screen'
+import { AccountPanel } from '../profile/AccountPanel'
 import { AnswerBox, Pill } from '../profile/AnswerBox'
 import { AnswerTiles } from '../profile/AnswerTiles'
-import { DeleteAccount } from '../profile/DeleteAccount'
 import { caloriesQuestion, inWords, questions, type AnswerValue, type Question } from '../profile/questions'
 import { TasteSettings } from '../profile/TasteSettings'
 import { useSaving } from '../profile/useSaving'
@@ -20,7 +18,6 @@ const link = 'min-h-12 underline underline-offset-4'
 
 /** A box for each kind of detail: two columns on a laptop, one on a phone. */
 export function Profile({ profile, onChange }: { profile: Saved; onChange: (profile: Saved) => void }) {
-  const auth = useAuth()
   const [editing, setEditing] = useState<Question | null>(null)
   const [changed, setChanged] = useState<Box | null>(null) // where to say if it was saved
   const { shown, state, change, forget } = useSaving(profile, onChange)
@@ -73,7 +70,7 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
   const boxes = { onChange: edit, editing: editing?.id, editor }
 
   return (
-    <Screen heading="profile">
+    <Screen heading="profile" corner={<AccountPanel />}>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="grid min-w-0 gap-5">
           <section aria-labelledby="language" className="card grid gap-3 p-5">
@@ -132,17 +129,6 @@ export function Profile({ profile, onChange }: { profile: Saved; onChange: (prof
               change(changes)
             }}
           />
-          <section className="card p-5">
-            <p>{en.account.signedInAs}</p>
-            <p className="font-medium wrap-anywhere text-ink">{auth.status === 'in' && auth.email}</p>
-            <button type="button" onClick={() => signOut()} className="mt-4 h-12 rounded-full border border-sub px-6 font-medium text-ink">
-              {en.account.signOut}
-            </button>
-          </section>
-          <Link to="/privacy" className="inline-flex min-h-12 items-center underline underline-offset-4">
-            {en.privacy.link}
-          </Link>
-          <DeleteAccount />
         </div>
       </div>
     </Screen>
